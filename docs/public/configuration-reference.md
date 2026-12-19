@@ -1,0 +1,44 @@
+# Configuration Reference
+
+[Public documentation](README.md) · [Getting started](getting-started.md)
+
+**Selected ownership model; no configuration schema is released yet.** The following describes the information a repository must supply. It is not a set of filenames or properties to paste into a checkout.
+
+## 1. Repository identity and eligibility
+
+The consuming team identifies a trusted repository, comparison revision, solution or project roots, supported build combinations and eligible test profiles. Declare permitted effects independently from project names. A utility built beside tests may be a fixture, not a test suite. A project with two target frameworks may require two separate observations.
+
+| Concept | Meaning | Example |
+|---|---|---|
+| Capability | The question a contributor asks | Can the editor reject invalid configuration? |
+| Scenario | One required situation or outcome | Required setting is missing. |
+| Occurrence | A distinct test observation | Missing setting in a fresh workspace. |
+| Configured owner | The admitted test module and build combination | Validation tests, Release, one target framework. |
+| Profile | Permitted environment and effects | Pure logic with synthetic inputs; no external storage. |
+| Omission | A claim not being made | A native file dialog was not exercised. |
+
+## 2. Human requirements
+
+Name each required behavior, why it is necessary, any prerequisites, the permitted profile and the person or team who can review a change. Describe the expected adverse outcome as carefully as the positive one. A count does not explain why a case matters.
+
+Avoid machine paths, credentials, test argument values, arbitrary executable strings and personal identifiers. Repository configuration may narrow what is allowed. It cannot grant permissions the host or CI owner did not authorize.
+
+## 3. Native declarations and reviewed membership
+
+Tests carry safe labels describing their behavioral identity. A generated review projection connects those identities to their scenarios and configured owners. It is derived from discovery, not from a hand-maintained list of class names.
+
+| Change under review | Question for the reviewer |
+|---|---|
+| Method renamed | Do the same behaviors and assertions remain? |
+| Parameter row added | Is this a new required observation, and is its label stable and non-sensitive? |
+| Test moved between projects | Did the old occurrence disappear and the new one appear exactly once? Did the runtime or profile change? |
+| Scenario removed | Who approved the change in product behavior? The generator cannot answer this. |
+| New eligible project | Was the entire candidate set examined, not just owners in the old inventory? |
+
+Keep the previous reviewed reference available independently of the proposed changes. Removing both a requirement and a test can leave the new files consistent but wrong. An unavailable comparison base is a review gap, not an empty previous list.
+
+## 4. Local prerequisites and resources
+
+Document what may be evaluated or started, the maximum permitted resources, how shared work is admitted and where private evidence belongs. Local restrictions can make a profile unavailable. They must not silently substitute a different test, reduce coverage or broaden access.
+
+See [Offline operation and privacy](offline-and-privacy.md) before sharing any configuration or evidence.
