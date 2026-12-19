@@ -1,0 +1,50 @@
+# Evidence Contract
+
+**Purpose:** decide whether a local verification claim is justified, independently of target completion and presentation. This is the intended semantic contract, not a published JSON schema.
+
+## 1. The claim
+
+For the admitted inputs and permitted environment, each required occurrence was bound to a discovered test before execution, observed with a complete original outcome, and accounted for when the invocation settled. No required original attempt failed.
+
+This says nothing about whether the assertion was well designed, whether an unselected environment works or whether a maintainer may publish. Those claims require other owners.
+
+## 2. Keep three observations separate
+
+| Layer | Authority | Examples of acceptable evidence | Insufficient substitute |
+|---|---|---|---|
+| Required | Independent consumer review | Named scenario, meaningful semantic occurrence, owner, profile, exclusions | The current discovered count |
+| Discovered | Native test module in the admitted build | Module identity, opaque native UID, safe occurrence labels and filter context | Source text, display name or array position |
+| Executed | Matching native invocation | Complete per-case history, original outcome, report identity and process disposition | Final green summary, exit code or stale report with a plausible name |
+
+The membership projection is review data, not a generator's permission to drop a requirement. A current file matching the current commit proves consistency at most. Compare policy and membership changes with an independently selected trusted revision; report when that reference is unavailable.
+
+## 3. Reconcile relationships, not just sets
+
+Consider two required cases, `accept` and `deny`. Discovery binds `accept` to `u1` and `deny` to `u2`. A report associates `accept` with `u2` and `deny` with `u1`. Both lists contain the correct names and both contain the correct IDs. **The pairings are wrong.**
+
+Resolve each required occurrence to exactly one row within its configured batch and every expected row to one complete outcome history. Reject unexpected rows, duplicate identities, cross-module substitutions and ambiguous histories. Distinct scenarios may intentionally share an occurrence. That sharing must be reviewed and counted once, not mistaken for two executions. The same test under two configurations is two separate observations.
+
+The configured identity includes at least the consumer, module, target, binary and invocation. A method rename can alter a UID. Never derive a permanent global identity from a runner UID or translate between native and TRX identifiers by guessing their encoding.
+
+## 4. Why first attempts matter
+
+**Historical observation, not DevTools qualification:** an Event trial on SDK 10.0.405, TUnit 1.63.0 and MTP/TRX 2.3.3 compared clean and synthetic retry histories. Both returned zero and two final TRX passes. The TUnit JSON companion distinguished the failed original assertion and later pass. A separate body witness confirmed the difference.
+
+That result is evidence about one combination of producers. It does not establish that later versions, different data sources or additional reporters supply equivalent information. A platform retry setting also cannot rule out a framework retry.
+
+- A known original failure remains a failure, even if a later record is successful.
+- Missing, skipped, cancelled, truncated or contradictory evidence cannot support a verified pass.
+- If an original failure and incomplete cleanup coexist, preserve both. Do not replace the first failure with a generic finalization error.
+- Version-qualified readers may use a secondary report to corroborate a fact, but must state which fact and why the primary source is insufficient.
+
+## 5. Result dimensions
+
+Keep purpose, requested strength, observed outcome, completeness, settlement, authority and delivery status separate. A comparison can complete successfully without running a body. A failed operation can be fully settled. A terminal can fail after the result is durable. A public result should expose enough bounded information to distinguish these cases.
+
+The private journal can contain more evidence than the public projection. Do not export raw parameters, private paths or process arguments. Reject malformed or ambiguous data before interpretation: enforce schema, size and nesting limits, duplicate-field policy, sensible counts, expected filenames and valid relationships. Hash exact bytes or a specified canonical representation, never an unspecified reserialization.
+
+## 6. Producer changes
+
+Requalify discovery, filters, original attempts, report identity, terminal states and cleanup when relevant producers change. A matching schema number alone is not a qualification record. Where two required histories cannot be distinguished, preserve a minimal synthetic witness and withhold the affected claim. Do not assume the immediate answer is a new observer.
+
+[Testing strategy](TESTING.md) · [Recovery](EXECUTION_AND_RECOVERY.md) · [Public interpretation](../public/verification-and-trust.md)

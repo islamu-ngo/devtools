@@ -31,3 +31,5 @@ Do not capture credentials to make a record look complete. Record missing author
 ## Retention
 
 Set a purpose, owner and review point for private evidence. Keep only the material needed for the active decision. Resolve unresolved work before retiring its evidence. Removal of protected or shared records requires owner authorization.
+
+[Recovery decision table](EXECUTION_AND_RECOVERY.md#recovery-decisions) · [Security reporting](../../SECURITY.md)
