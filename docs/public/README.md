@@ -29,3 +29,5 @@ These guides serve two concrete purposes:
 - **Authority:** Who is entitled to accept this result? A local check never grants permission to merge or publish.
 
 When a result says a behavior is unproved, that is different from observing a product failure. The safest next step depends on which happened.
+
+For contributors changing the tool itself, use the [engineering handbook](../internal/index.md).

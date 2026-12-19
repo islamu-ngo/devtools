@@ -6,6 +6,7 @@
 | Understanding a planned command or result | [CLI reference](docs/public/cli-reference.md) and [verification guide](docs/public/verification-and-trust.md) |
 | Missing prerequisites or an interrupted operation | [Troubleshooting](docs/public/troubleshooting.md) |
 | A product's business rules or authorization | The consuming repository's maintainers |
+| A proposed change or documentation error | [Contributing](CONTRIBUTING.md) |
 | A possible vulnerability or private data exposure | [Private security reporting](SECURITY.md) |
 | A community conduct concern | [Code of Conduct](CODE_OF_CONDUCT.md) |
 
