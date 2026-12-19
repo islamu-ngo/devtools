@@ -17,4 +17,22 @@ Use this page to find the owner of a decision. It is not proof of enforcement. T
 
 **Routing rule:** a consumer requirement is not a test result; a result is not a CI authorization; CI success is not a release credential. Keep the authorities separate even when a single screen presents them together.
 
+## Planned verification controls
+
+All rows remain **planned** until their [required check](TESTING.md#required-repository-check), adverse control and hosted protection have independent evidence. A local rehearsal alone is not enforcement.
+
+| ID | Invariant | Owner | Planned evidence |
+|---|---|---|---|
+| INV-DT-01 | Only a valid public request can authorize its declared effects. | Host | Request tests and installed command |
+| INV-DT-02 | Consumer requirements cannot approve themselves or widen host permissions. | Consumer reviewer | Policy, membership and native contract |
+| INV-DT-03 | Build observations belong to the exact admitted configuration and inputs. | SDK integration | Build and native contract |
+| INV-DT-04 | No assertion starts before full discovery reconciliation; no missing or failed original is a verified pass. | Protocol reviewer | Producer fidelity, histories and verification |
+| INV-DT-05 | Unknown work is never replayed and unowned resources are never retired. | Platform owner | Child custody, crash and recovery |
+| INV-DT-06 | Purpose, strength and authority cannot be promoted by presentation or aggregation. | Assurance | Strength and native contract |
+| INV-DT-07 | Only bounded safe projections leave private custody; every supported channel preserves meaning. | Privacy and accessibility | Safe delivery, canaries and accessibility walkthrough |
+| INV-DT-08 | Only the authorized artifact can advance, independently of its own verdict. | Package custodian and consumer | Archive, original and relocated handoff checks |
+| INV-DT-09 | A support or performance claim names the evidence, environment and exclusions it covers. | Steward | Support, host and outside qualification |
+| INV-DT-10 | Required checks run serially without suppression, bypass or undocumented contract changes. | Maintainers | Repository contract, workflow lint and negative mutations |
+| INV-DT-11 | Every view resolves the same declared intent; ambiguity, drift or loss of a mandatory obligation prevents dispatch. | Maintainers and consumer reviewer | Discovery, selection, shells, guided and installed results |
+
 [Engineering handbook](index.md) · [Repository map](../../PROJECTS.md)

@@ -1,0 +1,45 @@
+{
+  "name": "DevTools",
+  "on": { "push": { "branches": ["main"] } },
+  "permissions": { "contents": "read" },
+  "concurrency": { "group": "devtools-required-${{ github.sha }}", "cancel-in-progress": false },
+  "jobs": {
+    "required": {
+      "name": "DevTools / required",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 15,
+      "steps": [
+        {
+          "name": "Checkout",
+          "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "with": { "persist-credentials": false }
+        },
+        {
+          "name": "Install SDK",
+          "uses": "actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+          "with": { "global-json-file": "global.json" }
+        },
+        {
+          "name": "Provision linters",
+          "run": "bash eng/provision-linters.sh"
+        },
+        {
+          "name": "Workflow lint",
+          "run": "bash eng/ci-worker.sh actionlint .github/workflows/_build-test.yml && bash eng/ci-worker.sh zizmor --offline --strict-collection --no-ignores .github/workflows"
+        },
+        {
+          "name": "Locked restore",
+          "run": "bash eng/ci-worker.sh dotnet restore tests/DevTools.Conformance/DevTools.Conformance.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode"
+        },
+        {
+          "name": "Serial build",
+          "run": "bash eng/ci-worker.sh dotnet build tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-restore -m:1 -nr:false"
+        },
+        {
+          "name": "Repository contract",
+          "run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- repository"
+        }
+      ]
+    }
+  }
+}

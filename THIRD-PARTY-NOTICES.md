@@ -43,3 +43,14 @@ The [Code of Conduct](CODE_OF_CONDUCT.md) uses ISLAMU's adaptation of [Contribut
 The independent build laboratory uses the separately provisioned Microsoft .NET SDK `11.0.101` and runtime `11.0.1`. Its [NuGet lock](tests/DevTools.Conformance/packages.lock.json) has no direct or transitive packages for `net11.0`. Neither the SDK nor the runtime is redistributed here. Package names in rejection probes are synthetic data, not dependency references.
 
 Technology names in the [architecture](docs/internal/ARCHITECTURE.md) describe design decisions, not redistributed dependencies. Research in the ignored local workbench is not part of this source distribution. Before shipping a package, reconcile every included component, transitive dependency, documentation asset and notice with the actual archive using the [IP governance guide](docs/internal/IP_GOVERNANCE.md).
+
+## 5. CI-only tools
+
+The following tools are provisioned on the Linux worker only. Their upstream licenses are MIT. The repository and local tool do not redistribute their source or binaries.
+
+| Upstream | Role | Reviewed revision or Linux x64 archive SHA-256 |
+|---|---|---|
+| [actions/checkout](https://github.com/actions/checkout) v7.0.1 | Read the selected revision | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| [actions/setup-dotnet](https://github.com/actions/setup-dotnet) v6.1.0 | Install the SDK selected by `global.json` | `0f4a354dd5547a28c70b7853dbd95d5b67886e73` |
+| [rhysd/actionlint](https://github.com/rhysd/actionlint) v1.7.12 | Check workflow syntax | `8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8` |
+| [zizmorcore/zizmor](https://github.com/zizmorcore/zizmor) v1.33.1 | Audit workflow permissions and trust boundaries | `3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43` |

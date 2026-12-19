@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net11.0": {
+      "microsoft.testing.extensions.codecoverage": { "type": "Transitive", "resolved": "18.12.0" },
+      "microsoft.testing.extensions.retry": { "type": "Transitive", "resolved": "2.5.3" },
+      "microsoft.testing.extensions.telemetry": { "type": "Transitive", "resolved": "2.5.3" },
+      "microsoft.applicationinsights": { "type": "Transitive", "resolved": "1.0.0" },
+      "jsonschema.net": { "type": "Transitive", "resolved": "9.7.3" },
+      "tunit": { "type": "Direct", "resolved": "1.95.8", "requested": "[1.95.8]" }
+    }
+  }
+}

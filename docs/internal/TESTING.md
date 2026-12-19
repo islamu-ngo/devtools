@@ -1,6 +1,18 @@
 # Testing Strategy
 
-**Status:** qualification criteria. This documentation baseline contains no executable test suite. An example in this file is not a recorded pass.
+**Status:** the [independent laboratory](../../PROJECTS.md#serial-verification) exercises repository controls. Native test, product and installed-package criteria below remain prospective.
+
+## Required repository check
+
+The [required workflow][required-check] targets each push to `main` on a disposable Linux x64 host. A job checks out without persisted credentials, provisions the pinned SDK and checksum-verified linters, lints the workflow, restores locked dependencies, builds Release and invokes `repository` serially. Different revisions do not cancel each other. Missing tools, failed isolation and absent checks are failures, not exclusions.
+
+[required-check]: ../../.github/workflows/_build-test.yml "DevTools / required"
+
+The VM must provide a private per-job `RUNNER_TEMP`, bounded resources, Bash, GNU utilities and working unprivileged Bubblewrap namespaces. `eng/ci-worker.sh` supplies an empty initial environment, private streams and an isolated home. It mounts reviewed inputs read-only, hides the Git directory and local workbench, and places `bin` and `obj` in per-job storage. Only provisioning receives network access. The workflow never publishes logs or packages. On a failed local rehearsal, inspect the owner-only `devtools/step.*` files inside the attempt directory; do not copy them into job summaries.
+
+The laboratory loads [reviewed expectations](../../tests/DevTools.Conformance/RequiredGates.json) with a source-generated contract. The workflow uses the JSON subset of YAML to permit strict, duplicate-free structural inspection without a second YAML implementation. The fixture is **not** generated from the workflow. Review both adapter digests, permissions, action revisions, host, command order, exact arguments and check name independently before accepting a change. Both guides expose the same `required-check` link target and title. The parity drill changes individual steps, including tolerating failure and disabling an analyzer, and requires the expected refusal. It also checks one-sided documentation drift.
+
+The local trial cannot detect its own deletion or approve coordinated changes to the checker and its expectations. Record the protected baseline revision, independent review and administrator confirmation of required hosted checks separately. A queued, skipped or absent job provides no assurance.
 
 ## 1. Independent evidence
 

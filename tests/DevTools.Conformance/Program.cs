@@ -1,3 +1,6 @@
+using DevTools.Conformance.Contracts;
+using DevTools.Conformance.Repository;
+
 namespace DevTools.Conformance;
 
 internal static class Program
@@ -12,7 +15,10 @@ internal static class Program
 
         try
         {
-            await RepositoryTrial.VerifyAsync();
+            RepositoryLayout layout = RepositoryLayout.Open(root: new DirectoryInfo(Directory.GetCurrentDirectory()));
+            QualificationBaseline baseline = QualificationBaseline.Load(layout.BaselinePath);
+            await Repository.RepositoryTrial.VerifyAsync(layout: layout, baseline: baseline);
+            Workflow.WorkflowTrial.Verify(expected: baseline.Workflow);
             Console.WriteLine("Repository contract passed.");
             return 0;
         }

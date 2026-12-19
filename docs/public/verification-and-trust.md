@@ -4,6 +4,10 @@
 
 **Design contract for v0.1.** A verified result should be a statement about particular inputs and required observations. It is not a general certificate of quality or a permission to deploy.
 
+The [DevTools repository check][required-check] covers the contributor build and whether its required checks are still present. It does not evaluate your application. A local pass cannot establish that the hosted check ran or that a branch is protected.
+
+[required-check]: ../../.github/workflows/_build-test.yml "DevTools / required"
+
 ## What did the operation prove?
 
 | Result | Reasonable conclusion | Still unknown |

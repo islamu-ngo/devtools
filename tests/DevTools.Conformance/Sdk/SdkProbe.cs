@@ -1,32 +1,38 @@
 using System.Diagnostics;
 
-namespace DevTools.Conformance;
+namespace DevTools.Conformance.Sdk;
 
 internal static class SdkProbe
 {
-    internal static async Task<string> RunAsync(string directory, string[] arguments)
+    internal static async Task<SdkObservation> ObserveAsync(SdkCommand command)
     {
-        var (exit, output, _) = await ExecuteAsync(directory, arguments);
-        if (exit != 0)
+        using Process child = Process.Start(CreateStartInfo(command)) ?? throw new InvalidOperationException();
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+        try
         {
-            throw new InvalidDataException($"SDK {arguments[0]} prerequisite failed ({exit}).");
+            Task<string> output = ReadAsync(stream: child.StandardOutput, token: limit.Token);
+            Task<string> errors = ReadAsync(stream: child.StandardError, token: limit.Token);
+            await child.WaitForExitAsync(limit.Token);
+            await Task.WhenAll(output, errors);
+            return new SdkObservation(
+                ExitCode: child.ExitCode,
+                StandardOutput: await output,
+                StandardError: await errors);
         }
+        catch (OperationCanceledException)
+        {
+            if (!child.HasExited)
+            {
+                child.Kill(entireProcessTree: true);
+                using var shutdown = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                await child.WaitForExitAsync(shutdown.Token);
+            }
 
-        return output.Trim();
+            throw;
+        }
     }
 
-    internal static async Task ExpectErrorAsync(string directory, string[] arguments, string diagnostic)
-    {
-        var (exit, output, errors) = await ExecuteAsync(directory, arguments);
-        if (exit != 1 || !(output + errors).Contains($"error {diagnostic}:", StringComparison.Ordinal))
-        {
-            throw new InvalidDataException($"Expected {diagnostic}, observed SDK exit {exit} without the required refusal.");
-        }
-
-        Console.WriteLine($"Observed {diagnostic}.");
-    }
-
-    private static async Task<(int Exit, string Output, string Errors)> ExecuteAsync(string directory, string[] arguments)
+    private static ProcessStartInfo CreateStartInfo(SdkCommand command)
     {
         string host = Path.Combine(Environment.GetEnvironmentVariable("DOTNET_ROOT")
             ?? throw new InvalidDataException("Provision DOTNET_ROOT before running the laboratory."),
@@ -38,12 +44,12 @@ internal static class SdkProbe
 
         var start = new ProcessStartInfo(host)
         {
-            WorkingDirectory = directory,
+            WorkingDirectory = command.Project.DirectoryName ?? throw new InvalidDataException("Missing project directory."),
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        foreach (string argument in arguments)
+        foreach (string argument in command.Arguments)
         {
             start.ArgumentList.Add(argument);
         }
@@ -69,27 +75,7 @@ internal static class SdkProbe
         start.Environment["MSBUILDDISABLENODEREUSE"] = "1";
         start.Environment["ISLAMU_EXECUTION_PROFILE"] = "constrained";
         start.Environment["DOTNET_CLI_UI_LANGUAGE"] = "en-US";
-        using Process child = Process.Start(start) ?? throw new InvalidOperationException();
-        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(45));
-        try
-        {
-            Task<string> output = ReadAsync(child.StandardOutput, limit.Token);
-            Task<string> errors = ReadAsync(child.StandardError, limit.Token);
-            await child.WaitForExitAsync(limit.Token);
-            await Task.WhenAll(output, errors);
-            return (child.ExitCode, await output, await errors);
-        }
-        catch (OperationCanceledException)
-        {
-            if (!child.HasExited)
-            {
-                child.Kill(entireProcessTree: true);
-                using var shutdown = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                await child.WaitForExitAsync(shutdown.Token);
-            }
-
-            throw;
-        }
+        return start;
     }
 
     private static async Task<string> ReadAsync(StreamReader stream, CancellationToken token)
