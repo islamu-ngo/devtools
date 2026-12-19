@@ -54,3 +54,14 @@ The following tools are provisioned on the Linux worker only. Their upstream lic
 | [actions/setup-dotnet](https://github.com/actions/setup-dotnet) v6.1.0 | Install the SDK selected by `global.json` | `0f4a354dd5547a28c70b7853dbd95d5b67886e73` |
 | [rhysd/actionlint](https://github.com/rhysd/actionlint) v1.7.12 | Check workflow syntax | `8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8` |
 | [zizmorcore/zizmor](https://github.com/zizmorcore/zizmor) v1.33.1 | Audit workflow permissions and trust boundaries | `3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43` |
+
+## 6. Native test fixtures only
+
+The [Alpha](tests/fixtures/DevTools.Alpha/packages.lock.json) and [Beta](tests/fixtures/DevTools.Beta/packages.lock.json) locks pin the same `net11.0` graph from NuGet.org. The six packages declare MIT in their package metadata. They are restored for synthetic evidence trials, not vendored, shipped inside a tool or installed in consumer applications.
+
+| Packages | Version | Purpose |
+|---|---|---|
+| [TUnit.Engine](https://www.nuget.org/packages/TUnit.Engine/1.95.8), [TUnit.Assertions](https://www.nuget.org/packages/TUnit.Assertions/1.95.8) | `1.95.8` | Direct runner and assertion references |
+| [TUnit.Core](https://www.nuget.org/packages/TUnit.Core/1.95.8) | `1.95.8` | Transitive test model |
+| [Microsoft.Testing.Platform](https://www.nuget.org/packages/Microsoft.Testing.Platform/2.5.3), [Microsoft.Testing.Platform.MSBuild](https://www.nuget.org/packages/Microsoft.Testing.Platform.MSBuild/2.5.3) | `2.5.3` | Native executable and SDK integration |
+| [Microsoft.Testing.Extensions.TrxReport.Abstractions](https://www.nuget.org/packages/Microsoft.Testing.Extensions.TrxReport.Abstractions/2.5.3) | `2.5.3` | Transitive abstractions, not an installed TRX writer |

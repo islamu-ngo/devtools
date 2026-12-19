@@ -30,10 +30,12 @@ export MSBUILDDISABLENODEREUSE=1 DOTNET_GCConserveMemory=5
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE=true
 ```
 
-Run the [three serial commands](../../PROJECTS.md#serial-verification) in order. NuGet uses the repository's mapped source during locked provisioning with audit level `low` and mode `all`. After provisioning, deny network access for the build and trial. Do not bypass an audit failure to simulate an offline restore. For intentional dependency changes, generate the lock once without `--locked-mode` outside CI, inspect the complete graph, update notices and repeat the locked provisioning step.
+Run the [serial commands](../../PROJECTS.md#serial-verification) in order. NuGet uses the repository's mapped source during locked provisioning with audit level `low` and mode `all`. After all three restores, deny network access for builds and trials. Do not bypass an audit failure to simulate an offline restore. For intentional dependency changes, generate the lock once without `--locked-mode` outside CI, inspect the complete graph, update notices and repeat the locked provisioning step.
 
 `repository` reads the lock and resolved assets, queries the evaluated Release graph with a synthetic telemetry canary, and checks the laboratory has no product edge. It creates a separate project under `TMPDIR` with no package sources. A synchronous method and an `Async`-suffixed asynchronous method must compile; the misnamed asynchronous method, unsealed internal class and altered lock must produce `IDE1006`, `CA1852` and `NU1004` respectively. A nearer build import must be detected. A missing compiler, timeout or unrelated failure is not proof of refusal.
 
-The worker owns the disposable directories until evidence review. A passing trial qualifies only those repository controls, not hosted protection, native test evidence, a supported host matrix or a package.
+`producer` expects the evaluated Release outputs for both synthetic applications. It supplies private configuration, a new result directory and a separate body witness for each launch. Do not substitute `dotnet test` or enable extra reporters. See [the evidence decision](adr/ADR-003-verification-evidence.md) for what the trial can and cannot distinguish.
+
+The worker owns the disposable directories until evidence review. Passing these trials does not establish hosted protection, a supported consumer matrix or an installable package.
 
 [Testing strategy](TESTING.md) · [Documentation architecture](DOCUMENTATION_ARCHITECTURE.md)

@@ -4,7 +4,7 @@
 
 **Design contract for v0.1.** A verified result should be a statement about particular inputs and required observations. It is not a general certificate of quality or a permission to deploy.
 
-The [DevTools repository check][required-check] covers the contributor build and whether its required checks are still present. It does not evaluate your application. A local pass cannot establish that the hosted check ran or that a branch is protected.
+The [DevTools repository check][required-check] covers the contributor build, required checks and synthetic test histories. It does not evaluate your application. A local pass cannot establish that the hosted check ran or that a branch is protected.
 
 [required-check]: ../../.github/workflows/_build-test.yml "DevTools / required"
 
@@ -28,6 +28,14 @@ The [DevTools repository check][required-check] covers the contributor build and
 5. **The whole operation.** Child exits, reports, output collection, cleanup and final publication are accounted for. A success message alone is insufficient.
 
 Discovery may initialize a framework or evaluate data sources. “Zero assertions started” is not the same as “nothing ran.” Check the profile before authorizing discovery.
+
+## What the synthetic trials showed
+
+On the tested Linux setup, a clean assertion and one that passed only after two failures both finished with one pass and a successful exit. The original attempt records distinguished them. A failure changed to a pass by a test hook needed a separate observation of the test body. A summary alone could not answer either question.
+
+Two labels differing only in case also selected both tests. Exact native identifiers separated those fixed cases, but reversing a data source changed which body ran behind an unchanged identifier. Give every required occurrence a stable, distinct meaning. Matching display names, counts or row positions do not establish that meaning.
+
+These are laboratory observations. They neither qualify another repository's configuration nor make a consumer command available.
 
 ## Read the boundaries
 

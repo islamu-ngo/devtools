@@ -47,4 +47,18 @@ The private journal can contain more evidence than the public projection. Do not
 
 Requalify discovery, filters, original attempts, report identity, terminal states and cleanup when relevant producers change. A matching schema number alone is not a qualification record. Where two required histories cannot be distinguished, preserve a minimal synthetic witness and withhold the affected claim. Do not assume the immediate answer is a new observer.
 
+## 7. Local producer observations
+
+The [producer decision](adr/ADR-003-verification-evidence.md#producer-decision--19-december-2026) covers the exact synthetic combination exercised by `producer`. Run the [serial commands](../../PROJECTS.md#serial-verification) with private storage. The direct application receives an explicit empty `--config-file`, a fresh results directory, bounded worker count and reporter suppression. Discovery must exit successfully without body entries. The sidecar schema and discovery schema are separately checked at version `1`.
+
+| Observation | Evidence used | Insufficient substitute |
+|---|---|---|
+| Row | Discovery `uid`, assembly, type, method, display and complete `traits` multiset compared to `groups[].tests[].id`, class, method, display and `customProperties` within one module | Array order, collapsed duplicate keys or equal counts |
+| Attempt | Ordered `attempts[].status`, final `status`, `retryAttempt`, `summary` and independent entries | A final pass, a clean replacement under `merged/` or a trace presumed to be the last attempt |
+| Override | For a single passing attempt, join row `traceId` and `spanId` to one `test case` with the matching `tunit.test.node_uid`, then the child `test body` by `traceId` and `parentSpanId`. The failed assertion retained `Error` and an exception event after its result was replaced. | Passed row with missing, ambiguous or contradictory body evidence |
+| Completeness | Fresh `publicationGeneration`, actual process exit, separate streams, expected rows and counters | `ReportResult=false` omitted a witnessed body; disabled JSON still allowed a zero exit |
+| Cancellation | A cooperative cancellation produced `cancelled`; an unlinked cancellation exception produced `error`. Both were incomplete. | The common exit `2` |
+
+These are producer tests, not the production evidence reader. Decline configurations with ambiguous data sources, command-line injection through test configuration, dynamic extension manifests or unknown reporting ownership. In the approved module, `--info` attributed both HTML options to TUnit. The [TUnit reporting contract](https://tunit.dev/docs/guides/html-report/) assigns those options elsewhere when the Microsoft HTML extension is present. The lab rejects that assembly marker before launch; it does not install or qualify the competing extension.
+
 [Testing strategy](TESTING.md) · [Recovery](EXECUTION_AND_RECOVERY.md) · [Public interpretation](../public/verification-and-trust.md)

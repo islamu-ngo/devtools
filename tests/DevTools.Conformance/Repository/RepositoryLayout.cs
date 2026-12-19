@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using DevTools.Conformance.Contracts;
 
 namespace DevTools.Conformance.Repository;
 
@@ -23,21 +24,34 @@ internal sealed class RepositoryLayout
     internal string LockPath => Path.Combine(LabDirectory.FullName, LockFile);
     internal string AdverseLockPath => Path.Combine(LabDirectory.FullName, "Repository", "Fixtures", "blocked.lock.json");
     internal string AssetsPath => Path.Combine(LabDirectory.FullName, "obj", "project.assets.json");
+    internal DirectoryInfo Fixtures => new(Path.Combine(Root.FullName, "tests", "fixtures"));
 
     internal static RepositoryLayout Open(DirectoryInfo root)
     {
-        FileInfo solution = root.EnumerateFiles("*.slnx").Single();
-        XElement project = XElement.Load(solution.FullName).Descendants("Project").Single();
         string name = typeof(RepositoryLayout).Assembly.GetName().Name
             ?? throw new InvalidDataException("Unknown laboratory assembly.");
         string relativePath = $"tests/{name}/{name}.csproj";
         var laboratory = new FileInfo(Path.Combine(root.FullName, relativePath));
-        if (!laboratory.Exists || (string?)project.Attribute("Path") != relativePath)
+        if (!laboratory.Exists)
         {
             throw new InvalidDataException("The solution must select the standalone laboratory.");
         }
 
         return new RepositoryLayout(root: root, laboratory: laboratory);
+    }
+
+    internal void VerifySolution(QualificationBaseline baseline)
+    {
+        FileInfo solution = Root.EnumerateFiles("*.slnx").Single();
+        IEnumerable<string?> actual = XElement.Load(solution.FullName).Descendants("Project")
+            .Select(project => (string?)project.Attribute("Path"));
+        IEnumerable<string> expected = baseline.FixtureModules
+            .Select(name => $"tests/fixtures/{name}/{name}.csproj")
+            .Append(Path.GetRelativePath(Root.FullName, Laboratory.FullName).Replace('\\', '/'));
+        if (!actual.Order(StringComparer.Ordinal).SequenceEqual(expected.Order(StringComparer.Ordinal)))
+        {
+            throw new InvalidDataException("The solution does not match the reviewed project inventory.");
+        }
     }
 
     internal static bool IsRootImport(DirectoryInfo root, string evaluatedPath) =>

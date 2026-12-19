@@ -2,4 +2,8 @@
   <Folder Name="/tests/">
     <Project Path="tests/DevTools.Conformance/DevTools.Conformance.csproj" />
   </Folder>
+  <Folder Name="/tests/fixtures/">
+    <Project Path="tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj" />
+    <Project Path="tests/fixtures/DevTools.Beta/DevTools.Beta.csproj" />
+  </Folder>
 </Solution>

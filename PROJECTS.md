@@ -1,10 +1,11 @@
 # Repository map
 
-**Current state:** [DevTools.slnx](DevTools.slnx) contains a standalone, nonpackable qualification executable. No consumer command, product assemblies or release workflow are available.
+**Current state:** [DevTools.slnx](DevTools.slnx) contains a standalone, nonpackable qualification executable and two synthetic native test applications. No consumer command, product assemblies or release workflow are available.
 
 | Location | Responsibility | How to check it |
 |---|---|---|
 | [Independent laboratory](tests/DevTools.Conformance/DevTools.Conformance.csproj) | Observe effective SDK settings, dependency isolation and compiler refusals without referencing the product. | Run `repository` on a provisioned Linux x64 worker as described below. |
+| [Alpha](tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj) and [Beta](tests/fixtures/DevTools.Beta/DevTools.Beta.csproj) | Deliberate adverse histories and ambiguous selections, with independent [body markers](tests/fixtures/Witness/BodyWitness.cs). | Use `producer` only. Never run these as ordinary suites. |
 | [README](README.md) | Scope, release status and navigation | Follow the adopter and contributor paths from a clean clone. |
 | [Public documentation](docs/public/README.md) | Guidance for consuming repositories and operators | Check examples against the stated release status. No dependency on private files. |
 | [Internal documentation](docs/internal/index.md) | Architecture, assurance, ownership and operations | Trace a claim through a decision, counterexample, observable result and owner. |
@@ -27,8 +28,13 @@ Use the [constrained environment and admission requirements](docs/internal/GETTI
 
 ```bash
 dotnet restore tests/DevTools.Conformance/DevTools.Conformance.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode
+dotnet restore tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode
+dotnet restore tests/fixtures/DevTools.Beta/DevTools.Beta.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode
 dotnet build tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-restore -m:1 -nr:false
+dotnet build tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj -c Release --no-restore -m:1 -nr:false
+dotnet build tests/fixtures/DevTools.Beta/DevTools.Beta.csproj -c Release --no-restore -m:1 -nr:false
 dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- repository
+dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- producer
 ```
 
-Stop on the first nonzero exit. The last command builds disposable compiler probes serially; do not overlap it with any build or suite. This is not a solution-wide test command or an installation proof.
+Stop on the first nonzero exit. `repository` builds disposable compiler probes serially. `producer` launches the built modules directly and compares discovery, original outcomes and independent markers. Neither is a solution-wide test command or an installation proof.

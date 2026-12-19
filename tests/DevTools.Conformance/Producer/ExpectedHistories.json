@@ -1,0 +1,42 @@
+{
+  "Module": "DevTools.Alpha",
+  "Filter": "/*/*/*/*[(Claim=original)&(Lane=pure)]",
+  "Occurrence": "OriginalAttempt",
+  "Method": "OriginalAttemptAsync",
+  "Trials": [
+    { "Scenario": "Clean", "Bodies": ["Passed"], "Conclusion": "Clean" },
+    { "Scenario": "RetryOnce", "Bodies": ["Failed", "Passed"], "Conclusion": "OriginalFailure" },
+    { "Scenario": "RetryTwice", "Bodies": ["Failed", "Failed", "Passed"], "Conclusion": "OriginalFailure" }
+  ],
+  "Sentinel": "Excluded",
+  "Override": { "Occurrence": "OverrideCandidate", "Method": "OverrideCandidateAsync", "Bodies": ["Failed"], "Conclusion": "OriginalFailure" },
+  "Suppressed": { "Occurrence": "HiddenResult", "Method": "HiddenResult", "Bodies": ["Passed"], "Conclusion": "Incomplete" },
+  "Skipped": { "Occurrence": "NotRun", "Method": "NotRun", "Bodies": [], "Conclusion": "Incomplete" },
+  "Cancelled": { "Occurrence": "Interrupted", "Method": "Interrupted", "Bodies": ["Cancelled"], "Conclusion": "Incomplete" },
+  "Cooperative": { "Occurrence": "CooperativeCancellation", "Method": "CooperativeCancellation", "Bodies": ["Cancelled"], "Conclusion": "Incomplete" },
+  "Membership": {
+    "Module": "DevTools.Beta",
+    "Cases": ["Allowed", "Denied", "CaseVariant"],
+    "Singleton": { "Filter": "/*/*/*/*[Claim=allow]", "Selected": ["Allowed"] },
+    "Overlap": { "Filter": "/*/*/*/*[Lane=pure]", "Selected": ["Allowed", "Denied"] },
+    "CaseDistinct": { "Filter": "/*/*/*/*[Claim=ALLOW]", "Selected": ["CaseVariant"] },
+    "Absent": { "Filter": "/*/*/*/*[Claim=absent]", "Selected": [] },
+    "LateSubstitution": ["Allowed", "CaseVariant"]
+  },
+  "Reordering": {
+    "Method": "Reordered",
+    "Forward": ["First", "Second"],
+    "Reverse": ["Second", "First"],
+    "Conclusion": "Incomplete"
+  },
+  "Consolidated": {
+    "Original": ["Failed", "Passed"],
+    "Merged": ["Passed"],
+    "Conclusion": "OriginalFailure"
+  },
+  "RefusedConfiguration": [
+    { "commandLineOptions": { "retry-failed-tests": "1" } },
+    { "commandLineOptionDefaults": { "ignore-exit-code": "2" } }
+  ],
+  "RefusedManifest": "unapproved.testingplatformextensions.json"
+}

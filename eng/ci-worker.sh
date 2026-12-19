@@ -13,7 +13,7 @@ mkdir -p -m 700 -- "$root"
 test ! -L "$root"
 test -O "$root"
 test "$(stat -c '%a' "$root")" = 700
-mkdir -p -m 700 -- "$root/home" "$root/tmp" "$root/bin" "$root/obj"
+mkdir -p -m 700 -- "$root/home" "$root/tmp"
 log=$(mktemp "$root/step.XXXXXXXX")
 
 network=(--unshare-net)
@@ -21,7 +21,9 @@ case "$1" in
   actionlint|zizmor) ;;
   dotnet)
     if test "$2" = restore; then
-      network=(--ro-bind /etc/resolv.conf /etc/resolv.conf --ro-bind /etc/ssl /etc/ssl)
+      network=(--ro-bind /etc/resolv.conf /etc/resolv.conf
+        --ro-bind "$(readlink -f /etc/ssl/certs/ca-certificates.crt)" /etc/ssl/certs/ca-certificates.crt
+        --setenv SSL_CERT_FILE /etc/ssl/certs/ca-certificates.crt)
     fi
     ;;
   *) exit 2 ;;
@@ -37,10 +39,11 @@ for input in .editorconfig .github DevTools.slnx Directory.Build.props Directory
 done
 
 # Supply mount points on clean checkouts, but never expose existing build artifacts.
-lab=tests/DevTools.Conformance
-for output in bin obj; do
-  mkdir -p -- "$lab/$output"
-  mounts+=(--bind "$root/$output" "/repo/$lab/$output")
+for project in tests/DevTools.Conformance tests/fixtures/DevTools.Alpha tests/fixtures/DevTools.Beta; do
+  for output in bin obj; do
+    mkdir -p -- "$project/$output" "$root/$project/$output"
+    mounts+=(--bind "$root/$project/$output" "/repo/$project/$output")
+  done
 done
 
 # No command files, credentials, OTLP exporters or raw output reach the runner protocol.

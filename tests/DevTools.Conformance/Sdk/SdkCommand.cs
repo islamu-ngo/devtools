@@ -27,6 +27,10 @@ internal sealed class SdkCommand
         new(project: project, arguments: ["msbuild", project.FullName, "-nologo", "-m:1", "-nr:false",
             "-getProperty:DirectoryBuildPropsPath"]);
 
+    internal static SdkCommand InspectModule(FileInfo project) =>
+        new(project: project, arguments: ["msbuild", project.FullName, "-nologo", "-m:1", "-nr:false",
+            "-p:Configuration=Release", "-getProperty:TargetPath,TargetFramework,AssemblyName,Configuration,OutputType"]);
+
     internal static SdkCommand EvaluateRelease(FileInfo project, IEnumerable<string> properties) =>
         new(project: project, arguments: ["msbuild", project.FullName, "-nologo", "-m:1", "-nr:false",
             "-p:Configuration=Release", $"-getProperty:{string.Join(',', properties)}",

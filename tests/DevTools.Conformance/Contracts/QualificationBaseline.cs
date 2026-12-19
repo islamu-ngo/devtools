@@ -11,6 +11,8 @@ internal sealed record QualificationBaseline
     public required int LanguageVersion { get; init; }
     public required int LockVersion { get; init; }
     public required ImmutableArray<string> BlockedPackages { get; init; }
+    public required ImmutableDictionary<string, Version> FixturePackages { get; init; }
+    public required ImmutableArray<string> FixtureModules { get; init; }
     public required WorkflowExpectation Workflow { get; init; }
 
     internal string TargetFramework => FormattableString.Invariant($"net{RuntimeVersion.Major}.{RuntimeVersion.Minor}");

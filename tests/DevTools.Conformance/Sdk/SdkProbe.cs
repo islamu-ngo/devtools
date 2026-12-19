@@ -4,9 +4,22 @@ namespace DevTools.Conformance.Sdk;
 
 internal static class SdkProbe
 {
-    internal static async Task<SdkObservation> ObserveAsync(SdkCommand command)
+    internal static Task<SdkObservation> ObserveAsync(SdkCommand command)
     {
-        using Process child = Process.Start(CreateStartInfo(command)) ?? throw new InvalidOperationException();
+        string directory = command.Project.DirectoryName ?? throw new InvalidDataException("Missing project directory.");
+        ProcessStartInfo start = IsolatedHost(workingDirectory: directory);
+        start.Environment["GITHUB_ACTIONS"] = "true";
+        foreach (string argument in command.Arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        return ObserveProcessAsync(start);
+    }
+
+    internal static async Task<SdkObservation> ObserveProcessAsync(ProcessStartInfo start)
+    {
+        using Process child = Process.Start(start) ?? throw new InvalidOperationException();
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         try
         {
@@ -32,7 +45,7 @@ internal static class SdkProbe
         }
     }
 
-    private static ProcessStartInfo CreateStartInfo(SdkCommand command)
+    internal static ProcessStartInfo IsolatedHost(string workingDirectory)
     {
         string host = Path.Combine(Environment.GetEnvironmentVariable("DOTNET_ROOT")
             ?? throw new InvalidDataException("Provision DOTNET_ROOT before running the laboratory."),
@@ -44,16 +57,11 @@ internal static class SdkProbe
 
         var start = new ProcessStartInfo(host)
         {
-            WorkingDirectory = command.Project.DirectoryName ?? throw new InvalidDataException("Missing project directory."),
+            WorkingDirectory = workingDirectory,
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        foreach (string argument in command.Arguments)
-        {
-            start.ArgumentList.Add(argument);
-        }
-
         start.Environment.Clear();
         foreach (string key in new[] { "DOTNET_ROOT", "DOTNET_CLI_HOME", "HOME", "USERPROFILE", "SystemRoot",
             "TMPDIR", "TMP", "TEMP", "NUGET_PACKAGES" })
@@ -64,7 +72,6 @@ internal static class SdkProbe
             }
         }
 
-        start.Environment["GITHUB_ACTIONS"] = "true";
         start.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
         start.Environment["DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE"] = "true";
         start.Environment["DOTNET_NOLOGO"] = "1";

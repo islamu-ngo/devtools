@@ -3,6 +3,15 @@
   "RuntimeVersion": "11.0.1",
   "LanguageVersion": 15,
   "LockVersion": 2,
+  "FixtureModules": ["DevTools.Alpha", "DevTools.Beta"],
+  "FixturePackages": {
+    "TUnit.Assertions": "1.95.8",
+    "TUnit.Core": "1.95.8",
+    "TUnit.Engine": "1.95.8",
+    "Microsoft.Testing.Platform": "2.5.3",
+    "Microsoft.Testing.Platform.MSBuild": "2.5.3",
+    "Microsoft.Testing.Extensions.TrxReport.Abstractions": "2.5.3"
+  },
   "BlockedPackages": [
     "Microsoft.Testing.Extensions.CodeCoverage",
     "Microsoft.Testing.Extensions.Retry",
@@ -19,7 +28,7 @@
     "Host": "ubuntu-24.04",
     "Checkout": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
     "SetupDotnet": "actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
-    "WorkerDigest": "5455ab7ed056579f2bd6085e0baeb2f898245de6dbc50d1eba8fcdca0dd9ae70",
+    "WorkerDigest": "c99db2f988fad63fc7f5b3e2907e051e1d40081d84c5525b72236d54d7727814",
     "ProvisionerDigest": "2554c5e463724a72b522cdac8e22af6a72286d0676551213671f5eedf49905ca",
     "Steps": [
       {
@@ -35,12 +44,24 @@
         "Run": "bash eng/ci-worker.sh dotnet restore tests/DevTools.Conformance/DevTools.Conformance.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode"
       },
       {
+        "Name": "Restore fixtures",
+        "Run": "bash eng/ci-worker.sh dotnet restore tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode && bash eng/ci-worker.sh dotnet restore tests/fixtures/DevTools.Beta/DevTools.Beta.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode"
+      },
+      {
         "Name": "Serial build",
         "Run": "bash eng/ci-worker.sh dotnet build tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-restore -m:1 -nr:false"
       },
       {
+        "Name": "Build fixtures",
+        "Run": "bash eng/ci-worker.sh dotnet build tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj -c Release --no-restore -m:1 -nr:false && bash eng/ci-worker.sh dotnet build tests/fixtures/DevTools.Beta/DevTools.Beta.csproj -c Release --no-restore -m:1 -nr:false"
+      },
+      {
         "Name": "Repository contract",
         "Run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- repository"
+      },
+      {
+        "Name": "Producer fidelity",
+        "Run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- producer"
       }
     ]
   }

@@ -41,6 +41,40 @@ internal static class PackageTrial
         Console.WriteLine($"Verified empty package closure and {blocked.Count} exclusion controls.");
     }
 
+    internal static void VerifyFixtures(RepositoryLayout layout, QualificationBaseline baseline)
+    {
+        var blocked = baseline.BlockedPackages.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+        foreach (string module in baseline.FixtureModules)
+        {
+            DirectoryInfo directory = layout.Fixtures.EnumerateDirectories().Single(child => child.Name == module);
+            using JsonDocument graph = ReadDocument(Path.Combine(directory.FullName, RepositoryLayout.LockFile));
+            JsonElement packages = ReadPackages(graph: graph.RootElement, baseline: baseline);
+            if (FindExclusions(packages: packages, blocked: blocked).Count != 0 ||
+                packages.EnumerateObject().Count() != baseline.FixturePackages.Count)
+            {
+                throw new InvalidDataException("Unreviewed fixture dependency.");
+            }
+
+            using JsonDocument assets = ReadDocument(Path.Combine(directory.FullName, "obj", "project.assets.json"));
+            JsonElement libraries = assets.RootElement.GetProperty("libraries");
+            if (libraries.EnumerateObject().Count() != baseline.FixturePackages.Count)
+            {
+                throw new InvalidDataException("Unexpected resolved fixture library.");
+            }
+
+            foreach (var (name, version) in baseline.FixturePackages)
+            {
+                JsonElement dependency = packages.GetProperty(name);
+                JsonElement resolved = libraries.GetProperty($"{name}/{version}");
+                if (dependency.GetProperty("resolved").GetString() != version.ToString() ||
+                    dependency.GetProperty("contentHash").GetString() != resolved.GetProperty("sha512").GetString())
+                {
+                    throw new InvalidDataException("Fixture restore differs from its reviewed lock.");
+                }
+            }
+        }
+    }
+
     private static JsonDocument ReadDocument(string path) =>
         JsonDocument.Parse(utf8Json: File.ReadAllBytes(path),
             options: new JsonDocumentOptions { AllowDuplicateProperties = false, MaxDepth = 32 });

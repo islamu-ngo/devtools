@@ -32,12 +32,24 @@
           "run": "bash eng/ci-worker.sh dotnet restore tests/DevTools.Conformance/DevTools.Conformance.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode"
         },
         {
+          "name": "Restore fixtures",
+          "run": "bash eng/ci-worker.sh dotnet restore tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode && bash eng/ci-worker.sh dotnet restore tests/fixtures/DevTools.Beta/DevTools.Beta.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode"
+        },
+        {
           "name": "Serial build",
           "run": "bash eng/ci-worker.sh dotnet build tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-restore -m:1 -nr:false"
         },
         {
+          "name": "Build fixtures",
+          "run": "bash eng/ci-worker.sh dotnet build tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj -c Release --no-restore -m:1 -nr:false && bash eng/ci-worker.sh dotnet build tests/fixtures/DevTools.Beta/DevTools.Beta.csproj -c Release --no-restore -m:1 -nr:false"
+        },
+        {
           "name": "Repository contract",
           "run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- repository"
+        },
+        {
+          "name": "Producer fidelity",
+          "run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- producer"
         }
       ]
     }

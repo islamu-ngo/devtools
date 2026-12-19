@@ -1,10 +1,10 @@
 # Testing Strategy
 
-**Status:** the [independent laboratory](../../PROJECTS.md#serial-verification) exercises repository controls. Native test, product and installed-package criteria below remain prospective.
+**Status:** the [independent laboratory](../../PROJECTS.md#serial-verification) exercises repository and synthetic native producer controls. Product and installed-package criteria remain prospective.
 
 ## Required repository check
 
-The [required workflow][required-check] targets each push to `main` on a disposable Linux x64 host. A job checks out without persisted credentials, provisions the pinned SDK and checksum-verified linters, lints the workflow, restores locked dependencies, builds Release and invokes `repository` serially. Different revisions do not cancel each other. Missing tools, failed isolation and absent checks are failures, not exclusions.
+The [required workflow][required-check] targets each push to `main` on a disposable Linux x64 host. A job checks out without persisted credentials, provisions the pinned SDK and checksum-verified linters, lints the workflow, restores locked dependencies, builds Release and invokes `repository` and `producer` serially. Different revisions do not cancel each other. Missing tools, failed isolation and absent checks are failures, not exclusions.
 
 [required-check]: ../../.github/workflows/_build-test.yml "DevTools / required"
 
