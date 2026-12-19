@@ -1,0 +1,22 @@
+# Keep text stable across developer machines and CI.
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.cs text eol=lf
+*.csproj text eol=lf
+*.props text eol=lf
+*.slnx text eol=lf
+*.targets text eol=lf
+LICENSE text eol=lf
+
+*.png binary !eol
+*.ico binary !eol
+*.webp binary !eol
+*.svg text eol=lf
+
+# Preserve release records byte for byte, including Markdown and JSON.
+/docs/internal/releases/** -text !eol -filter -ident

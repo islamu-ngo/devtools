@@ -12,6 +12,8 @@
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/
+# Release records are documentation, not compiled outputs.
+!/docs/internal/releases/
 x64/
 x86/
 [Ww][Ii][Nn]32/
@@ -55,3 +57,34 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# Local developer workbench. Keep the directory guides, not the live records.
+/dev/active/*
+!/dev/active/README.md
+/dev/backlog/*
+!/dev/backlog/README.md
+/dev/report/*
+!/dev/report/README.md
+/dev/_journal/*
+!/dev/_journal/README.md
+/dev/pause/
+/dev/zarchive/
+
+# Isolated checkouts, local inputs and private verification output
+/.worktrees/
+/.code-review-graph/
+/AGENTS.local.md
+/.artifacts/
+/.devtools/
+.env.*
+!.env.example
+*.user
+*.suo
+*.trx
+*.tunit-report.json
+*.dmp
+*.coverage
+*.pfx
+*.p12
+.idea/
+.DS_Store
