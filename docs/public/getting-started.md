@@ -4,6 +4,8 @@
 
 **There is no tool to install from this checkout.** Keep using your repository's existing checks. The first planned exercise is a local installation in a disposable checkout, not a public release or a change to your live tool manifest.
 
+Contributors can now check the DevTools build settings independently. Those checks use .NET SDK `11.0.101` and runtime `11.0.1` on Linux x64. Passing them does not verify your project or replace any required checks. You do not need to change your SDK pin to read this guide.
+
 ## What the local evaluation will require
 
 The package custodian supplies a movable folder containing one original tool package in `feed/`, a relative `NuGet.Config`, `packages.sha256` and a `README.md`. Obtain the approved package ID, exact development version, command and file digests separately from the folder. A replacement archive can come with its own matching checksum.

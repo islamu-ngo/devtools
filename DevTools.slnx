@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/DevTools.Conformance/DevTools.Conformance.csproj" />
+  </Folder>
+</Solution>

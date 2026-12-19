@@ -12,7 +12,7 @@ Find the checks a change needs, run them with native .NET tools, and understand 
 
 > 🏛️ **Scope — Open-Source for Trust, Strictly ISLAMU-Internal:** This repository is public and **MIT-licensed** so self-hosters, adopters, and security auditors can inspect every line of ISLAMU's developer tooling (and fork freely under MIT). However, **it is designed, scoped, and maintained exclusively for ISLAMU's own repositories** — we do not build general-purpose build systems or unbounded features outside what ISLAMU projects actually need.
 
-> 🚧 **Documentation baseline:** There is no CLI or package to install yet. The first planned deliverable is a .NET local tool restored from a portable folder feed. NuGet.org staging and publication are paused.
+> 🚧 **Contributor bootstrap only:** The independent repository checks are buildable. There is no consumer CLI or package to install yet. The planned tool will restore from a portable folder feed. NuGet.org staging and publication are paused.
 
 [![GitHub License][github-license-shield]][github-license-link]
 [![GitHub Repo Stars][github-stars-shield]][github-stars-link]
@@ -110,7 +110,7 @@ Read [Verification & Trust][verification] for the limits of these claims and [Se
 
 ### For Developers & Contributors
 
-You can review the design today with a Markdown reader. No SDK, service credentials or dependency installation is required for this documentation checkout.
+Follow [Local Getting Started](docs/internal/GETTING_STARTED.md) to run the independent repository checks with .NET SDK `11.0.101`. They check the build settings, dependency graph and compiler behavior, not a consumer's application. Reading the design requires no SDK or credentials.
 
 ### Contributor Onboarding Path
 

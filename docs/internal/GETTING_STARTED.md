@@ -2,7 +2,7 @@
 
 ## What is available
 
-This checkout contains repository policies, brand assets and documentation. No solution or executable project has been added. There is no tool restore, build, container, account or credential prerequisite for reviewing the current work.
+This checkout has an independent contributor laboratory, not an installable product. Documentation review needs no SDK, account or credentials.
 
 1. Read the [project context](PROJECT.md) and [repository map](../../PROJECTS.md).
 2. Read the [public getting-started guide](../public/getting-started.md) as a contributor unfamiliar with the project. Note what the guide promises today.
@@ -17,8 +17,23 @@ Open the root README and both documentation tracks in a Markdown preview. Check 
 
 Check that a clean clone does not require the contents of `dev/active/` or `dev/report/`. The private workbench may contain useful research, but published guidance must stand alone.
 
-## When executable projects arrive
+## Run the repository contract
 
-The first executable contribution should place its real prerequisites and commands in [PROJECTS.md](../../PROJECTS.md), make the SDK and dependency policy explicit, and demonstrate verification with real output. Do not copy a build command from another repository or advertise a successful installation because a similarly named tool resolves globally.
+Start from a reviewed checkout in an isolated Linux x64 worker. Before starting **any** SDK process, reserve the worker exclusively, bound memory, process count, disk use and elapsed time, and provide separate owner-only home and temporary directories on disk. The worker must resolve its own user ID. Withhold credentials, CI command files and all `OTEL_*` variables. Keep logs and disposable probes private. Do not use a developer's real home as a fixture.
+
+Provision SDK `11.0.101` with runtime `11.0.1`. Point `DOTNET_ROOT` at its absolute installation directory, put that host first on `PATH`, and set `HOME`, `DOTNET_CLI_HOME` and `TMPDIR` to the worker's private locations. Use these settings **inside** that clean worker:
+
+```bash
+export ISLAMU_EXECUTION_PROFILE=constrained DOTNET_PROCESSOR_COUNT=2
+export DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1 DOTNET_CLI_USE_MSBUILD_SERVER=0
+export MSBUILDDISABLENODEREUSE=1 DOTNET_GCConserveMemory=5
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE=true
+```
+
+Run the [three serial commands](../../PROJECTS.md#serial-verification) in order. NuGet uses the repository's mapped source during locked provisioning with audit level `low` and mode `all`. After provisioning, deny network access for the build and trial. Do not bypass an audit failure to simulate an offline restore. For intentional dependency changes, generate the lock once without `--locked-mode` outside CI, inspect the complete graph, update notices and repeat the locked provisioning step.
+
+`repository` reads the lock and resolved assets, queries the evaluated Release graph with a synthetic telemetry canary, and checks the laboratory has no product edge. It creates a separate project under `TMPDIR` with no package sources. A synchronous method and an `Async`-suffixed asynchronous method must compile; the misnamed asynchronous method, unsealed internal class and altered lock must produce `IDE1006`, `CA1852` and `NU1004` respectively. A nearer build import must be detected. A missing compiler, timeout or unrelated failure is not proof of refusal.
+
+The worker owns the disposable directories until evidence review. A passing trial qualifies only those repository controls, not hosted protection, native test evidence, a supported host matrix or a package.
 
 [Testing strategy](TESTING.md) · [Documentation architecture](DOCUMENTATION_ARCHITECTURE.md)

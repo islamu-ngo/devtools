@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-ISLAMU DevTools' original material is covered by the [root MIT license](LICENSE). The following notices apply to material included in this repository. No .NET project, NuGet dependency graph, vendored executable or binary release is present in this documentation baseline.
+ISLAMU DevTools' original material is covered by the [root MIT license](LICENSE). The following notices apply to material included in this repository. There is no vendored executable or binary release.
 
 ## 1. ISLAMU repository conventions
 
@@ -39,5 +39,7 @@ SOFTWARE.
 The [Code of Conduct](CODE_OF_CONDUCT.md) uses ISLAMU's adaptation of [Contributor Covenant 3.0](https://www.contributor-covenant.org/version/3/0/), stewarded by the Organization for Ethical Source. It retains its attribution and [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license.
 
 ## 4. Distribution boundary
+
+The independent build laboratory uses the separately provisioned Microsoft .NET SDK `11.0.101` and runtime `11.0.1`. Its [NuGet lock](tests/DevTools.Conformance/packages.lock.json) has no direct or transitive packages for `net11.0`. Neither the SDK nor the runtime is redistributed here. Package names in rejection probes are synthetic data, not dependency references.
 
 Technology names in the [architecture](docs/internal/ARCHITECTURE.md) describe design decisions, not redistributed dependencies. Research in the ignored local workbench is not part of this source distribution. Before shipping a package, reconcile every included component, transitive dependency, documentation asset and notice with the actual archive using the [IP governance guide](docs/internal/IP_GOVERNANCE.md).
