@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "repository": "sample",
+  "owner": "engineering",
+  "traits": { "claim": "case.claim", "scenario": "case.scenario", "occurrence": "case.occurrence", "secondary": "case.secondary" },
+  "resources": [
+    { "kind": "solution", "id": "sample.slnx", "display": "Sample", "description": "Workspace", "owner": "engineering", "locator": "Sample.slnx", "projects": ["alpha", "beta"] },
+    { "kind": "project", "id": "alpha", "display": "Account", "description": "First app", "owner": "identity-team", "role": "test-module", "locator": "src/First.csproj" },
+    { "kind": "project", "id": "beta", "display": "Account", "description": "Second app", "owner": "access-team", "role": "test-module", "locator": "src/Second.csproj" },
+    { "kind": "profile", "id": "unit", "display": "Unit", "description": "Pure", "owner": "engineering" },
+    { "kind": "profile", "id": "integration", "display": "Integration", "description": "External dependency", "owner": "operations" },
+    { "kind": "provider", "id": "postgresql", "display": "PostgreSQL", "description": "Linux provider", "owner": "operations" },
+    { "kind": "provider", "id": "sqlite", "display": "SQLite", "description": "Windows provider", "owner": "operations" },
+    { "kind": "framework", "id": "net10.0", "display": ".NET 10", "description": "Consumer target", "owner": "engineering" },
+    { "kind": "runtime", "id": "linux-x64", "display": "Linux", "description": "Linux host", "owner": "operations" },
+    { "kind": "runtime", "id": "win-x64", "display": "Windows", "description": "Windows host", "owner": "operations" },
+    { "kind": "audit", "id": "dependencies", "display": "Dependencies", "description": "Dependency check", "owner": "engineering" }
+  ],
+  "inputs": ["Sample.slnx", "src/First.csproj", "src/Second.csproj"],
+  "limits": { "memoryMiB": 512, "timeoutSeconds": 60 },
+  "configurations": [
+    { "id": "alpha-unit", "operation": "verify", "solution": "sample.slnx", "project": "alpha", "profile": "unit", "framework": "net10.0", "effects": ["build", "discover", "assert"] },
+    { "id": "beta-unit", "operation": "verify", "solution": "sample.slnx", "project": "beta", "profile": "unit", "framework": "net10.0", "effects": ["build", "discover", "assert"] },
+    { "id": "alpha-linux", "operation": "verify", "solution": "sample.slnx", "project": "alpha", "profile": "integration", "framework": "net10.0", "provider": "postgresql", "runtime": "linux-x64", "effects": ["build", "discover", "assert", "provider"] },
+    { "id": "alpha-windows", "operation": "verify", "solution": "sample.slnx", "project": "alpha", "profile": "integration", "framework": "net10.0", "provider": "sqlite", "runtime": "win-x64", "effects": ["build", "discover", "assert", "provider"] },
+    { "id": "both", "operation": "verify", "profile": "unit", "effects": ["build", "discover", "assert"] },
+    { "id": "settings-unit", "operation": "verify", "project": "alpha", "profile": "unit", "framework": "net10.0", "effects": ["build", "discover", "assert"] },
+    { "id": "build-unit", "operation": "build", "project": "alpha", "profile": "unit", "effects": ["build"] },
+    { "id": "test-unit", "operation": "test", "project": "alpha", "profile": "unit", "framework": "net10.0", "effects": ["build", "discover", "assert"] },
+    { "id": "audit-deps", "operation": "audit", "audit": "dependencies", "profile": "unit", "effects": ["audit"] }
+  ]
+}

@@ -36,6 +36,8 @@ Run the [serial commands](../../PROJECTS.md#serial-verification) in order. With 
 
 `producer` expects the evaluated Release outputs for both synthetic applications. It supplies private configuration, a new result directory and a separate body witness for each launch. Do not substitute `dotnet test` or enable extra reporters. See [the evidence decision](adr/ADR-003-verification-evidence.md) for what the trial can and cannot distinguish.
 
+`discovery` uses the CLI built through the test project. The laboratory supplies an isolated local profile, checkout and caller decision. Its [Linux process witness](TESTING.md#static-cli-controls) requires the worker image's `/usr/bin/strace` and permission to trace its own children. It does not install a tool or use your own policy directory. For a repository-independent smoke check inside the same worker, run `bash eng/ci-worker.sh dotnet src/DevTools.Cli/bin/Release/net11.0/DevTools.Cli.dll --help`.
+
 Finish with [Required cases](../../PROJECTS.md#required-cases). Discovery and settlement bracket a single unfiltered run. A pre-existing attempt, failed command or missing report stops the check. Keep the worker directories private for evidence review. Passing these trials does not establish hosted protection, a supported consumer matrix or an installable package.
 
 [Testing strategy](TESTING.md) · [Documentation architecture](DOCUMENTATION_ARCHITECTURE.md)

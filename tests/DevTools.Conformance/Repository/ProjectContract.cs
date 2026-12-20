@@ -7,13 +7,16 @@ namespace DevTools.Conformance.Repository;
 internal sealed record ProjectContract(FileInfo File, ProjectRole Role)
 {
     internal ImmutableArray<FileInfo> References { get; init; } = [];
+    internal FileInfo? BuildOnly { get; init; }
     internal bool IsLibrary => Role is ProjectRole.Core or ProjectRole.Execution;
+    internal bool IsProduct => IsLibrary || Role == ProjectRole.Cli;
     internal string Name => Path.GetFileNameWithoutExtension(File.Name);
     internal DirectoryInfo Directory => File.Directory ?? throw new InvalidDataException("Missing project directory.");
     internal bool IsTestApplication => Role is ProjectRole.Tests or ProjectRole.Fixture;
 
     internal ImmutableDictionary<string, Version> RuntimePackages(QualificationBaseline baseline) => Role switch
     {
+        ProjectRole.Cli => baseline.CliPackages,
         ProjectRole.Tests => baseline.FixturePackages.AddRange(baseline.SchemaPackages),
         ProjectRole.Fixture => baseline.FixturePackages,
         ProjectRole.Core or ProjectRole.Execution or ProjectRole.Laboratory => ImmutableDictionary<string, Version>.Empty,
@@ -22,6 +25,7 @@ internal sealed record ProjectContract(FileInfo File, ProjectRole Role)
 
     internal ImmutableArray<string> DirectPackages(QualificationBaseline baseline) => Role switch
     {
+        ProjectRole.Cli => [.. baseline.CliPackages.Keys],
         ProjectRole.Tests => baseline.TestReferences.Add(baseline.SchemaValidator),
         ProjectRole.Fixture => baseline.TestReferences,
         ProjectRole.Core or ProjectRole.Execution or ProjectRole.Laboratory => [],

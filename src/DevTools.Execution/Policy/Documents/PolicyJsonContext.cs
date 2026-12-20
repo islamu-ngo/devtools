@@ -13,4 +13,5 @@ namespace DevTools.Execution.Policy.Documents;
 [JsonSerializable(typeof(RepositoryDocument))]
 [JsonSerializable(typeof(RequirementsDocument))]
 [JsonSerializable(typeof(ApprovalDocument))]
+[JsonSerializable(typeof(LocalHostDocument))]
 internal sealed partial class PolicyJsonContext : JsonSerializerContext;

@@ -24,6 +24,12 @@ public sealed class PolicySnapshot
     public SelectionResolver Selection => _resolver.Selection;
     public SelectionGeneration Generation => _resolver.Generation;
 
+    public OperationResult Preview(ResolvedRequest request) => new(Request: request, Policy: Inspect(request));
+
+    public PolicyDecision InspectDeclarations() => _custody.Check() is PolicyIssue issue
+        ? new PolicyBlocked(issue)
+        : _resolver.InspectDeclarations(_clock.GetUtcNow());
+
     public PolicyDecision Inspect(ResolvedRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);

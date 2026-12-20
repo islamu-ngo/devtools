@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Text.Json;
 using DevTools.Core.Catalog;
+using DevTools.Tests.Requests;
 using DevTools.Tests.Selection;
 
 namespace DevTools.Tests.Catalog;
@@ -17,6 +18,9 @@ internal sealed record SelectionCorpus
     public required ImmutableArray<ConfigurationExample> Alternatives { get; init; }
     public required ImmutableArray<ExpectedEdge> BetaEdges { get; init; }
     public required ImmutableArray<ExpectedEdge> AggregateEdges { get; init; }
+    public required ImmutableArray<ExpectedOwner> BetaOwners { get; init; }
+    public required ImmutableArray<ExpectedOwner> AggregateOwners { get; init; }
+    public required ImmutableArray<ExpectedOwner> LinuxOwners { get; init; }
     public required string BetaReference { get; init; }
     public required string AggregateReference { get; init; }
     public required ImmutableArray<string> InvalidKeys { get; init; }

@@ -58,11 +58,14 @@ internal sealed class RepositoryLayout
         var source = new DirectoryInfo(Path.Combine(Root.FullName, "src"));
         FileInfo core = Project(directory: source, name: baseline.CoreProject);
         FileInfo execution = Project(directory: source, name: baseline.ExecutionProject);
+        FileInfo cli = Project(directory: source, name: baseline.CliProject);
         yield return new ProjectContract(File: core, Role: ProjectRole.Core);
         yield return new ProjectContract(File: execution, Role: ProjectRole.Execution) { References = [core] };
+        yield return new ProjectContract(File: cli, Role: ProjectRole.Cli) { References = [core, execution] };
         yield return new ProjectContract(File: Project(directory: Tests, name: baseline.TestProject), Role: ProjectRole.Tests)
         {
             References = [core, execution],
+            BuildOnly = cli,
         };
         foreach (string name in baseline.FixtureModules)
         {

@@ -99,7 +99,9 @@ Selection itself stays in memory. `PolicySnapshot.Inspect` reopens the bounded f
 
 ### Public grammar and target binding
 
-System.CommandLine parses a bounded request. The coordinator resolves the purpose, strength, profiles, permitted effects and relevant consumer inputs. Bullseye receives internally selected targets, not a forwarded user argument list. Exposing its own command switches would give callers another way to influence execution.
+[CompositionRoot](../../src/DevTools.Cli/CompositionRoot.cs) wires a single [System.CommandLine model](../../src/DevTools.Cli/Grammar/CommandModel.cs) to static inspection. The grammar produces a typed purpose, subject and constraints. The CLI asks the existing resolver for whole alternatives, then checks the exact resolved plan under policy custody. A projection cannot replace a missing owner or turn a declaration into a passing observation. [Plain text](../../src/DevTools.Cli/Output/PlainText.cs) and [JSON](../../schemas/result.schema.json) share one result. The current CLI has no execution target.
+
+For the execution design, Bullseye receives internally selected targets, not a forwarded user argument list. Exposing its own command switches would give callers another way to influence execution.
 
 An invocation-local target collection is derived from one admitted description. Use explicit dependencies for the whole-selection barrier. Never depend on alphabetical order, incidental registration order or the first target that finishes.
 

@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://islamu.org/devtools/schemas/v1/result.schema.json",
+  "title": "DevTools static inspection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "purpose", "outcome", "authority", "complete", "operationsStarted", "reasons", "nextActions"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "purpose": { "enum": ["help", "version", "list", "describe", "explain", "doctor", "plan", "usage"] },
+    "outcome": { "enum": ["success", "refused"] },
+    "authority": { "enum": ["none", "local"] },
+    "complete": { "type": "boolean" },
+    "operationsStarted": { "const": 0 },
+    "reasons": { "$ref": "#/$defs/ids" },
+    "nextActions": {
+      "type": "array", "maxItems": 16,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["operation"],
+        "properties": {
+          "operation": { "enum": ["help", "list", "describe", "inspect-inputs", "review-domain", "review-policy", "review-prerequisites"] },
+          "kind": { "$ref": "#/$defs/id" }, "id": { "$ref": "#/$defs/id" }
+        }
+      }
+    },
+    "version": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+){1,3}$" },
+    "repository": { "$ref": "#/$defs/id" },
+    "generation": { "$ref": "#/$defs/digest" },
+    "policyGeneration": { "$ref": "#/$defs/digest" },
+    "operation": { "enum": ["verify", "test", "build", "audit", "compare-membership"] },
+    "scope": { "$ref": "#/$defs/id" },
+    "strength": { "enum": ["verified", "advisory"] },
+    "readiness": { "$ref": "#/$defs/readiness" },
+    "blockedConfiguration": { "$ref": "#/$defs/id" },
+    "selectionRef": { "type": "string", "pattern": "^v1:[a-f0-9]{64}$" },
+    "nextCursor": { "type": "string", "pattern": "^[1-9][0-9]{0,5}\\.[a-f0-9]{64}$" },
+    "collection": { "$ref": "#/$defs/id" },
+    "ambiguous": { "type": "boolean" },
+    "suggestionsOmitted": { "type": "boolean" },
+    "requiredObservations": { "type": "integer", "minimum": 0, "maximum": 100000 },
+    "limits": {
+      "type": "object", "additionalProperties": false, "required": ["memoryMiB", "timeoutSeconds"],
+      "properties": { "memoryMiB": { "type": "integer", "minimum": 1 }, "timeoutSeconds": { "type": "integer", "minimum": 1 } }
+    },
+    "commands": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/command" } },
+    "kinds": { "$ref": "#/$defs/ids" },
+    "resources": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/resource" } },
+    "combinations": { "$ref": "#/$defs/rows" },
+    "requiredRows": { "$ref": "#/$defs/rows", "minItems": 1 },
+    "rejected": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["combination", "fields"],
+        "properties": { "combination": { "$ref": "#/$defs/row" }, "fields": { "$ref": "#/$defs/ids", "minItems": 1 } }
+      }
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["kind", "id", "origin", "source"],
+        "properties": {
+          "kind": { "$ref": "#/$defs/id" }, "id": { "$ref": "#/$defs/id" }, "source": { "$ref": "#/$defs/id" },
+          "origin": { "enum": ["explicit", "unique", "declared-default", "required-member"] }
+        }
+      }
+    },
+    "edges": { "$ref": "#/$defs/edges" },
+    "owners": {
+      "type": "array", "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["project", "profile", "framework", "required"],
+        "properties": {
+          "project": { "$ref": "#/$defs/id" }, "profile": { "$ref": "#/$defs/id" }, "framework": { "$ref": "#/$defs/id" },
+          "provider": { "$ref": "#/$defs/id" }, "runtime": { "$ref": "#/$defs/id" }, "required": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "effects": { "$ref": "#/$defs/effects" },
+    "exclusions": { "$ref": "#/$defs/ids" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "complete": { "const": false } } },
+      "then": {
+        "required": ["nextCursor", "resources", "collection"],
+        "properties": { "purpose": { "enum": ["list", "describe"] }, "outcome": { "const": "success" }, "resources": { "minItems": 1 } }
+      },
+      "else": { "not": { "required": ["nextCursor"] } }
+    },
+    {
+      "if": { "properties": { "authority": { "const": "local" } } },
+      "then": { "required": ["repository", "generation", "policyGeneration", "limits"] },
+      "else": { "not": { "anyOf": [{ "required": ["repository"] }, { "required": ["selectionRef"] }] } }
+    },
+    {
+      "if": { "properties": { "outcome": { "const": "refused" } } },
+      "then": { "properties": { "reasons": { "minItems": 1 }, "complete": { "const": true } } },
+      "else": {
+        "oneOf": [
+          { "properties": { "purpose": { "const": "help" }, "authority": { "const": "none" } }, "required": ["commands"] },
+          { "properties": { "purpose": { "const": "version" }, "authority": { "const": "none" } }, "required": ["version"] },
+          { "properties": { "purpose": { "enum": ["list", "describe"] }, "authority": { "const": "local" } }, "required": ["resources"] },
+          { "properties": { "purpose": { "enum": ["doctor", "explain"] }, "authority": { "const": "local" } }, "required": ["scope", "readiness"] },
+          { "properties": { "purpose": { "const": "plan" }, "operation": { "const": "verify" } }, "required": ["selectionRef"] }
+        ]
+      }
+    },
+    {
+      "if": { "required": ["selectionRef"] },
+      "then": {
+        "properties": { "purpose": { "enum": ["plan", "doctor", "explain"] }, "complete": { "const": true }, "operation": { "enum": ["verify", "test", "build", "audit"] } },
+        "required": ["operation", "scope", "strength", "requiredRows", "requiredObservations", "edges", "facts", "owners", "effects", "exclusions", "readiness", "combinations", "rejected"],
+        "if": { "properties": { "operation": { "enum": ["verify", "test"] } } },
+        "then": {
+          "properties": {
+            "owners": { "minItems": 1 }, "edges": { "minItems": 1 }, "requiredObservations": { "minimum": 1 }
+          }
+        },
+        "else": {
+          "properties": {
+            "owners": { "maxItems": 0 }, "edges": { "maxItems": 0 }, "requiredObservations": { "const": 0 }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)*$" },
+    "ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+    "text": { "type": "string", "minLength": 1, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$" },
+    "digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "readiness": { "enum": ["blocked", "unknown", "incompatible"] },
+    "effects": { "type": "array", "uniqueItems": true, "items": { "enum": ["evaluate", "build", "discover", "assert", "provider", "audit"] } },
+    "command": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "description", "positionals", "options", "effect", "formats", "exclusions"],
+      "properties": {
+        "name": { "enum": ["version", "list", "describe", "verify", "doctor", "explain"] },
+        "description": { "$ref": "#/$defs/text" }, "effect": { "const": "static" },
+        "positionals": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "formats": { "const": ["auto", "plain", "json"] },
+        "exclusions": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["name", "type", "required", "maximum"],
+            "properties": {
+              "name": { "type": "string", "pattern": "^--[a-z-]+$" }, "type": { "enum": ["string", "flag"] },
+              "required": { "type": "boolean" }, "maximum": { "const": 1 }
+            }
+          }
+        }
+      }
+    },
+    "resource": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "id", "shortName", "display", "description", "owner", "projects", "relatedProjects", "combinations", "exclusions"],
+      "properties": {
+        "kind": { "enum": ["repository", "solution", "project", "capability", "suite", "profile", "scenario", "runtime", "provider", "framework", "audit"] },
+        "id": { "$ref": "#/$defs/id" }, "shortName": { "$ref": "#/$defs/id" }, "owner": { "$ref": "#/$defs/id" },
+        "display": { "$ref": "#/$defs/text" }, "description": { "$ref": "#/$defs/text" },
+        "role": { "enum": ["test-module", "helper", "product", "build-only"] }, "locator": { "$ref": "#/$defs/text" },
+        "projects": { "$ref": "#/$defs/ids" }, "relatedProjects": { "$ref": "#/$defs/ids" },
+        "combinations": { "$ref": "#/$defs/rows" }, "exclusions": { "$ref": "#/$defs/ids" },
+        "choices": { "type": "array", "items": { "$ref": "#/$defs/choice" } }
+      }
+    },
+    "choice": {
+      "type": "object", "additionalProperties": false,
+      "required": ["configuration", "readiness", "requiredRows", "edges", "effects", "exclusions", "parameters"],
+      "properties": {
+        "configuration": { "$ref": "#/$defs/id" }, "readiness": { "$ref": "#/$defs/readiness" }, "reason": { "$ref": "#/$defs/id" },
+        "requiredRows": { "$ref": "#/$defs/rows" }, "edges": { "$ref": "#/$defs/edges" },
+        "effects": { "$ref": "#/$defs/effects" }, "exclusions": { "$ref": "#/$defs/ids" },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["name", "value"],
+            "properties": { "name": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/id" } }
+          }
+        }
+      }
+    },
+    "rows": { "type": "array", "items": { "$ref": "#/$defs/row" } },
+    "row": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "operation", "subject", "profile", "default", "prerequisites", "members"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" }, "subject": { "$ref": "#/$defs/id" }, "operation": { "enum": ["verify", "test", "build", "audit"] },
+        "solution": { "$ref": "#/$defs/id" }, "project": { "$ref": "#/$defs/id" }, "profile": { "$ref": "#/$defs/id" },
+        "provider": { "$ref": "#/$defs/id" }, "runtime": { "$ref": "#/$defs/id" }, "framework": { "$ref": "#/$defs/id" },
+        "default": { "type": "boolean" }, "prerequisites": { "$ref": "#/$defs/ids" }, "members": { "$ref": "#/$defs/ids" }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["source", "scenario", "outcome", "owner", "framework", "profile", "occurrence"],
+        "properties": {
+          "source": { "$ref": "#/$defs/id" }, "scenario": { "$ref": "#/$defs/id" }, "outcome": { "enum": ["positive", "denial"] },
+          "owner": { "$ref": "#/$defs/id" }, "framework": { "$ref": "#/$defs/id" }, "profile": { "$ref": "#/$defs/id" },
+          "provider": { "$ref": "#/$defs/id" }, "runtime": { "$ref": "#/$defs/id" }, "occurrence": { "$ref": "#/$defs/id" }
+        }
+      }
+    }
+  }
+}

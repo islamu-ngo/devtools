@@ -35,6 +35,8 @@ Imagine two .NET applications, Alpha and Beta. They use the same sign-in logic, 
 
 The aggregate has four requirements-to-test links but just three distinct cases. Reuse is correct only because the **same configured occurrence** satisfies both success links. The same method under two required target frameworks would need two observations.
 
+In the [static fixture](../../tests/fixtures/Inspection/), the test-module project IDs are `alpha` and `beta`; `alpha-unit` and `beta-unit` identify their unit configurations. Try `verify login --profile unit --plan`: the CLI refuses to choose. Add `--project beta`. The preview now names two observations: `beta.accept` from `alpha` and `beta.deny` from `beta`. It excludes `shared.access`. Without approval, the preview still explains this selection but reports `missing-approval`. With only the Alpha row approved, `doctor verify shared.access` reports the missing mandatory configuration rather than dropping it. No preview discovers or executes a test.
+
 Suppose Beta cannot run. A complete, independently approved `alpha.login` remains possible. `login` alone is still ambiguous. `beta.login` and `shared.access` must both explain the missing owner and stop. If Beta instead discovers the wrong denial after Alpha was ready, **neither owner may start assertions**. Inspecting, building or discovering tests is not the same as running assertions.
 
 ## What did the environment prove?

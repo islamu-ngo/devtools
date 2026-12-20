@@ -12,6 +12,8 @@ internal sealed record QualificationBaseline
     public required int LockVersion { get; init; }
     public required string CoreProject { get; init; }
     public required string ExecutionProject { get; init; }
+    public required string CliProject { get; init; }
+    public required ImmutableDictionary<string, Version> CliPackages { get; init; }
     public required string TestProject { get; init; }
     public required Version LinkerVersion { get; init; }
     public required ImmutableArray<CaseGroup> CaseGroups { get; init; }
@@ -39,13 +41,16 @@ internal sealed record QualificationBaseline
             throw new InvalidDataException("Package exclusions must be explicit and unique.");
         }
 
-        if (string.IsNullOrWhiteSpace(baseline.SchemaValidator) || !baseline.SchemaPackages.ContainsKey(baseline.SchemaValidator) ||
+        if (baseline.CliPackages.Count == 0 ||
+            baseline.CliPackages.Keys.Intersect(baseline.FixturePackages.Keys, StringComparer.OrdinalIgnoreCase).Any() ||
+            string.IsNullOrWhiteSpace(baseline.SchemaValidator) || !baseline.SchemaPackages.ContainsKey(baseline.SchemaValidator) ||
             baseline.SchemaPackages.Keys.Intersect(baseline.FixturePackages.Keys, StringComparer.OrdinalIgnoreCase).Any() ||
             baseline.TestReferences.IsDefaultOrEmpty ||
             baseline.TestReferences.Distinct(StringComparer.OrdinalIgnoreCase).Count() != baseline.TestReferences.Length ||
             baseline.TestReferences.Any(name => !baseline.FixturePackages.ContainsKey(name)) ||
             baseline.FixtureModules.IsDefaultOrEmpty ||
-            baseline.FixtureModules.Append(baseline.CoreProject).Append(baseline.ExecutionProject).Append(baseline.TestProject).Any(name =>
+            baseline.FixtureModules.Append(baseline.CoreProject).Append(baseline.ExecutionProject)
+                .Append(baseline.CliProject).Append(baseline.TestProject).Any(name =>
                 string.IsNullOrWhiteSpace(name) || !name.StartsWith("DevTools.", StringComparison.Ordinal) ||
                 name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '.')))
         {

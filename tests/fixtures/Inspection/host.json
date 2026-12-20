@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "root": "/unbound",
+  "repository": "sample",
+  "baseReference": "origin/main",
+  "baseRevision": "0123456789abcdef0123456789abcdef01234567",
+  "reviewer": "review-board",
+  "producer": "native-tests",
+  "maximumRevocationSeconds": 300,
+  "limits": { "memoryMiB": 512, "timeoutSeconds": 60 },
+  "permissions": [
+    { "configuration": "alpha-unit", "effects": ["build", "discover", "assert"] },
+    { "configuration": "beta-unit", "effects": ["build", "discover", "assert"] },
+    { "configuration": "both", "effects": ["build", "discover", "assert"] },
+    { "configuration": "settings-unit", "effects": ["build", "discover", "assert"] }
+  ]
+}

@@ -35,6 +35,14 @@ public sealed class PolicyResolver
     public PolicyDecision Inspect(ResolvedRequest request, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(request);
+        return Evaluate(now: now, request: request);
+    }
+
+    /// <summary>Review the declaration generation only, never a configuration or its effects.</summary>
+    public PolicyDecision InspectDeclarations(DateTimeOffset now) => Evaluate(now: now, request: null);
+
+    private PolicyDecision Evaluate(DateTimeOffset now, ResolvedRequest? request)
+    {
         if (_approval is null)
         {
             return new PolicyBlocked(PolicyIssue.MissingApproval);
@@ -70,6 +78,11 @@ public sealed class PolicyResolver
         if (!_repository.Limits.FitsWithin(_host.Limits))
         {
             return new PolicyBlocked(PolicyIssue.LimitExceeded);
+        }
+
+        if (request is null)
+        {
+            return new PolicyReviewed(Authority: _host.Binding.Authority, Membership: MembershipKnowledge.Unknown);
         }
 
         if (request.Generation != Generation)

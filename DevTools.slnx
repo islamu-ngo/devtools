@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/DevTools.Cli/DevTools.Cli.csproj" />
     <Project Path="src/DevTools.Core/DevTools.Core.csproj" />
     <Project Path="src/DevTools.Execution/DevTools.Execution.csproj" />
   </Folder>

@@ -31,8 +31,9 @@ public sealed record SelectionConstraints
             Valid(Framework, ResourceKind.Framework) && Valid(Runtime, ResourceKind.Runtime);
     }
 
-    internal ImmutableArray<ResourceKind> Conflicts(ConfigurationRow row)
+    public ImmutableArray<ResourceKind> Conflicts(ConfigurationRow row)
     {
+        ArgumentNullException.ThrowIfNull(row);
         var conflicts = ImmutableArray.CreateBuilder<ResourceKind>();
         Compare(requested: Solution, declared: row.Solution);
         Compare(requested: Project, declared: row.Project);

@@ -5,6 +5,8 @@
   "LockVersion": 2,
   "CoreProject": "DevTools.Core",
   "ExecutionProject": "DevTools.Execution",
+  "CliProject": "DevTools.Cli",
+  "CliPackages": { "System.CommandLine": "3.0.1" },
   "TestProject": "DevTools.Tests",
   "LinkerVersion": "11.0.1",
   "CaseGroups": [
@@ -71,6 +73,37 @@
         "requirements-schema": "RequirementShapeAndReaderDistinguishMissingEdgesFromDanglingOwnersAsync",
         "approval-schema": "ApprovalShapeAndReaderRejectBadAuthorityIdentityAndTimeAsync"
       }
+    },
+    {
+      "Namespace": "DevTools.Tests.Requests",
+      "ClassName": "RequestTests",
+      "Cases": {
+        "static-help": "HelpAndVersionNeedNoRepositoryAndRespectMachineOutputAsync",
+        "closed-grammar": "MalformedOrEffectfulRequestsCannotDispatchOrBypassErrorsWithHelpAsync",
+        "request-decisions": "RefusalsAndCompatibleRowsMatchIndependentDecisionVectorsAsync",
+        "request-owners": "PreviewPreservesSharedOwnersAndDeduplicatesOnlyIdenticalObservationsAsync",
+        "request-authority": "MissingMemberBlocksTheWholeClaimButNotAnIndependentPureChoiceAsync",
+        "request-parity": "PlainAndMachinePreviewsBindTheSameIntentWithoutGrantingAuthorityAsync",
+        "request-relations": "RelationFiltersRetainWholeAggregatesAndMatchOnlyCoexistingAxesAsync",
+        "request-pages": "ContinuationsCannotCrossAFilterOrGenerationAsync",
+        "request-root": "UnprovisionedRootsAndCheckoutOwnedAuthorityAreRejectedAsync"
+      }
+    },
+    {
+      "Namespace": "DevTools.Tests.Requests",
+      "ClassName": "ResultContractTests",
+      "Cases": {
+        "static-schema": "APreviewNeedsAnIntactSelectionAndCannotClaimExecutionAsync",
+        "static-boundary": "DisplayTextCannotInjectActionsOrExceedTheSingleAnswerBoundAsync"
+      }
+    },
+    {
+      "Namespace": "DevTools.Tests.Requests",
+      "ClassName": "InspectionPolicyTests",
+      "Cases": {
+        "static-disclosure": "UnreviewedDescriptionsAndLocationsStayPrivateWhileKeysRemainDiscoverableAsync",
+        "static-diagnosis": "DiagnosisReportsMissingAuthorityWithoutStartingComparisonAsync"
+      }
     }
   ],
   "FixtureModules": ["DevTools.Alpha", "DevTools.Beta"],
@@ -111,7 +144,7 @@
     "Host": "ubuntu-24.04",
     "Checkout": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
     "SetupDotnet": "actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
-    "WorkerDigest": "a78aaf7fc18e1a190f255596d9f1697ff471c3fafc1032a40bd91f44701c1f1b",
+    "WorkerDigest": "f8681ce5f01c3669d73b77a56c14fcdcc6a5c33c0afa7261a3398c551777f3c3",
     "ProvisionerDigest": "2554c5e463724a72b522cdac8e22af6a72286d0676551213671f5eedf49905ca",
     "Steps": [
       {
@@ -153,6 +186,10 @@
       {
         "Name": "Producer fidelity",
         "Run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- producer"
+      },
+      {
+        "Name": "Discoverable requests",
+        "Run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- discovery"
       },
       {
         "Name": "Required cases",

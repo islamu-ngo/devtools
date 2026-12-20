@@ -1,0 +1,123 @@
+using System.CommandLine;
+using System.Collections.Immutable;
+using DevTools.Core.Catalog;
+using DevTools.Core.Identity;
+using DevTools.Core.Selection;
+
+namespace DevTools.Cli.Grammar;
+
+/// <summary>Bind only the arguments and options registered for this static route.</summary>
+internal sealed class CommandRoute
+{
+    private readonly Argument<string[]> _arguments = new("request") { Arity = ArgumentArity.ZeroOrMore };
+    private readonly Option<string> _repository = new("--repository");
+    private readonly Option<string> _cursor = new("--cursor");
+    private readonly Option<bool> _plan = new("--plan") { Arity = ArgumentArity.Zero };
+    private readonly Option<bool> _fast = new("--fast") { Arity = ArgumentArity.Zero };
+    private readonly Dictionary<ResourceKind, Option<string>> _filters = [];
+
+    internal CommandRoute(string name, InspectionPurpose purpose, string description)
+    {
+        Command = new Command(name, description);
+        Purpose = purpose;
+        if (purpose == InspectionPurpose.Version)
+        {
+            return;
+        }
+
+        Command.Arguments.Add(_arguments);
+        Command.Options.Add(_repository);
+        ResourceKind[] axes = [ResourceKind.Solution, ResourceKind.Project, ResourceKind.Profile,
+            ResourceKind.Provider, ResourceKind.Framework, ResourceKind.Runtime];
+        foreach (ResourceKind axis in axes)
+        {
+            var option = new Option<string>("--" + ResourceNames.Singular(axis));
+            _filters.Add(axis, option);
+            Command.Options.Add(option);
+        }
+        if (purpose is InspectionPurpose.List or InspectionPurpose.Describe)
+        {
+            Command.Options.Add(_cursor);
+        }
+        if (purpose == InspectionPurpose.Plan)
+        {
+            Command.Options.Add(_plan);
+            Command.Options.Add(_fast);
+        }
+    }
+
+    internal Command Command { get; }
+    internal InspectionPurpose Purpose { get; }
+
+    internal InspectionRequest? Bind(ParseResult parsed)
+    {
+        if (Purpose == InspectionPurpose.Version)
+        {
+            return new InspectionRequest(Purpose);
+        }
+
+        string[] words = parsed.GetValue(_arguments) ?? [];
+        string? repository = parsed.GetValue(_repository);
+        if (words.Any(word => !IdentifierRules.IsIdentifier(word)) || repository is "" ||
+            repository?.Any(char.IsControl) == true)
+        {
+            return null;
+        }
+
+        var filters = ImmutableDictionary.CreateBuilder<ResourceKind, string>();
+        foreach (var (kind, option) in _filters)
+        {
+            if (parsed.GetValue(option) is string id)
+            {
+                if (!IdentifierRules.IsIdentifier(id))
+                {
+                    return null;
+                }
+                filters.Add(kind, id);
+            }
+        }
+        var request = new InspectionRequest(Purpose) { Repository = repository, Filters = filters.ToImmutable() };
+        if (Purpose is InspectionPurpose.List or InspectionPurpose.Describe)
+        {
+            ResourceKind? collection = (Purpose, words) switch
+            {
+                (InspectionPurpose.List, []) or (InspectionPurpose.Describe, ["repository"]) => ResourceKind.Repository,
+                (InspectionPurpose.List, [var plural]) => ResourceNames.Match(name: plural, plural: true),
+                (InspectionPurpose.Describe, [var singular, _]) when singular != "repository" =>
+                    ResourceNames.Match(name: singular, plural: false),
+                _ => null,
+            };
+            string? cursor = parsed.GetValue(_cursor);
+            return collection is ResourceKind kind && filters.Keys.All(filter => ResourceNames.Allows(kind, filter)) &&
+                (cursor is null || kind != ResourceKind.Repository)
+                ? request with { Collection = kind, Name = words.Length == 2 ? words[1] : null, Cursor = cursor }
+                : null;
+        }
+
+        if (Purpose == InspectionPurpose.Plan)
+        {
+            if (words is not [var subject] || !parsed.GetValue(_plan))
+            {
+                return null;
+            }
+            request = request with { Strength = parsed.GetValue(_fast) ? SelectionStrength.Advisory : SelectionStrength.Verified };
+            return Select(request, OperationKey.Verify, subject);
+        }
+        return words switch
+        {
+            [] when Purpose == InspectionPurpose.Doctor && filters.Count == 0 => request,
+            ["compare", "membership"] when filters.Count == 0 => request with { Comparison = true },
+            ["verify", var id] => Select(request, OperationKey.Verify, id),
+            ["test", var id] => Select(request, OperationKey.Test, id),
+            ["build", var id] when !filters.ContainsKey(ResourceKind.Profile) && !filters.ContainsKey(ResourceKind.Provider) =>
+                Select(request, OperationKey.Build, id),
+            ["audit", var id] when filters.Count == 0 => Select(request, OperationKey.Audit, id),
+            _ => null,
+        };
+    }
+
+    private static InspectionRequest? Select(InspectionRequest request, OperationKey operation, string name) =>
+        SubjectSelector.TryCreate(operation: operation, name: name, selector: out var selector)
+            ? request with { Subject = selector }
+            : null;
+}

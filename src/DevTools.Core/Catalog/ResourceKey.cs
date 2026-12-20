@@ -15,7 +15,7 @@ public readonly record struct ResourceKey
     public ResourceKind Kind { get; }
     public string Id { get; }
     public bool IsValid => Id is not null;
-    internal string ShortName => Id[(Id.IndexOf('.') + 1)..];
+    public string ShortName => RequiresNamespace(Kind) ? Id[(Id.IndexOf('.') + 1)..] : Id;
 
     public static bool TryCreate(string repository, ResourceKind kind, string id, out ResourceKey key)
     {

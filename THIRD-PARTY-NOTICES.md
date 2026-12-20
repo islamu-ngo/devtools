@@ -80,3 +80,9 @@ The four packages below declare [Apache-2.0](https://www.apache.org/licenses/LIC
 | [NodaTime](https://www.nuget.org/packages/NodaTime/3.3.1) | `3.3.1` | Jon Skeet and Noda Time contributors | `net8.0` |
 
 `Corvus.Text.Json` also includes `THIRD-PARTY-NOTICES.txt` for data derived from the Unicode Character Database (Copyright © 1991–2026 Unicode, Inc.) and [regress](https://github.com/ridiculousfish/regress) (Copyright (c) 2020 ridiculous_fish). Retain that file and the applicable licenses with any redistribution of the upstream materials.
+
+## 7. CLI dependency
+
+The [CLI lock](src/DevTools.Cli/packages.lock.json) includes the private SDK analyzer dependency described above and [System.CommandLine 3.0.1](https://www.nuget.org/packages/System.CommandLine/3.0.1) from Microsoft. The `net11.0` CLI selects the `net10.0` asset with no transitive runtime packages. The upstream package declares the MIT license. The MIT permission, inclusion condition and warranty disclaimer reproduced in section 1 apply to this component with its own copyright notice:
+
+> © Microsoft Corporation. All rights reserved.

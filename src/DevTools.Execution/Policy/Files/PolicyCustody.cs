@@ -8,12 +8,19 @@ namespace DevTools.Execution.Policy.Files;
 internal sealed class PolicyCustody(
     RepositoryRoot root,
     PolicyLocation? location,
+    PolicyFingerprint? host,
     PolicyFingerprint repository,
     PolicyFingerprint requirements,
     PolicyFingerprint? approval)
 {
     internal PolicyIssue? Check()
     {
+        if (host is PolicyFingerprint expected &&
+            (location is null || location.IsProtected || !expected.Matches(LocalProvisioning.ReadHost(location))))
+        {
+            return PolicyIssue.SelectionDrift;
+        }
+
         DeclarationSnapshot current = root.Capture();
         if (!repository.Matches(current.Repository) || !requirements.Matches(current.Requirements))
         {

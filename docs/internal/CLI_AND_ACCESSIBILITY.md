@@ -4,7 +4,15 @@
 
 System.CommandLine owns public parsing and help. Parse before invoking a handler. Validate purpose, strength, identifiers and option combinations before giving any component permission to act. A token that looks like a misspelled mode must not fall through to a file audit. Reject unknown flags, repeated singleton options, unexpected response files, unsupported forwarding and path-shaped run IDs.
 
-Translate a valid request into an internally selected Bullseye operation. Never forward the original token array. A target option that suppresses a dependency must not become an alternative route to test execution. Test both the parser and the installed entry point.
+The [static command model](../../src/DevTools.Cli/Grammar/CommandModel.cs) clears default directives and actions, disables response-file replacement and bundling, and checks parser errors before invocation. An implicit Boolean option result is not an explicit switch. Count occurrences, not just distinct values. Only the presentation hint for a refusal can survive a rejected forwarding delimiter. No command currently invokes Bullseye. Future execution must use an internally selected target, never forward the original token array.
+
+## Local inspection profile
+
+The trusted launcher supplies a private user profile, a pinned host and the original invocation directory. On Linux x64, [LocalProvisioning](../../src/DevTools.Execution/Policy/LocalProvisioning.cs) opens `.config/islamu/devtools/host.json` beneath that profile. Use directory mode `0700` and file mode `0600`. The directory must be outside and disjoint from the checkout. Never source the launcher environment from a candidate. This profile always means **local**, never protected CI.
+
+The [synthetic profile](../../tests/fixtures/Inspection/host.json) illustrates the version 1 input. A provisioner replaces the unbound root with a canonical absolute directory. It supplies repository and trusted base identity, reviewer, producer, revocation-age ceiling in seconds, memory and time ceilings, and allowed effects per configuration. Only one root is provisioned per profile. No audit executable is registered by this adapter. The optional sibling `approval.json` must independently match the actual directory identity, declarations, host and validity window. The host bytes contribute their own generation and are rechecked with the other inputs.
+
+Without current review the tool may expose declared keys and structural relationships, but withholds labels, descriptions and locators. A reviewed record does not make display text executable. Escape or withhold terminal and workflow control text. A list or description returns at most 64 items per page and a smaller page if either representation would exceed 256 KiB. Continuations bind the declaration and policy generations, disclosure state, purpose, collection, name, ordinal filters and offset. A cursor is a consistency check, not a credential.
 
 ## Inspection and execution
 
@@ -19,7 +27,7 @@ One resolver supplies direct requests, help, completion, guided choice and autom
 
 Use the [public example](../public/worked-examples.md#one-solution-three-requests) as a parity check. Start a machine client with no fixture IDs. It must discover candidates, distinguish an ambiguity from a missing prerequisite and obtain a complete selection. Bind each continuation to the same generation, visibility, filters and position. Truncation, mixed generations or a missing final page cannot support a decision.
 
-`--expect-selection` checks equality with the preview's `selectionRef`; it is not authorization, source freshness or a recovery token. Test both a changed binding and a changed required input with the **same** selection. Keep the first rejection distinct from the second. For Bash, Zsh, Fish and PowerShell, check literal insertion and a safe empty result on timeout. A suggestion must never dispatch a command or edit a user's shell profile.
+Execution, shell completion and interactive selection remain design requirements. `--expect-selection` will check equality with the preview's `selectionRef`; it is not authorization, source freshness or a recovery token. Test both a changed binding and a changed required input with the **same** selection. Keep the first rejection distinct from the second. For Bash, Zsh, Fish and PowerShell, check literal insertion and a safe empty result on timeout. A suggestion must never dispatch a command or edit a user's shell profile.
 
 ## One result, three presentations
 

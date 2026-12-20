@@ -68,7 +68,7 @@ internal static class BuildEvaluation
                 throw new InvalidDataException("The schema validator must stay private to the policy tests.");
             }
         }
-        if (!project.MatchesReferences(Values(item: "ProjectReference", field: "FullPath")) ||
+        if (!MatchesEdges(project, items.GetProperty("ProjectReference")) ||
             !Values(item: "PackageReference", field: "Identity").Order(StringComparer.Ordinal)
                 .SequenceEqual(packages.Order(StringComparer.Ordinal)) ||
             !Values(item: "FrameworkReference", field: "Identity").SequenceEqual(["Microsoft.NETCore.App"]) ||
@@ -108,6 +108,39 @@ internal static class BuildEvaluation
         {
             throw new InvalidDataException("Missing reviewed test compile input.");
         }
+    }
+
+    private static bool MatchesEdges(ProjectContract project, JsonElement references)
+    {
+        List<string> compiled = [];
+        bool foundBuildOnly = false;
+        foreach (JsonElement link in references.EnumerateArray())
+        {
+            string path = link.GetProperty("FullPath").GetString() ?? throw new InvalidDataException("Missing project path.");
+            bool output = !link.TryGetProperty("ReferenceOutputAssembly", out var assembly) || assembly.GetString() == "true";
+            bool copy = !link.TryGetProperty("Private", out var local) || local.GetString() == "true";
+            if (link.TryGetProperty("BuildReference", out var build) && build.GetString() != "true")
+            {
+                return false;
+            }
+            if (path == project.BuildOnly?.FullName)
+            {
+                if (foundBuildOnly || output || copy || assembly.GetString() != "false" || local.GetString() != "false")
+                {
+                    return false;
+                }
+                foundBuildOnly = true;
+            }
+            else if (output && copy)
+            {
+                compiled.Add(path);
+            }
+            else
+            {
+                return false;
+            }
+        }
+        return foundBuildOnly == (project.BuildOnly is not null) && project.MatchesReferences(compiled);
     }
 
     internal static bool IsLocalSource(DirectoryInfo directory, string path)

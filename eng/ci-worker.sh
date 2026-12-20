@@ -39,7 +39,7 @@ for input in .editorconfig .github DevTools.slnx Directory.Build.props Directory
 done
 
 # Supply mount points on clean checkouts, but never expose existing build artifacts.
-for project in src/DevTools.Core src/DevTools.Execution tests/DevTools.Tests tests/DevTools.Conformance \
+for project in src/DevTools.Core src/DevTools.Execution src/DevTools.Cli tests/DevTools.Tests tests/DevTools.Conformance \
   tests/fixtures/DevTools.Alpha tests/fixtures/DevTools.Beta; do
   for output in bin obj; do
     mkdir -p -- "$project/$output" "$root/$project/$output"

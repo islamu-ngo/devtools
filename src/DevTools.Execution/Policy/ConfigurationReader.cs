@@ -123,7 +123,7 @@ internal sealed class ConfigurationReader(DeclarationKeys keys)
             Runtime: keys.Optional(kind: ResourceKind.Runtime, id: edge.Runtime) ?? row.Runtime),
         Occurrence: DeclarationKeys.Occurrence(edge.Occurrence));
 
-    private static PlannedEffect Effect(string name) => name switch
+    internal static PlannedEffect Effect(string name) => name switch
     {
         "build" => PlannedEffect.Build,
         "discover" => PlannedEffect.Discover,

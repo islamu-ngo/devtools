@@ -17,11 +17,11 @@ internal static class RuntimeTrial
             throw new InvalidDataException($"Unexpected Release output for {project.Name}.");
         }
 
-        if (project.IsLibrary)
+        if (project.IsProduct)
         {
             if (!HasAnalyzers(build) || HasAnalyzers(build with { EnableAotAnalyzer = false }) ||
-                HasAnalyzers(build with { EnableTrimAnalyzer = false }) ||
-                HasAnalyzers(build with { EnableSingleFileAnalyzer = false }))
+                HasAnalyzers(build with { EnableTrimAnalyzer = false }) || HasAnalyzers(build with { EnableSingleFileAnalyzer = false }) ||
+                (project.IsLibrary && build is not { IsAotCompatible: true, IsTrimmable: true }))
             {
                 throw new InvalidDataException($"Trim and AOT analysis is incomplete for {project.Name}.");
             }
@@ -46,9 +46,9 @@ internal static class RuntimeTrial
             throw new InvalidDataException($"Unexpected runtime dependency in {project.Name}.");
         }
 
-        if (project.IsLibrary && Matches(actual.Append($"{baseline.TestProject}/{build.Version}")))
+        if (project.IsProduct && Matches(actual.Append($"{baseline.TestProject}/{build.Version}")))
         {
-            throw new InvalidDataException("A product library accepted a test assembly at runtime.");
+            throw new InvalidDataException("A product project accepted a test assembly at runtime.");
         }
 
         var payload = new HashSet<string>(StringComparer.Ordinal);
@@ -66,6 +66,12 @@ internal static class RuntimeTrial
         }
 
         DirectoryInfo directory = assembly.Directory ?? throw new InvalidDataException("Missing runtime directory.");
+        if (project.BuildOnly is FileInfo dependency &&
+            directory.EnumerateFileSystemInfos().Any(item => item.Name.StartsWith(
+                Path.GetFileNameWithoutExtension(dependency.Name), StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidDataException("Build-only content leaked into the test payload.");
+        }
         FileInfo[] files = directory.GetFiles("*.dll");
         if (files.Any(file => file.LinkTarget is not null) || !payload.SetEquals(files.Select(file => file.Name)))
         {
@@ -74,6 +80,5 @@ internal static class RuntimeTrial
     }
 
     private static bool HasAnalyzers(BuildProperties build) =>
-        build is { IsAotCompatible: true, IsTrimmable: true, EnableTrimAnalyzer: true,
-            EnableAotAnalyzer: true, EnableSingleFileAnalyzer: true };
+        build is { EnableTrimAnalyzer: true, EnableAotAnalyzer: true, EnableSingleFileAnalyzer: true };
 }

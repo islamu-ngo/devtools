@@ -5,6 +5,7 @@ internal enum ProjectRole
     Laboratory = 1,
     Core,
     Execution,
+    Cli,
     Tests,
     Fixture,
 }

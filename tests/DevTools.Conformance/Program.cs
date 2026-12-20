@@ -1,5 +1,6 @@
 using DevTools.Conformance.Cases;
 using DevTools.Conformance.Contracts;
+using DevTools.Conformance.Discovery;
 using DevTools.Conformance.Producer;
 using DevTools.Conformance.Repository;
 
@@ -9,9 +10,9 @@ internal static class Program
 {
     public static async Task<int> Main(string[] args)
     {
-        if (args is not (["repository" or "producer" or "cases"] or ["cases", "discover"]))
+        if (args is not (["repository" or "producer" or "cases" or "discovery"] or ["cases", "discover"]))
         {
-            Console.Error.WriteLine("Expected: repository, producer, cases discover or cases");
+            Console.Error.WriteLine("Expected: repository, producer, discovery, cases discover or cases");
             return 2;
         }
 
@@ -32,6 +33,14 @@ internal static class Program
                 {
                     trial.Verify();
                 }
+            }
+            else if (args is ["discovery"])
+            {
+                if (!OperatingSystem.IsLinux())
+                {
+                    throw new InvalidDataException("No qualified discovery fixture on this host.");
+                }
+                await DiscoveryTrial.VerifyAsync(layout: layout, baseline: baseline);
             }
             else if (args is ["producer"])
             {

@@ -30,7 +30,7 @@ internal static class PackageTrial
     {
         const string Linker = "Microsoft.NET.ILLink.Tasks";
         ImmutableDictionary<string, Version> expected = project.RuntimePackages(baseline);
-        if (project.IsLibrary)
+        if (project.IsProduct)
         {
             expected = expected.Add(Linker, baseline.LinkerVersion);
         }
@@ -64,7 +64,7 @@ internal static class PackageTrial
                 throw new InvalidDataException($"Resolved package differs from the reviewed lock for {project.Name}.");
             }
         }
-        if (project.IsLibrary)
+        if (project.IsProduct)
         {
             JsonElement linker = target.GetProperty($"{Linker}/{baseline.LinkerVersion}");
             JsonElement policy = assets.RootElement.GetProperty("project").GetProperty("frameworks")
@@ -72,7 +72,7 @@ internal static class PackageTrial
             if (!policy.GetProperty("autoReferenced").GetBoolean() || policy.GetProperty("suppressParent").GetString() != "All" ||
                 !linker.TryGetProperty("build", out _) || linker.EnumerateObject().Any(item => item.Name is not ("type" or "build")))
             {
-                throw new InvalidDataException("Product libraries require a private SDK linker with build assets only.");
+                throw new InvalidDataException("Product projects require a private SDK linker with build assets only.");
             }
         }
     }

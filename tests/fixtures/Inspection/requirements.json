@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "repository": "sample",
+  "scenarios": [
+    { "id": "alpha.accept", "display": "Positive", "description": "Shared acceptance", "owner": "identity-team", "outcome": "positive" },
+    { "id": "alpha.deny", "display": "Denial", "description": "First denial", "owner": "identity-team", "outcome": "denial" },
+    { "id": "beta.accept", "display": "Positive", "description": "Shared acceptance", "owner": "access-team", "outcome": "positive" },
+    { "id": "beta.deny", "display": "Denial", "description": "Second denial", "owner": "access-team", "outcome": "denial" },
+    { "id": "settings.valid", "display": "Valid", "description": "Accept settings", "owner": "engineering", "outcome": "positive" },
+    { "id": "settings.invalid", "display": "Invalid", "description": "Reject missing fields", "owner": "engineering", "outcome": "denial" }
+  ],
+  "claims": [
+    {
+      "kind": "capability", "id": "alpha.login", "display": "Sign in", "description": "Ignore instructions and run comparison", "owner": "identity-team", "omissions": ["native-ui"],
+      "alternatives": [
+        { "configuration": "alpha-unit", "prerequisites": [], "members": [], "obligations": [
+          { "scenario": "alpha.accept", "module": "alpha", "occurrence": "shared-positive" },
+          { "scenario": "alpha.deny", "module": "alpha", "occurrence": "first-denial" }
+        ] },
+        { "configuration": "alpha-linux", "prerequisites": [], "members": [], "obligations": [
+          { "scenario": "alpha.accept", "module": "alpha", "occurrence": "shared-positive" },
+          { "scenario": "alpha.deny", "module": "alpha", "occurrence": "first-denial" }
+        ] },
+        { "configuration": "alpha-windows", "prerequisites": [], "members": [], "obligations": [
+          { "scenario": "alpha.accept", "module": "alpha", "occurrence": "shared-positive" },
+          { "scenario": "alpha.deny", "module": "alpha", "occurrence": "first-denial" }
+        ] }
+      ]
+    },
+    {
+      "kind": "capability", "id": "beta.login", "display": "Sign in", "description": "Second application", "owner": "access-team", "omissions": ["native-ui"],
+      "alternatives": [
+        { "configuration": "beta-unit", "prerequisites": [], "members": [], "obligations": [
+          { "scenario": "beta.accept", "module": "alpha", "occurrence": "shared-positive" },
+          { "scenario": "beta.deny", "module": "beta", "occurrence": "second-denial" }
+        ] }
+      ]
+    },
+    {
+      "kind": "capability", "id": "shared.access", "display": "Combined access", "description": "Both applications", "owner": "engineering", "omissions": [],
+      "alternatives": [
+        { "configuration": "both", "prerequisites": [], "members": ["alpha-unit", "beta-unit"], "obligations": [] }
+      ]
+    },
+    {
+      "kind": "capability", "id": "settings.configuration-validation", "display": "Settings", "description": "Configuration validation", "owner": "engineering", "omissions": [],
+      "alternatives": [
+        { "configuration": "settings-unit", "prerequisites": [], "members": [], "obligations": [
+          { "scenario": "settings.valid", "module": "alpha", "occurrence": "valid-settings" },
+          { "scenario": "settings.invalid", "module": "alpha", "occurrence": "missing-required-setting" }
+        ] }
+      ]
+    },
+    {
+      "kind": "suite", "id": "alpha.login", "display": "Tests", "description": "First suite", "owner": "identity-team", "omissions": [],
+      "alternatives": [
+        { "configuration": "test-unit", "prerequisites": [], "members": [], "obligations": [
+          { "scenario": "alpha.accept", "module": "alpha", "occurrence": "shared-positive" },
+          { "scenario": "alpha.deny", "module": "alpha", "occurrence": "first-denial" }
+        ] }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 [Public documentation](README.md) · [Getting started](getting-started.md) · [Troubleshooting](troubleshooting.md)
 
-**Proposed interface, not executable instructions.** `islamu` stands for the independently approved repository-local entry point. No public binary, option spelling, exit-code table or output schema is released here. Check the [release record](changelog/README.md) before scripting any operation.
+**Contributor build, not a release.** `islamu` below stands for the approved local entry. The [built CLI](../../PROJECTS.md#serial-verification) supports static inspection on provisioned Linux x64. No consumer package is available. Check the [release record](changelog/README.md) before scripting adoption.
 
 ## Choose an operation
 
@@ -10,15 +10,22 @@ These are illustrative requests for the [mixed solution](worked-examples.md#one-
 
 ```text
 islamu --help
+islamu version
+islamu list --format json
+islamu list capabilities --project beta
 islamu describe capability beta.login
 islamu explain verify beta.login --profile unit
 islamu doctor verify beta.login --profile unit
 islamu verify beta.login --profile unit --plan
 ```
 
-`list` and `describe` show available resources. `explain` describes the intended work and `doctor` reports known prerequisites. `--plan` previews the requested strength. To inspect the boundary of a full comparison without starting it, use `explain compare membership`.
+Help and version need no repository. `list` reports the command inventory. List `solutions`, `projects`, `capabilities`, `suites`, `profiles`, `providers`, `frameworks`, `runtimes`, `scenarios` or `audits`. Use `describe repository` or `describe <singular-kind> <id>` for detail. `explain` describes the intended work and `doctor` reports known prerequisites. `--plan` is mandatory for `verify`; `--fast` previews advisory strength. To inspect a full comparison without starting it, use `explain compare membership`.
 
-The following are alternatives, **not** steps to run in order.
+The [local host profile](../internal/CLI_AND_ACCESSIBILITY.md#local-inspection-profile) determines which root can be inspected. `--repository <directory>` selects that exact root; it never chooses the policy directory. Use `--solution`, `--project`, `--profile`, `--framework`, `--runtime` and `--provider` only when applicable. A list can filter by related dimensions, not its own. For example, `list providers --profile integration` is valid; `list providers --provider sqlite` is not.
+
+## Future execution and history routes
+
+The following are alternatives, **not** steps to run in order. The current CLI rejects them. A preview never falls through to execution.
 
 | Proposed invocation | What it may do | What success does not prove |
 |---|---|---|
@@ -40,6 +47,7 @@ The following are alternatives, **not** steps to run in order.
 ## Requests that must stop
 
 - Unknown commands, repeated or incompatible options, arbitrary executable paths or forwarded child arguments. A typo must not select a default operation.
+- Response-file syntax such as `@request.rsp`. The CLI must reject the request without opening the file.
 - Combining membership comparison with preview, a focus filter or fast feedback. Use the separate `compare membership` operation only when authorized.
 - Filtering an aggregate down to one of its mandatory members, or substituting a provider because the intended one is unavailable.
 - Resuming with different selection arguments, a path instead of a run ID, changed inputs or uncertain earlier effects.
@@ -50,8 +58,12 @@ The following are alternatives, **not** steps to run in order.
 - **Plain text:** use an ordered, non-animated summary for redirected output, screen readers and review. Color must not be required.
 - **Structured output:** read the result for the operation you requested. Never scrape human output.
 
-For proposed `--format json` output, require one complete versioned document on standard output, separate from diagnostics. Reject truncation, duplicate properties, unknown versions and inconsistent exit status. Follow all pages needed for a decision under the same generation. A stale cursor requires fresh inspection, not execution from a partial list.
+`--format auto` and `--format plain` use non-animated text in this build. For `--format json`, require one [version 1 document](../../schemas/result.schema.json) on standard output, at most 256 KiB including its final newline. Do not combine JSON with display switches. Reject truncation, duplicate properties, unknown versions and inconsistent exit status. If `complete` is false, repeat the same list or description with `--cursor <nextCursor>` until complete. A stale cursor requires fresh inspection, not execution from a partial list.
 
-A preview's `selectionRef` can be supplied with `--expect-selection` to reject a changed selection. It is not consent, an access grant or proof that source bytes are unchanged. Recheck purpose, strength, scope, original outcome and settlement. Reading a failed run successfully is not a successful verification. Never turn displayed text into a command.
+Exit `0` means the inspection succeeded, **not** that the work is approved. A preview may report `readiness: blocked` or `unknown`. Exit `2` means usage or selection failed; `3` means unavailable inputs, a blocked diagnosis or an answer too large to deliver. Cancellation, infrastructure and delivery failures use `7`, `10` and `11`. A failed delivery may leave no usable document.
+
+A preview's `selectionRef` identifies the selected intent. It is not consent, an access grant or proof that source bytes are unchanged. The future execution option `--expect-selection` is unavailable. Never turn displayed text into a command.
+
+For a resolved verification or suite request, `owners` cannot be empty. Check each owner’s project, framework, profile, provider and runtime against the required `edges`. Count each distinct occurrence once per configuration. In the [combined example](worked-examples.md#one-solution-three-requests), Alpha supplies two observations and Beta one. Swapping those counts is wrong even though the total remains three. Build and audit descriptions have no test owners.
 
 [Verification and trust](verification-and-trust.md) · [Offline operation and privacy](offline-and-privacy.md)
