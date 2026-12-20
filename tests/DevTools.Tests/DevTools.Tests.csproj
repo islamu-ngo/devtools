@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/DevTools.Core/DevTools.Core.csproj" />
+    <PackageReference Include="TUnit.Engine" />
+    <PackageReference Include="TUnit.Assertions" />
+    <None Update="SelectionCorpus.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -13,10 +13,16 @@ internal sealed record FixtureLaunch(FixtureModule Module, TrialFilter Selection
 
     internal async Task<ImmutableArray<DiscoveredCase>> DiscoverAsync()
     {
+        string content = await DiscoverJsonAsync();
+        return DiscoveredCase.Read(content: content, assembly: Module.FullName);
+    }
+
+    internal async Task<string> DiscoverJsonAsync()
+    {
         NativeRun discovery = await LaunchAsync(discovery: true);
         discovery.RequireExit(expected: 0);
         discovery.RequireBodies(expected: []);
-        return DiscoveredCase.Read(content: discovery.Process.StandardOutput, assembly: Module.FullName);
+        return discovery.Process.StandardOutput;
     }
 
     internal Task<NativeRun> ExecuteAsync()
@@ -87,7 +93,7 @@ internal sealed record FixtureLaunch(FixtureModule Module, TrialFilter Selection
         }
     }
 
-    private static bool IsUnexpectedArtifact(FileSystemInfo entry) =>
+    internal static bool IsUnexpectedArtifact(FileSystemInfo entry) =>
         entry is not FileInfo || entry.LinkTarget is not null ||
         !(entry.Name.EndsWith(".tunit-report.json", StringComparison.Ordinal) ||
           entry.Name.EndsWith(".html", StringComparison.Ordinal));

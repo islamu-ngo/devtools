@@ -6,6 +6,7 @@ namespace DevTools.Conformance.Producer;
 internal sealed record DiscoveredCase
 {
     internal required NativeUid Uid { get; init; }
+    internal required string Namespace { get; init; }
     internal required string ClassName { get; init; }
     internal required string Method { get; init; }
     internal required string Display { get; init; }
@@ -30,6 +31,7 @@ internal sealed record DiscoveredCase
             rows.Add(new DiscoveredCase
             {
                 Uid = uid,
+                Namespace = type.Text("namespace"),
                 Method = type.Text("methodName"),
                 ClassName = type.Text("typeName"),
                 Display = row.Text("displayName"),

@@ -3,7 +3,36 @@
   "RuntimeVersion": "11.0.1",
   "LanguageVersion": 15,
   "LockVersion": 2,
+  "CoreProject": "DevTools.Core",
+  "TestProject": "DevTools.Tests",
+  "LinkerVersion": "11.0.1",
+  "CaseGroups": [
+    {
+      "Namespace": "DevTools.Tests.Catalog",
+      "ClassName": "CatalogTests",
+      "Cases": {
+        "locator-independent": "MovingAProjectDoesNotReplaceItsIdentityAsync",
+        "display-independent": "EqualLabelsKeepSeparateSubjectsAsync",
+        "ordinal-short-name": "ShortNamePreservesAllCandidatesWithoutTypoFallbackAsync",
+        "reject-invalid-keys": "InvalidTokensAndDefaultValuesCannotEnterCatalogAsync",
+        "reject-duplicate-keys": "DuplicateAndCaseAliasedKeysInvalidateTheWholeCatalogAsync",
+        "reject-invalid-graph": "MissingMembersAndMixedCyclesInvalidateTheWholeCatalogAsync",
+        "evidence-ownership": "WrongKindsAndHelperOwnersAreNotEvidenceAsync",
+        "immutable-snapshot": "SourceMutationCannotChangeTheSnapshotAsync",
+        "canonical-digest": "DigestHasOneCanonicalEncodingAsync",
+        "reject-conflicting-defaults": "DefaultsBelongToOneWholeAlternativeAsync",
+        "reject-foreign-edge": "AnotherRepositoryCannotSupplyLocalMembershipAsync",
+        "bounded-catalog": "OneOverLimitIsRejectedWithoutAVisiblePartialIndexAsync"
+      }
+    }
+  ],
   "FixtureModules": ["DevTools.Alpha", "DevTools.Beta"],
+  "TestReferences": ["TUnit.Engine", "TUnit.Assertions"],
+  "TestSource": {
+    "Package": "TUnit.Core",
+    "Import": "TUnit.Core.props",
+    "FileName": "TUnit.Core.GeneratedNamespace.cs"
+  },
   "FixturePackages": {
     "TUnit.Assertions": "1.95.8",
     "TUnit.Core": "1.95.8",
@@ -28,7 +57,7 @@
     "Host": "ubuntu-24.04",
     "Checkout": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
     "SetupDotnet": "actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
-    "WorkerDigest": "c99db2f988fad63fc7f5b3e2907e051e1d40081d84c5525b72236d54d7727814",
+    "WorkerDigest": "f71b4d8e90e9df982e6815813dd56e9aa99e418a065ea3080a604fa6b0d66e52",
     "ProvisionerDigest": "2554c5e463724a72b522cdac8e22af6a72286d0676551213671f5eedf49905ca",
     "Steps": [
       {
@@ -48,6 +77,10 @@
         "Run": "bash eng/ci-worker.sh dotnet restore tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode && bash eng/ci-worker.sh dotnet restore tests/fixtures/DevTools.Beta/DevTools.Beta.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode"
       },
       {
+        "Name": "Restore tests",
+        "Run": "bash eng/ci-worker.sh dotnet restore tests/DevTools.Tests/DevTools.Tests.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode"
+      },
+      {
         "Name": "Serial build",
         "Run": "bash eng/ci-worker.sh dotnet build tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-restore -m:1 -nr:false"
       },
@@ -56,12 +89,20 @@
         "Run": "bash eng/ci-worker.sh dotnet build tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj -c Release --no-restore -m:1 -nr:false && bash eng/ci-worker.sh dotnet build tests/fixtures/DevTools.Beta/DevTools.Beta.csproj -c Release --no-restore -m:1 -nr:false"
       },
       {
+        "Name": "Build tests",
+        "Run": "bash eng/ci-worker.sh dotnet build tests/DevTools.Tests/DevTools.Tests.csproj -c Release --no-restore -m:1 -nr:false"
+      },
+      {
         "Name": "Repository contract",
         "Run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- repository"
       },
       {
         "Name": "Producer fidelity",
         "Run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- producer"
+      },
+      {
+        "Name": "Required cases",
+        "Run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- cases discover && bash eng/ci-worker.sh dotnet run --project tests/DevTools.Tests/DevTools.Tests.csproj -c Release --no-build -- --no-banner --config-file /tmp/required-cases/config.json --results-directory /tmp/required-cases/results --maximum-parallel-tests 1 && bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- cases"
       }
     ]
   }

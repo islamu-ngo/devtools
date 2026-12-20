@@ -10,6 +10,14 @@ internal sealed record BuildProperties
     [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
     public required int LangVersion { get; init; }
     public required string AssemblyName { get; init; }
+    public required string OutputType { get; init; }
+    public required string TargetPath { get; init; }
+    public required string Version { get; init; }
+    public required bool? IsAotCompatible { get; init; }
+    public required bool? IsTrimmable { get; init; }
+    public required bool? EnableAotAnalyzer { get; init; }
+    public required bool? EnableTrimAnalyzer { get; init; }
+    public required bool? EnableSingleFileAnalyzer { get; init; }
     public required string DirectoryBuildPropsPath { get; init; }
     public required string Nullable { get; init; }
     public required string AnalysisLevel { get; init; }

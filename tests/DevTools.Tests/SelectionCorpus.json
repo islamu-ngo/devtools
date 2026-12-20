@@ -1,0 +1,27 @@
+{
+  "Repository": "sample",
+  "Subjects": [
+    { "Id": "alpha", "Display": "Account", "Owner": "identity-team", "Locator": "src/First.csproj", "Moved": "modules/Renamed.csproj" },
+    { "Id": "beta", "Display": "Account", "Owner": "access-team", "Locator": "src/Second.csproj", "Moved": "modules/Second.csproj" }
+  ],
+  "ExpectedProjects": ["alpha", "beta"],
+  "ExpectedClaims": ["alpha.login", "beta.login", "shared.access"],
+  "Rows": [
+    { "Id": "alpha-unit", "Subject": "alpha", "Profile": "unit", "Framework": "net10.0" },
+    { "Id": "beta-unit", "Subject": "beta", "Profile": "unit", "Framework": "net10.0" }
+  ],
+  "Claims": [
+    { "Id": "alpha.login", "Subject": "alpha", "Scenario": "alpha.accept", "Occurrence": "shared-positive", "Owner": "alpha-unit" },
+    { "Id": "alpha.login", "Subject": "alpha", "Scenario": "alpha.deny", "Occurrence": "first-denial", "Owner": "alpha-unit" },
+    { "Id": "beta.login", "Subject": "beta", "Scenario": "beta.accept", "Occurrence": "shared-positive", "Owner": "alpha-unit" },
+    { "Id": "beta.login", "Subject": "beta", "Scenario": "beta.deny", "Occurrence": "second-denial", "Owner": "beta-unit" }
+  ],
+  "Aggregate": "shared.access",
+  "InvalidKeys": ["", " ", ".leading", "_prefix", "-option", "end.", "a..b", "a/b", "a\\b", "a b", "a\tb", "a|b", "$(exec)", "a\u0000b", "é", "alpha.-invalid"],
+  "InvalidClaims": ["login", "one.two.three", "alpha.", "alpha..login", "alpha._name"],
+  "Decisions": [
+    { "Input": "login", "Reason": "ambiguous-resource" },
+    { "Input": "typo.login", "Reason": "unknown-resource" },
+    { "Input": "access", "Project": "alpha", "Reason": "would-narrow-claim" }
+  ]
+}

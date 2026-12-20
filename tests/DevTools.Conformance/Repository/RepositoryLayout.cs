@@ -19,12 +19,10 @@ internal sealed class RepositoryLayout
     internal DirectoryInfo Root { get; }
     internal FileInfo Laboratory { get; }
     internal DirectoryInfo LabDirectory { get; }
-    internal string LaboratoryName => Path.GetFileNameWithoutExtension(Laboratory.Name);
     internal string BaselinePath => Path.Combine(LabDirectory.FullName, "RequiredGates.json");
-    internal string LockPath => Path.Combine(LabDirectory.FullName, LockFile);
     internal string AdverseLockPath => Path.Combine(LabDirectory.FullName, "Repository", "Fixtures", "blocked.lock.json");
-    internal string AssetsPath => Path.Combine(LabDirectory.FullName, "obj", "project.assets.json");
     internal DirectoryInfo Fixtures => new(Path.Combine(Root.FullName, "tests", "fixtures"));
+    internal DirectoryInfo Tests => LabDirectory.Parent ?? throw new InvalidDataException("Missing tests directory.");
 
     internal static RepositoryLayout Open(DirectoryInfo root)
     {
@@ -45,13 +43,29 @@ internal sealed class RepositoryLayout
         FileInfo solution = Root.EnumerateFiles("*.slnx").Single();
         IEnumerable<string?> actual = XElement.Load(solution.FullName).Descendants("Project")
             .Select(project => (string?)project.Attribute("Path"));
-        IEnumerable<string> expected = baseline.FixtureModules
-            .Select(name => $"tests/fixtures/{name}/{name}.csproj")
-            .Append(Path.GetRelativePath(Root.FullName, Laboratory.FullName).Replace('\\', '/'));
-        if (!actual.Order(StringComparer.Ordinal).SequenceEqual(expected.Order(StringComparer.Ordinal)))
+        string[] expected = [.. Projects(baseline)
+            .Select(project => Path.GetRelativePath(Root.FullName, project.File.FullName).Replace('\\', '/'))];
+        if (expected.Distinct(StringComparer.OrdinalIgnoreCase).Count() != expected.Length ||
+            !actual.Order(StringComparer.Ordinal).SequenceEqual(expected.Order(StringComparer.Ordinal)))
         {
             throw new InvalidDataException("The solution does not match the reviewed project inventory.");
         }
+    }
+
+    internal IEnumerable<ProjectContract> Projects(QualificationBaseline baseline)
+    {
+        yield return new ProjectContract(File: Laboratory, Role: ProjectRole.Laboratory);
+        FileInfo core = Project(directory: new DirectoryInfo(Path.Combine(Root.FullName, "src")), name: baseline.CoreProject);
+        yield return new ProjectContract(File: core, Role: ProjectRole.Core);
+        yield return new ProjectContract(File: Project(directory: Tests, name: baseline.TestProject),
+            Role: ProjectRole.Tests, Reference: core);
+        foreach (string name in baseline.FixtureModules)
+        {
+            yield return new ProjectContract(File: Project(directory: Fixtures, name: name), Role: ProjectRole.Fixture);
+        }
+
+        static FileInfo Project(DirectoryInfo directory, string name) =>
+            new(Path.Combine(directory.FullName, name, $"{name}.csproj"));
     }
 
     internal static bool IsRootImport(DirectoryInfo root, string evaluatedPath) =>

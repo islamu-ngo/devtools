@@ -7,11 +7,11 @@ namespace DevTools.Conformance.Repository;
 
 internal static class BuildEvaluation
 {
-    internal static async Task<BuildProperties> ReadAsync(RepositoryLayout layout)
+    internal static async Task<BuildProperties> ReadAsync(ProjectContract project, QualificationBaseline baseline)
     {
         var metadata = ConformanceJsonContext.Default.BuildProperties;
         SdkCommand query = SdkCommand.EvaluateRelease(
-            project: layout.Laboratory,
+            project: project.File,
             properties: metadata.Properties.Select(property => property.Name));
         string? previous = Environment.GetEnvironmentVariable(BuildProperties.TelemetryCanary);
         SdkObservation observation;
@@ -27,7 +27,7 @@ internal static class BuildEvaluation
 
         using JsonDocument document = JsonDocument.Parse(
             json: observation.RequireSuccess(), options: new JsonDocumentOptions { AllowDuplicateProperties = false, MaxDepth = 32 });
-        VerifyIsolation(items: document.RootElement.GetProperty("Items"), directory: layout.LabDirectory);
+        VerifyIsolation(items: document.RootElement.GetProperty("Items"), project: project, baseline: baseline);
 
         // MSBuild emits every property as text. Convert only declared switches, never arbitrary strings.
         JsonElement fields = document.RootElement.GetProperty("Properties");
@@ -53,29 +53,51 @@ internal static class BuildEvaluation
         return values.Deserialize(metadata) ?? throw new InvalidDataException("Missing evaluated properties.");
     }
 
-    private static void VerifyIsolation(JsonElement items, DirectoryInfo directory)
+    private static void VerifyIsolation(JsonElement items, ProjectContract project, QualificationBaseline baseline)
     {
-        foreach (string reference in new[] { "ProjectReference", "PackageReference", "Reference" })
+        IEnumerable<string> Values(string item, string field) => items.GetProperty(item).EnumerateArray()
+            .Select(entry => entry.GetProperty(field).GetString() ?? throw new InvalidDataException("Missing reference."));
+
+        IEnumerable<string> packages = project.IsTestApplication ? baseline.TestReferences : [];
+        if (!project.MatchesReferences(Values(item: "ProjectReference", field: "FullPath")) ||
+            !Values(item: "PackageReference", field: "Identity").Order(StringComparer.Ordinal)
+                .SequenceEqual(packages.Order(StringComparer.Ordinal)) ||
+            !Values(item: "FrameworkReference", field: "Identity").SequenceEqual(["Microsoft.NETCore.App"]) ||
+            items.GetProperty("Reference").GetArrayLength() != 0)
         {
-            if (items.GetProperty(reference).GetArrayLength() != 0)
-            {
-                throw new InvalidDataException($"Unexpected {reference} in the independent laboratory.");
-            }
+            throw new InvalidDataException($"Unreviewed evaluated dependency in {project.Name}.");
         }
 
         JsonElement sources = items.GetProperty("Compile");
         if (sources.GetArrayLength() == 0)
         {
-            throw new InvalidDataException("No independent sources were evaluated.");
+            throw new InvalidDataException("No sources were evaluated.");
         }
 
+        var witnesses = new DirectoryInfo(Path.Combine(project.Directory.FullName, "..", "Witness"));
+        TestSourceBinding? pending = project.IsTestApplication
+            ? TestSourceBinding.Read(project: project, baseline: baseline)
+            : null;
         foreach (JsonElement source in sources.EnumerateArray())
         {
-            string path = source.GetProperty("FullPath").GetString() ?? "";
-            if (!IsLocalSource(directory: directory, path: path))
+            string path = source.GetProperty("FullPath").GetString() ?? throw new InvalidDataException("Missing compile path.");
+            if (pending is not null && path == pending.SourcePath &&
+                source.GetProperty("DefiningProjectFullPath").GetString() == pending.ImportPath)
             {
-                throw new InvalidDataException("The independent laboratory must not import linked source.");
+                pending = null;
+                continue;
             }
+
+            if (!IsLocalSource(directory: project.Directory, path: path) &&
+                !(project.Role == ProjectRole.Fixture && IsLocalSource(directory: witnesses, path: path)))
+            {
+                throw new InvalidDataException($"Unreviewed linked source in {project.Name}.");
+            }
+        }
+
+        if (pending is not null)
+        {
+            throw new InvalidDataException("Missing reviewed test compile input.");
         }
     }
 

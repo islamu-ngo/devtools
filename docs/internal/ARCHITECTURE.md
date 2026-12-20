@@ -44,6 +44,14 @@ Combining these graphs creates hidden coupling. A project reference cannot tell 
 
 ## 3. Decisions at each boundary
 
+### Resource catalog
+
+[ResourceCatalog](../../src/DevTools.Core/Catalog/ResourceCatalog.cs) is the implemented, effect-free part of Core. `ResourceKey` binds repository, kind and canonical ID. `OwnerRole` identifies accountability; `ProjectRole` describes a project's function. Neither the display text nor the locator participates in identity. An occurrence key describes a reviewed observation, not a native runner UID.
+
+`CatalogValidation` indexes declarations privately before checking references. A leaf configuration names its exposing project; its obligations bind scenarios to configured test modules, which need not be that project. An aggregate instead names member configurations. `ConfigurationGraph` checks members and prerequisites together without recursion. Related projects are descriptive, not scheduling edges.
+
+Only a fully valid generation becomes frozen indexes with immutable alternatives. Exact lookup and qualified-name shorthand return candidates, never a dispatch decision. Duplicate identities, case aliases, invalid roles, missing obligations, cycles and over-budget input leave no partial catalog. The current bounds are 100,000 declarations, 100,000 configurations and 100,000 combined relationship entries. File admission, selection and execution are separate work.
+
 ### Public grammar and target binding
 
 System.CommandLine parses a bounded request. The coordinator resolves the purpose, strength, profiles, permitted effects and relevant consumer inputs. Bullseye receives internally selected targets, not a forwarded user argument list. Exposing its own command switches would give callers another way to influence execution.

@@ -55,9 +55,11 @@ The following tools are provisioned on the Linux worker only. Their upstream lic
 | [rhysd/actionlint](https://github.com/rhysd/actionlint) v1.7.12 | Check workflow syntax | `8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8` |
 | [zizmorcore/zizmor](https://github.com/zizmorcore/zizmor) v1.33.1 | Audit workflow permissions and trust boundaries | `3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43` |
 
-## 6. Native test fixtures only
+## 6. Build and test dependencies
 
-The [Alpha](tests/fixtures/DevTools.Alpha/packages.lock.json) and [Beta](tests/fixtures/DevTools.Beta/packages.lock.json) locks pin the same `net11.0` graph from NuGet.org. The six packages declare MIT in their package metadata. They are restored for synthetic evidence trials, not vendored, shipped inside a tool or installed in consumer applications.
+The [Core lock](src/DevTools.Core/packages.lock.json) includes [Microsoft.NET.ILLink.Tasks 11.0.1](https://www.nuget.org/packages/Microsoft.NET.ILLink.Tasks/11.0.1) from NuGet.org (MIT). This private SDK dependency supplies build-time analysis only. Core's runtime manifest contains no third-party package.
+
+The [Tests](tests/DevTools.Tests/packages.lock.json), [Alpha](tests/fixtures/DevTools.Alpha/packages.lock.json) and [Beta](tests/fixtures/DevTools.Beta/packages.lock.json) locks pin the same six `net11.0` test packages from NuGet.org. All six declare MIT in their package metadata. Only Tests also references Core. These dependencies are restored for contributor checks, not vendored, shipped inside a tool or installed in consumer applications.
 
 | Packages | Version | Purpose |
 |---|---|---|

@@ -1,9 +1,11 @@
 # Repository map
 
-**Current state:** [DevTools.slnx](DevTools.slnx) contains a standalone, nonpackable qualification executable and two synthetic native test applications. No consumer command, product assemblies or release workflow are available.
+**Current state:** [DevTools.slnx](DevTools.slnx) contains a resource catalog, its tests, an independent qualification executable and two synthetic native applications. There is no consumer command, installable tool or release workflow.
 
 | Location | Responsibility | How to check it |
 |---|---|---|
+| [Core](src/DevTools.Core/DevTools.Core.csproj) | Validate immutable resource identities, whole configurations and evidence relationships without I/O. | Built through the test project. The `repository` trial checks compiler policy, analyzers and runtime isolation. |
+| [Tests](tests/DevTools.Tests/DevTools.Tests.csproj) | Exercise the catalog against an [independent corpus](tests/DevTools.Tests/SelectionCorpus.json). | Run the three commands in **Required cases** below in order. |
 | [Independent laboratory](tests/DevTools.Conformance/DevTools.Conformance.csproj) | Observe effective SDK settings, dependency isolation and compiler refusals without referencing the product. | Run `repository` on a provisioned Linux x64 worker as described below. |
 | [Alpha](tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj) and [Beta](tests/fixtures/DevTools.Beta/DevTools.Beta.csproj) | Deliberate adverse histories and ambiguous selections, with independent [body markers](tests/fixtures/Witness/BodyWitness.cs). | Use `producer` only. Never run these as ordinary suites. |
 | [README](README.md) | Scope, release status and navigation | Follow the adopter and contributor paths from a clean clone. |
@@ -30,11 +32,25 @@ Use the [constrained environment and admission requirements](docs/internal/GETTI
 dotnet restore tests/DevTools.Conformance/DevTools.Conformance.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode
 dotnet restore tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode
 dotnet restore tests/fixtures/DevTools.Beta/DevTools.Beta.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode
+dotnet restore tests/DevTools.Tests/DevTools.Tests.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode
 dotnet build tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-restore -m:1 -nr:false
 dotnet build tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj -c Release --no-restore -m:1 -nr:false
 dotnet build tests/fixtures/DevTools.Beta/DevTools.Beta.csproj -c Release --no-restore -m:1 -nr:false
+dotnet build tests/DevTools.Tests/DevTools.Tests.csproj -c Release --no-restore -m:1 -nr:false
 dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- repository
 dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- producer
 ```
 
 Stop on the first nonzero exit. `repository` builds disposable compiler probes serially. `producer` launches the built modules directly and compares discovery, original outcomes and independent markers. Neither is a solution-wide test command or an installation proof.
+
+### Required cases
+
+Continue in the same private worker. Use the [workflow](.github/workflows/_build-test.yml) adapter for each command; the paths below are **inside** its private mount, not the machine's shared temporary directory. The first command checks discovery before any assertions. The second runs the full test application once. The last checks the original report without running the tests again.
+
+```bash
+bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- cases discover &&
+bash eng/ci-worker.sh dotnet run --project tests/DevTools.Tests/DevTools.Tests.csproj -c Release --no-build -- --no-banner --config-file /tmp/required-cases/config.json --results-directory /tmp/required-cases/results --maximum-parallel-tests 1 &&
+bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- cases
+```
+
+A class filter is for development only. It cannot satisfy the [required inventory](docs/internal/TESTING.md#required-case-inventory).

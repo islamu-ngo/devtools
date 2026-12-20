@@ -17,6 +17,14 @@ The consuming team identifies a trusted repository, comparison revision, solutio
 | Profile | Permitted environment and effects | Pure logic with synthetic inputs; no external storage. |
 | Omission | A claim not being made | A native file dialog was not exercised. |
 
+### Names, locations and evidence owners
+
+The [catalog](../../src/DevTools.Core/Catalog/ResourceCatalog.cs) distinguishes a resource by repository, kind and declared ID. Moving a project file changes its locator, not its identity. Two projects may both display “Account”. Neither the label nor a directory identifies which one you mean.
+
+Use 1–128 ASCII characters. Each dot-separated segment starts with a letter or digit and continues with letters, digits, `-` or `_`. Capabilities, suites and scenarios have exactly two segments, such as `alpha.login`. A short name such as `login` can refer to **both** `alpha.login` and `beta.login`. A misspelling such as `typo.login` never falls back to `login`. Comparisons are exact; declarations differing only by case within one kind are invalid.
+
+A project can expose a capability whose evidence comes from another project's test module. A helper cannot supply that evidence. An aggregate names required member configurations rather than a single exposing project. A dangling member, cycle or conflicting default invalidates the entire catalog. These are in-memory checks, not permission to build, provision or run anything.
+
 ## 2. Human requirements
 
 Name each required behavior, why it is necessary, any prerequisites, the permitted profile and the person or team who can review a change. Describe the expected adverse outcome as carefully as the positive one. A count does not explain why a case matters.

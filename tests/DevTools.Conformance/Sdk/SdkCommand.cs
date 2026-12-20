@@ -34,7 +34,7 @@ internal sealed class SdkCommand
     internal static SdkCommand EvaluateRelease(FileInfo project, IEnumerable<string> properties) =>
         new(project: project, arguments: ["msbuild", project.FullName, "-nologo", "-m:1", "-nr:false",
             "-p:Configuration=Release", $"-getProperty:{string.Join(',', properties)}",
-            "-getItem:ProjectReference,PackageReference,Compile,Reference"]);
+            "-getItem:ProjectReference,PackageReference,Compile,Reference,FrameworkReference"]);
 
     private static SdkCommand Restore(FileInfo project, bool createLock)
     {

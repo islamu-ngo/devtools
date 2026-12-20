@@ -10,9 +10,15 @@ internal sealed record QualificationBaseline
     public required Version RuntimeVersion { get; init; }
     public required int LanguageVersion { get; init; }
     public required int LockVersion { get; init; }
+    public required string CoreProject { get; init; }
+    public required string TestProject { get; init; }
+    public required Version LinkerVersion { get; init; }
+    public required ImmutableArray<CaseGroup> CaseGroups { get; init; }
     public required ImmutableArray<string> BlockedPackages { get; init; }
     public required ImmutableDictionary<string, Version> FixturePackages { get; init; }
     public required ImmutableArray<string> FixtureModules { get; init; }
+    public required ImmutableArray<string> TestReferences { get; init; }
+    public required TestSource TestSource { get; init; }
     public required WorkflowExpectation Workflow { get; init; }
 
     internal string TargetFramework => FormattableString.Invariant($"net{RuntimeVersion.Major}.{RuntimeVersion.Minor}");
@@ -28,6 +34,17 @@ internal sealed record QualificationBaseline
             baseline.BlockedPackages.Distinct(StringComparer.OrdinalIgnoreCase).Count() != baseline.BlockedPackages.Length)
         {
             throw new InvalidDataException("Package exclusions must be explicit and unique.");
+        }
+
+        if (baseline.TestReferences.IsDefaultOrEmpty ||
+            baseline.TestReferences.Distinct(StringComparer.OrdinalIgnoreCase).Count() != baseline.TestReferences.Length ||
+            baseline.TestReferences.Any(name => !baseline.FixturePackages.ContainsKey(name)) ||
+            baseline.FixtureModules.IsDefaultOrEmpty ||
+            baseline.FixtureModules.Append(baseline.CoreProject).Append(baseline.TestProject).Any(name =>
+                string.IsNullOrWhiteSpace(name) || !name.StartsWith("DevTools.", StringComparison.Ordinal) ||
+                name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '.')))
+        {
+            throw new InvalidDataException("Invalid reviewed project name.");
         }
 
         baseline.Workflow.Validate();

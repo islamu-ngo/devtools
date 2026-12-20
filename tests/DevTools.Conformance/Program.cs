@@ -1,3 +1,4 @@
+using DevTools.Conformance.Cases;
 using DevTools.Conformance.Contracts;
 using DevTools.Conformance.Producer;
 using DevTools.Conformance.Repository;
@@ -8,9 +9,9 @@ internal static class Program
 {
     public static async Task<int> Main(string[] args)
     {
-        if (args is not ["repository" or "producer"])
+        if (args is not (["repository" or "producer" or "cases"] or ["cases", "discover"]))
         {
-            Console.Error.WriteLine("Expected: repository or producer");
+            Console.Error.WriteLine("Expected: repository, producer, cases discover or cases");
             return 2;
         }
 
@@ -19,8 +20,20 @@ internal static class Program
             RepositoryLayout layout = RepositoryLayout.Open(root: new DirectoryInfo(Directory.GetCurrentDirectory()));
             QualificationBaseline baseline = QualificationBaseline.Load(layout.BaselinePath);
             layout.VerifySolution(baseline);
-            PackageTrial.VerifyFixtures(layout: layout, baseline: baseline);
-            if (args is ["producer"])
+            PackageTrial.Verify(layout: layout, baseline: baseline);
+            if (args is ["cases", ..])
+            {
+                CaseTrial trial = await CaseTrial.BindAsync(layout: layout, baseline: baseline);
+                if (args is ["cases", "discover"])
+                {
+                    await trial.DiscoverAsync();
+                }
+                else
+                {
+                    trial.Verify();
+                }
+            }
+            else if (args is ["producer"])
             {
                 await ProducerTrial.VerifyAsync(layout: layout, baseline: baseline);
                 Console.WriteLine("Producer controls passed.");

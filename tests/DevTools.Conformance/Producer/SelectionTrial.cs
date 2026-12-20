@@ -163,7 +163,8 @@ internal sealed class SelectionTrial(FixtureModule module, ExpectedMembership ex
 
     private static bool SameBinding(DiscoveredCase original, DiscoveredCase candidate) =>
         original.Uid == candidate.Uid && original.Method == candidate.Method &&
-        original.ClassName == candidate.ClassName && original.Display == candidate.Display &&
+        original.Namespace == candidate.Namespace && original.ClassName == candidate.ClassName &&
+        original.Display == candidate.Display &&
         original.Parameterized == candidate.Parameterized && original.Traits.SequenceEqual(candidate.Traits);
 
     private static bool SameMembers<T>(IEnumerable<T> observed, IEnumerable<T> required)

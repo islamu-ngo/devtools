@@ -1,10 +1,10 @@
 # Testing Strategy
 
-**Status:** the [independent laboratory](../../PROJECTS.md#serial-verification) exercises repository and synthetic native producer controls. Product and installed-package criteria remain prospective.
+**Status:** the [independent laboratory](../../PROJECTS.md#serial-verification) exercises repository, synthetic native producer and resource catalog controls. Consumer execution and installed-package criteria remain prospective.
 
 ## Required repository check
 
-The [required workflow][required-check] targets each push to `main` on a disposable Linux x64 host. A job checks out without persisted credentials, provisions the pinned SDK and checksum-verified linters, lints the workflow, restores locked dependencies, builds Release and invokes `repository` and `producer` serially. Different revisions do not cancel each other. Missing tools, failed isolation and absent checks are failures, not exclusions.
+The [required workflow][required-check] targets each push to `main` on a disposable Linux x64 host. A job checks out without persisted credentials, provisions the pinned SDK and checksum-verified linters, lints the workflow, restores locked dependencies, builds Release and runs `repository`, `producer` and `Required cases` serially. Different revisions do not cancel each other. Missing tools, failed isolation and absent checks are failures, not exclusions.
 
 [required-check]: ../../.github/workflows/_build-test.yml "DevTools / required"
 
@@ -13,6 +13,14 @@ The VM must provide a private per-job `RUNNER_TEMP`, bounded resources, Bash, GN
 The laboratory loads [reviewed expectations](../../tests/DevTools.Conformance/RequiredGates.json) with a source-generated contract. The workflow uses the JSON subset of YAML to permit strict, duplicate-free structural inspection without a second YAML implementation. The fixture is **not** generated from the workflow. Review both adapter digests, permissions, action revisions, host, command order, exact arguments and check name independently before accepting a change. Both guides expose the same `required-check` link target and title. The parity drill changes individual steps, including tolerating failure and disabling an analyzer, and requires the expected refusal. It also checks one-sided documentation drift.
 
 The local trial cannot detect its own deletion or approve coordinated changes to the checker and its expectations. Record the protected baseline revision, independent review and administrator confirmation of required hosted checks separately. A queued, skipped or absent job provides no assurance.
+
+### Required case inventory
+
+The [three-command gate](../../PROJECTS.md#required-cases) is independent of the test assembly. `cases discover` binds the evaluated Release module and compares each native UID's namespace, class, method and single `Case` trait with the reviewed `CaseGroups`. Missing classes, duplicate UIDs, swapped labels and unexpected rows block execution. The inventory is for DevTools' own Linux x64 tests, not consumer membership.
+
+Run the unfiltered application once after admission. `cases` consumes the private discovery and a single companion report. It checks group identity, original UID, display, trait pairs, attempt history, body spans and counters. Each required case needs exactly one clean original pass. A zero exit cannot replace a missing receipt. A stale start time or second settlement is refused; timestamps are a consistency check within the isolated job, not proof against a malicious host.
+
+`repository` compares the solution with evaluated project, framework, package and source references, locked restore assets and Release runtime outputs. Tests may reference Core, not the reverse. Core requires the SDK trim, single-file and AOT analyzers but no runtime package. The laboratory references neither project. Only the synthetic applications may share fixture witness sources. Each test application also compiles one generated namespace input from the locked `TUnit.Core` package. Both its path and defining import must match the selected package assets.
 
 ## 1. Independent evidence
 

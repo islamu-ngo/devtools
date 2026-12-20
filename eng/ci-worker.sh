@@ -34,12 +34,13 @@ ulimit -f 524288
 ulimit -n 1024
 mounts=(--ro-bind /usr /usr --symlink usr/bin /bin --ro-bind /lib /lib --ro-bind /lib64 /lib64)
 for input in .editorconfig .github DevTools.slnx Directory.Build.props Directory.Packages.props \
-  NuGet.Config global.json docs eng tests; do
+  NuGet.Config global.json docs eng src tests; do
   mounts+=(--ro-bind "$PWD/$input" "/repo/$input")
 done
 
 # Supply mount points on clean checkouts, but never expose existing build artifacts.
-for project in tests/DevTools.Conformance tests/fixtures/DevTools.Alpha tests/fixtures/DevTools.Beta; do
+for project in src/DevTools.Core tests/DevTools.Tests tests/DevTools.Conformance \
+  tests/fixtures/DevTools.Alpha tests/fixtures/DevTools.Beta; do
   for output in bin obj; do
     mkdir -p -- "$project/$output" "$root/$project/$output"
     mounts+=(--bind "$root/$project/$output" "/repo/$project/$output")
@@ -53,13 +54,16 @@ exec env -i PATH=/sdk:/tools:/usr/bin LANG=C.UTF-8 HOME=/home/worker TMPDIR=/tmp
   DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE=true \
   DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 \
   MSBUILDDISABLENODEREUSE=1 DOTNET_NOLOGO=1 DOTNET_GENERATE_ASPNET_CERTIFICATE=false \
+  TESTINGPLATFORM_TELEMETRY_OPTOUT=1 TUNIT_DISABLE_GITHUB_REPORTER=true \
+  TUNIT_DISABLE_JUNIT_REPORTER=true TUNIT_DISABLE_LOGO=true \
+  TUNIT_DISABLE_ARTIFACT_UPLOAD=true TUNIT_AGGREGATE_REPORTS=off \
   /usr/bin/timeout -k 5s 240s /usr/bin/bwrap --die-with-parent --new-session \
   --unshare-user --unshare-pid --unshare-uts --unshare-ipc "${network[@]}" \
   "${mounts[@]}" --ro-bind /etc/passwd /etc/passwd --proc /proc --dev /dev \
   --ro-bind "$sdk" /sdk --ro-bind "$RUNNER_TEMP/devtools-linters" /tools \
   --bind "$root/home" /home/worker --bind "$root/tmp" /tmp \
   --chdir /repo -- /usr/bin/bash -euc '
-    if test -w tests; then
+    if test -w tests || test -w src; then
       printf "Laboratory inputs are writable.\n" >&2
       exit 73
     fi

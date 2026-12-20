@@ -21,6 +21,11 @@ internal sealed class CompanionReport
     internal ImmutableDictionary<NativeUid, NativeHistory> Reconcile(NativeRun run, IEnumerable<DiscoveredCase> selected)
     {
         using JsonDocument document = run.OpenCompanion();
+        return Reconcile(document: document, selected: selected);
+    }
+
+    internal ImmutableDictionary<NativeUid, NativeHistory> Reconcile(JsonDocument document, IEnumerable<DiscoveredCase> selected)
+    {
         JsonElement root = document.RootElement;
         root.RequireKnownSchema();
         if (root.Text("assemblyName") != _module.Name || root.Text("runtimeVersion") != $".NET {Environment.Version}" ||
@@ -44,6 +49,7 @@ internal sealed class CompanionReport
             {
                 var uid = new NativeUid(row.Text("id"));
                 if (!outstanding.Remove(uid, out DiscoveredCase? expected) ||
+                    group.Text("namespace") != expected.Namespace || group.Text("className") != expected.ClassName ||
                     row.Text("methodName") != expected.Method || row.Text("className") != expected.ClassName ||
                     row.Text("displayName") != expected.Display ||
                     !Trait.Read(row.GetProperty("customProperties")).SequenceEqual(expected.Traits))

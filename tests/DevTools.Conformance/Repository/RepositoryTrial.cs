@@ -8,11 +8,23 @@ internal static class RepositoryTrial
     internal static async Task VerifyAsync(RepositoryLayout layout, QualificationBaseline baseline)
     {
         VerifySdkPolicy(baseline);
-        PackageTrial.Verify(layout: layout, baseline: baseline);
-        BuildProperties build = await BuildEvaluation.ReadAsync(layout);
-        VerifyCompiler(build: build, layout: layout, baseline: baseline);
-        VerifyRestore(build);
-        VerifyWorker(build);
+        ProjectContract[] projects = [.. layout.Projects(baseline)];
+        ProjectContract core = projects.Single(project => project.Role == ProjectRole.Core);
+        ProjectContract tests = projects.Single(project => project.Role == ProjectRole.Tests);
+        if (core.MatchesReferences([tests.File.FullName]) ||
+            tests.MatchesReferences([core.File.FullName, layout.Laboratory.FullName]))
+        {
+            throw new InvalidDataException("A reverse or unexpected helper edge was admitted.");
+        }
+
+        foreach (ProjectContract project in projects)
+        {
+            BuildProperties build = await BuildEvaluation.ReadAsync(project: project, baseline: baseline);
+            VerifyCompiler(build: build, root: layout.Root, baseline: baseline);
+            VerifyRestore(build);
+            VerifyWorker(build);
+            RuntimeTrial.Verify(project: project, build: build, baseline: baseline);
+        }
         Console.WriteLine("Verified evaluated Release graph, SDK policy and telemetry isolation.");
         await CompilerTrial.VerifyAsync(targetFramework: baseline.TargetFramework);
     }
@@ -32,10 +44,9 @@ internal static class RepositoryTrial
         }
     }
 
-    private static void VerifyCompiler(BuildProperties build, RepositoryLayout layout, QualificationBaseline baseline)
+    private static void VerifyCompiler(BuildProperties build, DirectoryInfo root, QualificationBaseline baseline)
     {
-        if (!RepositoryLayout.IsRootImport(root: layout.Root, evaluatedPath: build.DirectoryBuildPropsPath) ||
-            build.AssemblyName != layout.LaboratoryName || build.IsPackable)
+        if (!RepositoryLayout.IsRootImport(root: root, evaluatedPath: build.DirectoryBuildPropsPath) || build.IsPackable)
         {
             throw new InvalidDataException("Wrong project identity, import or packaging policy.");
         }
