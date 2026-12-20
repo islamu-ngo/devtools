@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://islamu.org/devtools/schemas/v1/requirements.schema.json",
+  "title": "Consumer requirements",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "repository", "scenarios", "claims"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "repository": { "$ref": "#/$defs/id" },
+    "scenarios": { "type": "array", "maxItems": 100000, "items": { "$ref": "#/$defs/scenario" } },
+    "claims": { "type": "array", "maxItems": 100000, "items": { "$ref": "#/$defs/claim" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)*$" },
+    "qualified": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*\\.[A-Za-z0-9][A-Za-z0-9_-]*$" },
+    "text": { "type": "string", "minLength": 1, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$" },
+    "references": { "type": "array", "maxItems": 100000, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "display", "description", "owner", "outcome"],
+      "properties": {
+        "id": { "$ref": "#/$defs/qualified" },
+        "display": { "$ref": "#/$defs/text" },
+        "description": { "$ref": "#/$defs/text" },
+        "owner": { "$ref": "#/$defs/id" },
+        "outcome": { "enum": ["positive", "denial"] }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "display", "description", "owner", "omissions", "alternatives"],
+      "properties": {
+        "kind": { "enum": ["capability", "suite"] },
+        "id": { "$ref": "#/$defs/qualified" },
+        "display": { "$ref": "#/$defs/text" },
+        "description": { "$ref": "#/$defs/text" },
+        "owner": { "$ref": "#/$defs/id" },
+        "default": { "$ref": "#/$defs/id" },
+        "omissions": { "$ref": "#/$defs/references" },
+        "alternatives": { "type": "array", "minItems": 1, "maxItems": 100000, "items": { "$ref": "#/$defs/alternative" } }
+      }
+    },
+    "alternative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["configuration", "prerequisites", "members", "obligations"],
+      "properties": {
+        "configuration": { "$ref": "#/$defs/id" },
+        "prerequisites": { "$ref": "#/$defs/references" },
+        "members": { "$ref": "#/$defs/references" },
+        "obligations": { "type": "array", "maxItems": 100000, "uniqueItems": true, "items": { "$ref": "#/$defs/obligation" } }
+      },
+      "if": { "properties": { "members": { "minItems": 1 } } },
+      "then": { "properties": { "obligations": { "maxItems": 0 } } },
+      "else": { "properties": { "obligations": { "minItems": 1 } } }
+    },
+    "obligation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scenario", "module", "occurrence"],
+      "properties": {
+        "scenario": { "$ref": "#/$defs/qualified" },
+        "module": { "$ref": "#/$defs/id" },
+        "occurrence": { "$ref": "#/$defs/id" },
+        "framework": { "$ref": "#/$defs/id" },
+        "runtime": { "$ref": "#/$defs/id" }
+      }
+    }
+  }
+}

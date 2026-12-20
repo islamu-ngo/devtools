@@ -29,13 +29,11 @@ internal static class PackageTrial
     private static void VerifyClosure(ProjectContract project, QualificationBaseline baseline, FrozenSet<string> blocked)
     {
         const string Linker = "Microsoft.NET.ILLink.Tasks";
-        var expected = project.Role switch
+        ImmutableDictionary<string, Version> expected = project.RuntimePackages(baseline);
+        if (project.IsLibrary)
         {
-            ProjectRole.Laboratory => ImmutableDictionary<string, Version>.Empty,
-            ProjectRole.Core => ImmutableDictionary<string, Version>.Empty.Add(Linker, baseline.LinkerVersion),
-            ProjectRole.Tests or ProjectRole.Fixture => baseline.FixturePackages,
-            _ => throw new InvalidDataException("Unreviewed project role."),
-        };
+            expected = expected.Add(Linker, baseline.LinkerVersion);
+        }
         string directory = project.Directory.FullName;
         using JsonDocument graph = ReadDocument(Path.Combine(directory, RepositoryLayout.LockFile));
         JsonElement packages = ReadPackages(graph: graph.RootElement, baseline: baseline);
@@ -43,7 +41,7 @@ internal static class PackageTrial
         JsonElement libraries = assets.RootElement.GetProperty("libraries");
         JsonElement targets = assets.RootElement.GetProperty("targets");
         JsonElement target = targets.GetProperty(baseline.TargetFramework);
-        int count = expected.Count + (project.Reference is null ? 0 : 1);
+        int count = expected.Count + project.References.Length;
         if (FindExclusions(packages: packages, blocked: blocked).Count != 0 ||
             packages.EnumerateObject().Count() != count || libraries.EnumerateObject().Count() != count ||
             targets.EnumerateObject().Count() != 1 || target.EnumerateObject().Count() != count)
@@ -66,7 +64,7 @@ internal static class PackageTrial
                 throw new InvalidDataException($"Resolved package differs from the reviewed lock for {project.Name}.");
             }
         }
-        if (project.Role == ProjectRole.Core)
+        if (project.IsLibrary)
         {
             JsonElement linker = target.GetProperty($"{Linker}/{baseline.LinkerVersion}");
             JsonElement policy = assets.RootElement.GetProperty("project").GetProperty("frameworks")
@@ -74,7 +72,7 @@ internal static class PackageTrial
             if (!policy.GetProperty("autoReferenced").GetBoolean() || policy.GetProperty("suppressParent").GetString() != "All" ||
                 !linker.TryGetProperty("build", out _) || linker.EnumerateObject().Any(item => item.Name is not ("type" or "build")))
             {
-                throw new InvalidDataException("Core requires a private SDK linker with build assets only.");
+                throw new InvalidDataException("Product libraries require a private SDK linker with build assets only.");
             }
         }
     }
@@ -91,21 +89,20 @@ internal static class PackageTrial
             throw new InvalidDataException($"Unexpected restored project edge in {project.Name}.");
         }
 
-        if (project.Reference is not FileInfo reference)
+        foreach (FileInfo reference in project.References)
         {
-            return;
-        }
-
-        string name = Path.GetFileNameWithoutExtension(reference.Name);
-        JsonProperty library = assets.GetProperty("libraries").EnumerateObject()
-            .Single(item => item.Value.GetProperty("type").GetString() == "project");
-        JsonElement target = assets.GetProperty("targets").EnumerateObject().Single().Value.GetProperty(library.Name);
-        if (packages.GetProperty(name.ToLowerInvariant()).GetProperty("type").GetString() != "Project" ||
-            !library.Name.StartsWith(name + "/", StringComparison.Ordinal) || target.GetProperty("type").GetString() != "project" ||
-            library.Value.GetProperty("msbuildProject").GetString() is not string path ||
-            Path.GetFullPath(path, project.Directory.FullName) != reference.FullName)
-        {
-            throw new InvalidDataException("Test project resolved an unexpected owner.");
+            string name = Path.GetFileNameWithoutExtension(reference.Name);
+            JsonProperty library = assets.GetProperty("libraries").EnumerateObject()
+                .Single(item => item.Name.StartsWith(name + "/", StringComparison.Ordinal) &&
+                    item.Value.GetProperty("type").GetString() == "project");
+            JsonElement target = assets.GetProperty("targets").EnumerateObject().Single().Value.GetProperty(library.Name);
+            if (packages.GetProperty(name.ToLowerInvariant()).GetProperty("type").GetString() != "Project" ||
+                target.GetProperty("type").GetString() != "project" ||
+                library.Value.GetProperty("msbuildProject").GetString() is not string path ||
+                Path.GetFullPath(path, project.Directory.FullName) != reference.FullName)
+            {
+                throw new InvalidDataException($"{project.Name} resolved an unexpected owner.");
+            }
         }
     }
 

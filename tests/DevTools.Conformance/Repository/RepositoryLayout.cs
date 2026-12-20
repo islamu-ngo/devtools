@@ -55,10 +55,15 @@ internal sealed class RepositoryLayout
     internal IEnumerable<ProjectContract> Projects(QualificationBaseline baseline)
     {
         yield return new ProjectContract(File: Laboratory, Role: ProjectRole.Laboratory);
-        FileInfo core = Project(directory: new DirectoryInfo(Path.Combine(Root.FullName, "src")), name: baseline.CoreProject);
+        var source = new DirectoryInfo(Path.Combine(Root.FullName, "src"));
+        FileInfo core = Project(directory: source, name: baseline.CoreProject);
+        FileInfo execution = Project(directory: source, name: baseline.ExecutionProject);
         yield return new ProjectContract(File: core, Role: ProjectRole.Core);
-        yield return new ProjectContract(File: Project(directory: Tests, name: baseline.TestProject),
-            Role: ProjectRole.Tests, Reference: core);
+        yield return new ProjectContract(File: execution, Role: ProjectRole.Execution) { References = [core] };
+        yield return new ProjectContract(File: Project(directory: Tests, name: baseline.TestProject), Role: ProjectRole.Tests)
+        {
+            References = [core, execution],
+        };
         foreach (string name in baseline.FixtureModules)
         {
             yield return new ProjectContract(File: Project(directory: Fixtures, name: name), Role: ProjectRole.Fixture);

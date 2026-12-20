@@ -66,7 +66,7 @@ public sealed class WorkPlan
             Scenario: edge.Scenario,
             Observation: new ObservationKey(Module: edge.Module, Occurrence: edge.Occurrence)));
 
-    private static IEnumerable<PlannedEffect> EffectsFor(ConfigurationRow row)
+    internal static IEnumerable<PlannedEffect> EffectsFor(ConfigurationRow row)
     {
         if (row.Operation == OperationKey.Audit)
         {

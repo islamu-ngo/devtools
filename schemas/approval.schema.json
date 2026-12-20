@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://islamu.org/devtools/schemas/v1/approval.schema.json",
+  "title": "External host approval",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion", "authority", "repository", "rootIdentity", "baseReference", "baseRevision",
+    "reviewer", "producer", "repositoryDigest", "requirementsDigest", "membershipDigest",
+    "configurations", "validFrom", "validUntil", "revocationChecked"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "authority": { "enum": ["local", "protected"] },
+    "repository": { "$ref": "#/$defs/id" },
+    "rootIdentity": { "$ref": "#/$defs/digest" },
+    "baseReference": { "type": "string", "maxLength": 256, "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$" },
+    "baseRevision": { "type": "string", "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$" },
+    "reviewer": { "$ref": "#/$defs/id" },
+    "producer": { "$ref": "#/$defs/id" },
+    "repositoryDigest": { "$ref": "#/$defs/digest" },
+    "requirementsDigest": { "$ref": "#/$defs/digest" },
+    "membershipDigest": { "$ref": "#/$defs/digest" },
+    "configurations": { "type": "array", "minItems": 1, "maxItems": 100000, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+    "validFrom": { "$ref": "#/$defs/utc" },
+    "validUntil": { "$ref": "#/$defs/utc" },
+    "revocationChecked": { "$ref": "#/$defs/utc" }
+  },
+  "$defs": {
+    "id": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)*$" },
+    "digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "utc": { "type": "string", "format": "date-time", "pattern": "Z$" }
+  }
+}

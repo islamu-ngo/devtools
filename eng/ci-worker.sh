@@ -34,12 +34,12 @@ ulimit -f 524288
 ulimit -n 1024
 mounts=(--ro-bind /usr /usr --symlink usr/bin /bin --ro-bind /lib /lib --ro-bind /lib64 /lib64)
 for input in .editorconfig .github DevTools.slnx Directory.Build.props Directory.Packages.props \
-  NuGet.Config global.json docs eng src tests; do
+  NuGet.Config global.json docs eng schemas src tests; do
   mounts+=(--ro-bind "$PWD/$input" "/repo/$input")
 done
 
 # Supply mount points on clean checkouts, but never expose existing build artifacts.
-for project in src/DevTools.Core tests/DevTools.Tests tests/DevTools.Conformance \
+for project in src/DevTools.Core src/DevTools.Execution tests/DevTools.Tests tests/DevTools.Conformance \
   tests/fixtures/DevTools.Alpha tests/fixtures/DevTools.Beta; do
   for output in bin obj; do
     mkdir -p -- "$project/$output" "$root/$project/$output"

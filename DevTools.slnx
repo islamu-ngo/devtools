@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/DevTools.Core/DevTools.Core.csproj" />
+    <Project Path="src/DevTools.Execution/DevTools.Execution.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/DevTools.Conformance/DevTools.Conformance.csproj" />

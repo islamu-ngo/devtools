@@ -57,9 +57,9 @@ The following tools are provisioned on the Linux worker only. Their upstream lic
 
 ## 6. Build and test dependencies
 
-The [Core lock](src/DevTools.Core/packages.lock.json) includes [Microsoft.NET.ILLink.Tasks 11.0.1](https://www.nuget.org/packages/Microsoft.NET.ILLink.Tasks/11.0.1) from NuGet.org (MIT). This private SDK dependency supplies build-time analysis only. Core's runtime manifest contains no third-party package.
+The [Core lock](src/DevTools.Core/packages.lock.json) and [Execution lock](src/DevTools.Execution/packages.lock.json) include [Microsoft.NET.ILLink.Tasks 11.0.1](https://www.nuget.org/packages/Microsoft.NET.ILLink.Tasks/11.0.1) from NuGet.org (MIT). This private SDK dependency supplies build-time analysis only. Neither production library's runtime manifest contains a third-party package.
 
-The [Tests](tests/DevTools.Tests/packages.lock.json), [Alpha](tests/fixtures/DevTools.Alpha/packages.lock.json) and [Beta](tests/fixtures/DevTools.Beta/packages.lock.json) locks pin the same six `net11.0` test packages from NuGet.org. All six declare MIT in their package metadata. Only Tests also references Core. These dependencies are restored for contributor checks, not vendored, shipped inside a tool or installed in consumer applications.
+The [Tests](tests/DevTools.Tests/packages.lock.json), [Alpha](tests/fixtures/DevTools.Alpha/packages.lock.json) and [Beta](tests/fixtures/DevTools.Beta/packages.lock.json) locks share six test packages from NuGet.org. All six declare MIT in their package metadata. Only Tests also references Core and Execution and uses the schema packages below. These dependencies are restored for contributor checks, not vendored, shipped inside a tool or installed in consumer applications.
 
 | Packages | Version | Purpose |
 |---|---|---|
@@ -67,3 +67,16 @@ The [Tests](tests/DevTools.Tests/packages.lock.json), [Alpha](tests/fixtures/Dev
 | [TUnit.Core](https://www.nuget.org/packages/TUnit.Core/1.95.8) | `1.95.8` | Transitive test model |
 | [Microsoft.Testing.Platform](https://www.nuget.org/packages/Microsoft.Testing.Platform/2.5.3), [Microsoft.Testing.Platform.MSBuild](https://www.nuget.org/packages/Microsoft.Testing.Platform.MSBuild/2.5.3) | `2.5.3` | Native executable and SDK integration |
 | [Microsoft.Testing.Extensions.TrxReport.Abstractions](https://www.nuget.org/packages/Microsoft.Testing.Extensions.TrxReport.Abstractions/2.5.3) | `2.5.3` | Transitive abstractions, not an installed TRX writer |
+
+### Schema validation in DevTools.Tests only
+
+The four packages below declare [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0). Their original packages and notices remain intact in NuGet's package directory. The assembly targets shown are the assets selected by the `net11.0` test project, not additional SDK requirements.
+
+| NuGet package | Version | Attribution | Assembly target |
+|---|---|---|---|
+| [Corvus.Text.Json.Validator](https://www.nuget.org/packages/Corvus.Text.Json.Validator/5.8.15) | `5.8.15` | Copyright (c) Endjin Limited 2023. All rights reserved. | `net10.0` |
+| [Corvus.Text.Json](https://www.nuget.org/packages/Corvus.Text.Json/5.8.15) | `5.8.15` | Copyright (c) Endjin Limited 2023. All rights reserved. | `net10.0` |
+| [Corvus.Regex.Ecma262](https://www.nuget.org/packages/Corvus.Regex.Ecma262/1.0.15) | `1.0.15` | Copyright (c) Endjin Limited 2023. All rights reserved. | `net10.0` |
+| [NodaTime](https://www.nuget.org/packages/NodaTime/3.3.1) | `3.3.1` | Jon Skeet and Noda Time contributors | `net8.0` |
+
+`Corvus.Text.Json` also includes `THIRD-PARTY-NOTICES.txt` for data derived from the Unicode Character Database (Copyright © 1991–2026 Unicode, Inc.) and [regress](https://github.com/ridiculousfish/regress) (Copyright (c) 2020 ridiculous_fish). Retain that file and the applicable licenses with any redistribution of the upstream materials.

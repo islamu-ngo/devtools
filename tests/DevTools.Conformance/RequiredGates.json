@@ -4,6 +4,7 @@
   "LanguageVersion": 15,
   "LockVersion": 2,
   "CoreProject": "DevTools.Core",
+  "ExecutionProject": "DevTools.Execution",
   "TestProject": "DevTools.Tests",
   "LinkerVersion": "11.0.1",
   "CaseGroups": [
@@ -42,10 +43,45 @@
         "invalid-refinements": "InvalidAxesAndIrrelevantOptionsCannotResolveAsync",
         "operation-boundary": "BuildSuiteAndAuditKeepDistinctEffectsAsync"
       }
+    },
+    {
+      "Namespace": "DevTools.Tests.Policy",
+      "ClassName": "PolicyTests",
+      "Cases": {
+        "declarations-not-permission": "DefaultSelectionCannotSupplyExternalReviewAsync",
+        "bounded-policy-json": "ExactLimitAcceptedButExtraBytesAndDepthRefusedAsync",
+        "strict-policy-json": "DuplicateAndUnknownPropertiesAreNotIgnoredAsync",
+        "typed-policy-edges": "UnknownConsumersAndBrokenObligationsCannotResolveAsync",
+        "policy-root": "NestedConflictingForeignAndAliasedRootsAreRefusedAsync",
+        "linked-policy": "DeclarationAndApprovalLinksAreNeverFollowedAsync",
+        "local-policy": "LocalReviewCannotBecomeProtectedOrProveMembershipAsync",
+        "approval-custody": "CandidateOrWritableProtectedLocationCannotSupplyApprovalAsync",
+        "policy-generation": "ChangedDeclarationOrPolicyInvalidatesEarlierSelectionAsync",
+        "policy-expiry": "ValidityAndRevocationHaveIndependentDeadlinesAsync",
+        "policy-restrictions": "ResourceAndEffectCeilingsDoNotChangeSubjectAsync",
+        "policy-binding": "ReviewerBaseProducerAndRootMustMatchAsync",
+        "trait-mapping": "OnlyDistinctDeclarativeTraitNamesAreAcceptedAsync"
+      }
+    },
+    {
+      "Namespace": "DevTools.Tests.Policy",
+      "ClassName": "PolicySchemaTests",
+      "Cases": {
+        "repository-schema": "RepositoryShapeAndReaderRejectUnknownOrIncompleteDeclarationsAsync",
+        "requirements-schema": "RequirementShapeAndReaderDistinguishMissingEdgesFromDanglingOwnersAsync",
+        "approval-schema": "ApprovalShapeAndReaderRejectBadAuthorityIdentityAndTimeAsync"
+      }
     }
   ],
   "FixtureModules": ["DevTools.Alpha", "DevTools.Beta"],
   "TestReferences": ["TUnit.Engine", "TUnit.Assertions"],
+  "SchemaValidator": "Corvus.Text.Json.Validator",
+  "SchemaPackages": {
+    "Corvus.Text.Json.Validator": "5.8.15",
+    "Corvus.Text.Json": "5.8.15",
+    "Corvus.Regex.Ecma262": "1.0.15",
+    "NodaTime": "3.3.1"
+  },
   "TestSource": {
     "Package": "TUnit.Core",
     "Import": "TUnit.Core.props",
@@ -75,7 +111,7 @@
     "Host": "ubuntu-24.04",
     "Checkout": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
     "SetupDotnet": "actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
-    "WorkerDigest": "f71b4d8e90e9df982e6815813dd56e9aa99e418a065ea3080a604fa6b0d66e52",
+    "WorkerDigest": "a78aaf7fc18e1a190f255596d9f1697ff471c3fafc1032a40bd91f44701c1f1b",
     "ProvisionerDigest": "2554c5e463724a72b522cdac8e22af6a72286d0676551213671f5eedf49905ca",
     "Steps": [
       {

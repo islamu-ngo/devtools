@@ -58,7 +58,16 @@ internal static class BuildEvaluation
         IEnumerable<string> Values(string item, string field) => items.GetProperty(item).EnumerateArray()
             .Select(entry => entry.GetProperty(field).GetString() ?? throw new InvalidDataException("Missing reference."));
 
-        IEnumerable<string> packages = project.IsTestApplication ? baseline.TestReferences : [];
+        IEnumerable<string> packages = project.DirectPackages(baseline);
+        if (project.Role == ProjectRole.Tests)
+        {
+            JsonElement validator = items.GetProperty("PackageReference").EnumerateArray()
+                .Single(item => item.GetProperty("Identity").GetString() == baseline.SchemaValidator);
+            if (validator.GetProperty("PrivateAssets").GetString() != "all")
+            {
+                throw new InvalidDataException("The schema validator must stay private to the policy tests.");
+            }
+        }
         if (!project.MatchesReferences(Values(item: "ProjectReference", field: "FullPath")) ||
             !Values(item: "PackageReference", field: "Identity").Order(StringComparer.Ordinal)
                 .SequenceEqual(packages.Order(StringComparer.Ordinal)) ||

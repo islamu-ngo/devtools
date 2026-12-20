@@ -1,0 +1,34 @@
+using System.Runtime.Versioning;
+using DevTools.Core.Policy;
+using DevTools.Core.Selection;
+using DevTools.Execution.Policy.Files;
+
+namespace DevTools.Execution.Policy;
+
+[SupportedOSPlatform("linux")]
+public sealed class PolicySnapshot
+{
+    private readonly PolicyResolver _resolver;
+    private readonly TimeProvider _clock;
+    private readonly PolicyCustody _custody;
+
+    internal PolicySnapshot(RepositoryPolicy declarations, PolicyResolver resolver, TimeProvider clock, PolicyCustody custody)
+    {
+        Declarations = declarations;
+        _resolver = resolver;
+        _clock = clock;
+        _custody = custody;
+    }
+
+    public RepositoryPolicy Declarations { get; }
+    public SelectionResolver Selection => _resolver.Selection;
+    public SelectionGeneration Generation => _resolver.Generation;
+
+    public PolicyDecision Inspect(ResolvedRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return _custody.Check() is PolicyIssue issue
+            ? new PolicyBlocked(issue)
+            : _resolver.Inspect(request: request, now: _clock.GetUtcNow());
+    }
+}

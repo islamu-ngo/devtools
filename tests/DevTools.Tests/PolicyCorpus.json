@@ -1,0 +1,84 @@
+{
+  "repository": {
+    "schemaVersion": 1,
+    "repository": "sample",
+    "owner": "engineering",
+    "traits": {
+      "claim": "islamu.claim",
+      "scenario": "islamu.scenario",
+      "occurrence": "islamu.occurrence",
+      "secondary": "islamu.secondary"
+    },
+    "resources": [
+      { "kind": "solution", "id": "sample.slnx", "display": "Sample", "description": "Workspace", "owner": "engineering", "locator": "Sample.slnx", "projects": ["app", "checks"] },
+      { "kind": "project", "id": "app", "display": "Application", "description": "Exposing project", "owner": "product", "role": "product", "locator": "src/App.csproj" },
+      { "kind": "project", "id": "checks", "display": "Checks", "description": "Test owner", "owner": "assurance", "role": "test-module", "locator": "tests/Checks.csproj" },
+      { "kind": "profile", "id": "unit", "display": "Unit", "description": "Local tests", "owner": "assurance" },
+      { "kind": "profile", "id": "integration", "display": "Integration", "description": "Needs a provider", "owner": "assurance" },
+      { "kind": "provider", "id": "database", "display": "Database", "description": "Isolated fixture", "owner": "operations" },
+      { "kind": "framework", "id": "net10.0", "display": ".NET 10", "description": "Consumer target", "owner": "engineering" }
+    ],
+    "inputs": ["Sample.slnx", "src/App.csproj", "tests/Checks.csproj"],
+    "limits": { "memoryMiB": 512, "timeoutSeconds": 60 },
+    "configurations": [
+      { "id": "basic", "operation": "verify", "solution": "sample.slnx", "project": "app", "framework": "net10.0", "profile": "unit", "effects": ["build", "discover", "assert"] },
+      { "id": "connected", "operation": "verify", "solution": "sample.slnx", "project": "app", "framework": "net10.0", "profile": "integration", "provider": "database", "effects": ["build", "discover", "assert", "provider"] }
+    ]
+  },
+  "requirements": {
+    "schemaVersion": 1,
+    "repository": "sample",
+    "scenarios": [
+      { "id": "settings.valid", "display": "Valid input", "description": "Accept complete settings", "owner": "assurance", "outcome": "positive" },
+      { "id": "settings.missing", "display": "Required input", "description": "Refuse without writing", "owner": "assurance", "outcome": "denial" }
+    ],
+    "claims": [
+      {
+        "kind": "capability",
+        "id": "settings.validation",
+        "display": "Configuration validation",
+        "description": "Check both acceptance and rejection",
+        "owner": "assurance",
+        "default": "basic",
+        "omissions": ["native-ui"],
+        "alternatives": [
+          {
+            "configuration": "basic",
+            "prerequisites": [],
+            "members": [],
+            "obligations": [
+              { "scenario": "settings.valid", "module": "checks", "occurrence": "accept" },
+              { "scenario": "settings.missing", "module": "checks", "occurrence": "deny" }
+            ]
+          },
+          {
+            "configuration": "connected",
+            "prerequisites": [],
+            "members": [],
+            "obligations": [
+              { "scenario": "settings.valid", "module": "checks", "occurrence": "accept" },
+              { "scenario": "settings.missing", "module": "checks", "occurrence": "deny" }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "approval": {
+    "schemaVersion": 1,
+    "authority": "local",
+    "repository": "sample",
+    "rootIdentity": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "baseReference": "origin/main",
+    "baseRevision": "0123456789abcdef0123456789abcdef01234567",
+    "reviewer": "review-board",
+    "producer": "native-tests",
+    "repositoryDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "requirementsDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "membershipDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "configurations": ["basic"],
+    "validFrom": "2026-12-01T00:00:00Z",
+    "validUntil": "2027-01-01T00:00:00Z",
+    "revocationChecked": "2026-12-19T23:59:00Z"
+  }
+}

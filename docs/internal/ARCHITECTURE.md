@@ -83,6 +83,20 @@ Emit all selected rows by ordinal key (`1` for default, `0` otherwise). Visit th
 
 The [independent vectors](../../tests/DevTools.Tests/SelectionCorpus.json) bind `beta.login` and `shared.access` with synthetic declaration and policy digests of 64 `a` and 64 `b` characters respectively. Matching the reference is necessary when relying on a preview, but admission still has to recheck authority and current inputs.
 
+### Policy input and custody
+
+[RepositoryRoot](../../src/DevTools.Execution/Policy/RepositoryRoot.cs) binds a provisioned Linux x64 root rather than searching parents for authority. The host provides canonical directories and a trusted invocation directory. Nested tool manifests and ambiguous roots are refusals. The Linux reader opens components relative to directory handles without following symlinks. It checks file kind, link count, size, mount and change metadata, and compares a second capture before returning a snapshot. Unsupported host profiles are not qualified by these checks.
+
+[PolicyReader](../../src/DevTools.Execution/Policy/PolicyReader.cs) binds strict, source-generated version 1 inputs. The repository document declares available resources. Requirements join by configuration key and must consume every verification or suite row exactly once. `ResourceCatalog.TryCreate` remains the only graph admission path. The static reader does not open declared project locators, expand globs, run git or evaluate a project.
+
+The [schema comparison](TESTING.md#static-policy-controls) uses a separate test-only implementation. `Corvus.Text.Json.Validator` is not part of the reader, the production runtime, the independent laboratory or the two native producer applications. The test project targets .NET 11 and consumes compatible `net10.0` validator assets.
+
+Only the host supplies `PolicyLocation` and `HostRestrictions`. The local directory and record must belong to the effective user with no group or other access. Protected input must match the provisioned owner and reside on a read-only mount. A self-declared tier does not confer that authority. [PolicyResolver](../../src/DevTools.Core/Policy/PolicyResolver.cs) compares root, repository, base, reviewer, producer, validity and revocation age, then checks each required configuration, its effects, host limits and any registered audit. It can refuse the selection, never replace it. A reviewed declaration still has unknown membership until the native membership comparison.
+
+The declaration generation is SHA-256 over the two raw 32-byte digests in repository, requirements order. An external record binds the policy generation to the host generation followed by the record digest, hashed the same way. Without a record only the host generation is used and inspection reports missing approval. An earlier selection cannot be applied to a newly read snapshot.
+
+Selection itself stays in memory. `PolicySnapshot.Inspect` reopens the bounded files through their original roots before checking authority. It compares file identity, version and byte digests with the first capture. A changed declaration or approval blocks a retained selection, even if the caller never asked for a fresh snapshot. Lost custody fails the read. These checks do not substitute for admission at dispatch.
+
 ### Public grammar and target binding
 
 System.CommandLine parses a bounded request. The coordinator resolves the purpose, strength, profiles, permitted effects and relevant consumer inputs. Bullseye receives internally selected targets, not a forwarded user argument list. Exposing its own command switches would give callers another way to influence execution.

@@ -1,11 +1,12 @@
 # Repository map
 
-**Current state:** [DevTools.slnx](DevTools.slnx) contains a resource catalog, its tests, an independent qualification executable and two synthetic native applications. There is no consumer command, installable tool or release workflow.
+**Current state:** [DevTools.slnx](DevTools.slnx) contains the resource catalog and selection model, the static policy reader, their tests, an independent qualification executable and two synthetic native applications. There is no consumer command, installable tool or release workflow.
 
 | Location | Responsibility | How to check it |
 |---|---|---|
 | [Core](src/DevTools.Core/DevTools.Core.csproj) | Validate immutable resource identities, whole configurations and evidence relationships without I/O. | Built through the test project. The `repository` trial checks compiler policy, analyzers and runtime isolation. |
-| [Tests](tests/DevTools.Tests/DevTools.Tests.csproj) | Exercise the catalog against an [independent corpus](tests/DevTools.Tests/SelectionCorpus.json). | Run the three commands in **Required cases** below in order. |
+| [Execution](src/DevTools.Execution/DevTools.Execution.csproj) | Read bounded declarations and external review on Linux x64. No consumer build or dispatch. | Built through Tests. Its only project reference is Core. |
+| [Tests](tests/DevTools.Tests/DevTools.Tests.csproj) | Exercise [selection](tests/DevTools.Tests/SelectionCorpus.json) and [policy](tests/DevTools.Tests/PolicyCorpus.json) against synthetic inputs. | Run the three commands in **Required cases** below in order. |
 | [Independent laboratory](tests/DevTools.Conformance/DevTools.Conformance.csproj) | Observe effective SDK settings, dependency isolation and compiler refusals without referencing the product. | Run `repository` on a provisioned Linux x64 worker as described below. |
 | [Alpha](tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj) and [Beta](tests/fixtures/DevTools.Beta/DevTools.Beta.csproj) | Deliberate adverse histories and ambiguous selections, with independent [body markers](tests/fixtures/Witness/BodyWitness.cs). | Use `producer` only. Never run these as ordinary suites. |
 | [README](README.md) | Scope, release status and navigation | Follow the adopter and contributor paths from a clean clone. |

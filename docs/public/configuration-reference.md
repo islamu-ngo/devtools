@@ -4,6 +4,20 @@
 
 **Selected ownership model; no configuration schema is released yet.** The following describes the information a repository must supply. It is not a set of filenames or properties to paste into a checkout.
 
+### Static inputs under development
+
+The Linux x64 reader checks three version 1 documents. Each is UTF-8 JSON, at most 1,048,576 bytes and 32 nesting levels. Duplicate properties, unknown fields and explicit nulls are refused. Omit an optional field instead of setting it to null. The linked Draft 2020-12 schemas describe the proposed shapes. A schema can check that a project ID is well formed, but only the reader can check that the project exists in the declared catalog. Neither check grants permission to run tests.
+
+| Input | Who supplies it | What it can establish |
+|---|---|---|
+| [`.islamu/devtools/repository.json`](../../schemas/repository.schema.json) | Repository team | Resource IDs, relative locators, input files, configured rows, effect requests, limits and optional trait names. |
+| [`.islamu/devtools/requirements.json`](../../schemas/requirements.schema.json) | Requirement owners | Claims, positive and denial scenarios, configured evidence owners, defaults, required members and omissions. |
+| [`approval.json`](../../schemas/approval.schema.json) | Independent host provisioning, outside the checkout | Which exact declarations, configurations, producer, base and reviewed membership digest the named reviewer accepted for one root and time window. |
+
+A default is a choice, not permission. For example, a default unit check can resolve even when an alternative requires an unavailable database. Choosing the database configuration still requires its own approval and effect limits; a refusal never changes it back to the unit check.
+
+Local workstation review cannot substitute for protected CI review. Protected input requires a read-only mount. No public option can select a different approval file. Static inspection does not run consumer code or prove membership. A changed input requires a fresh inspection and comparison.
+
 ## 1. Repository identity and eligibility
 
 The consuming team identifies a trusted repository, comparison revision, solution or project roots, supported build combinations and eligible test profiles. Declare permitted effects independently from project names. A utility built beside tests may be a fixture, not a test suite. A project with two target frameworks may require two separate observations.

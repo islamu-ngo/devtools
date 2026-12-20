@@ -1,12 +1,34 @@
+using System.Collections.Immutable;
+using DevTools.Conformance.Contracts;
+
 namespace DevTools.Conformance.Repository;
 
-/// <summary>One reviewed solution root, including its sole permitted outgoing project edge.</summary>
-internal sealed record ProjectContract(FileInfo File, ProjectRole Role, FileInfo? Reference = null)
+/// <summary>The exact reviewed direct project edges for one solution root.</summary>
+internal sealed record ProjectContract(FileInfo File, ProjectRole Role)
 {
+    internal ImmutableArray<FileInfo> References { get; init; } = [];
+    internal bool IsLibrary => Role is ProjectRole.Core or ProjectRole.Execution;
     internal string Name => Path.GetFileNameWithoutExtension(File.Name);
     internal DirectoryInfo Directory => File.Directory ?? throw new InvalidDataException("Missing project directory.");
     internal bool IsTestApplication => Role is ProjectRole.Tests or ProjectRole.Fixture;
 
+    internal ImmutableDictionary<string, Version> RuntimePackages(QualificationBaseline baseline) => Role switch
+    {
+        ProjectRole.Tests => baseline.FixturePackages.AddRange(baseline.SchemaPackages),
+        ProjectRole.Fixture => baseline.FixturePackages,
+        ProjectRole.Core or ProjectRole.Execution or ProjectRole.Laboratory => ImmutableDictionary<string, Version>.Empty,
+        _ => throw new InvalidDataException("Unreviewed project role."),
+    };
+
+    internal ImmutableArray<string> DirectPackages(QualificationBaseline baseline) => Role switch
+    {
+        ProjectRole.Tests => baseline.TestReferences.Add(baseline.SchemaValidator),
+        ProjectRole.Fixture => baseline.TestReferences,
+        ProjectRole.Core or ProjectRole.Execution or ProjectRole.Laboratory => [],
+        _ => throw new InvalidDataException("Unreviewed project role."),
+    };
+
     internal bool MatchesReferences(IEnumerable<string> paths) =>
-        Reference is null ? !paths.Any() : paths.SequenceEqual([Reference.FullName], StringComparer.Ordinal);
+        paths.Order(StringComparer.Ordinal).SequenceEqual(
+            References.Select(reference => reference.FullName).Order(StringComparer.Ordinal), StringComparer.Ordinal);
 }

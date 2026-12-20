@@ -5,6 +5,7 @@
     <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
   </PropertyGroup>
   <ItemGroup>
+    <PackageVersion Include="Corvus.Text.Json.Validator" Version="[5.8.15]" />
     <PackageVersion Include="TUnit.Engine" Version="[1.95.8]" />
     <PackageVersion Include="TUnit.Assertions" Version="[1.95.8]" />
     <PackageVersion Include="Microsoft.Testing.Platform" Version="[2.5.3]" />

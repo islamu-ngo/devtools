@@ -4,8 +4,13 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/DevTools.Core/DevTools.Core.csproj" />
+    <ProjectReference Include="../../src/DevTools.Execution/DevTools.Execution.csproj" />
+    <PackageReference Include="Corvus.Text.Json.Validator" PrivateAssets="all" />
     <PackageReference Include="TUnit.Engine" />
     <PackageReference Include="TUnit.Assertions" />
     <None Update="SelectionCorpus.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="PolicyCorpus.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../schemas/repository.schema.json;../../schemas/requirements.schema.json;../../schemas/approval.schema.json"
+          Link="schemas/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

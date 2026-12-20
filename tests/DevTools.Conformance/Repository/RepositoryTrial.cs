@@ -10,9 +10,20 @@ internal static class RepositoryTrial
         VerifySdkPolicy(baseline);
         ProjectContract[] projects = [.. layout.Projects(baseline)];
         ProjectContract core = projects.Single(project => project.Role == ProjectRole.Core);
+        ProjectContract execution = projects.Single(project => project.Role == ProjectRole.Execution);
         ProjectContract tests = projects.Single(project => project.Role == ProjectRole.Tests);
-        if (core.MatchesReferences([tests.File.FullName]) ||
-            tests.MatchesReferences([core.File.FullName, layout.Laboratory.FullName]))
+        foreach (ProjectContract project in projects.Where(project => project.Role != ProjectRole.Tests))
+        {
+            if (project.DirectPackages(baseline).Contains(baseline.SchemaValidator) ||
+                project.RuntimePackages(baseline).Keys.Intersect(baseline.SchemaPackages.Keys, StringComparer.OrdinalIgnoreCase).Any())
+            {
+                throw new InvalidDataException($"Schema package allowance escaped into {project.Name}.");
+            }
+        }
+        if (core.MatchesReferences([tests.File.FullName]) || core.MatchesReferences([execution.File.FullName]) ||
+            execution.MatchesReferences([core.File.FullName, tests.File.FullName]) ||
+            tests.MatchesReferences([core.File.FullName]) ||
+            tests.MatchesReferences([core.File.FullName, execution.File.FullName, layout.Laboratory.FullName]))
         {
             throw new InvalidDataException("A reverse or unexpected helper edge was admitted.");
         }
