@@ -2,9 +2,11 @@
 
 Welcome to the public guides for **ISLAMU DevTools**. This repository is open-source (MIT) for full supply-chain transparency and is scoped strictly as **internal developer tooling for ISLAMU (`islamu-ngo/*`) repositories**.
 
-These guides serve two concrete purposes:
-1. Helping **self-hosters, adopters, and security auditors** understand the evidence behind local checks, online and offline.
-2. Providing **ISLAMU repository maintainers** (and anyone inspecting or forking under MIT) with clean onboarding and configuration references.
+**No consumer release is recorded.** The checkout has a runnable qualification lab, not an installed `islamu` command. Start with the [release record](changelog/README.md) before changing any manifest. The examples below explain the intended contract.
+
+The focus is **.NET only**. One solution might contain an API, Blazor UI, desktop client, console utility and shared library. You should be able to check one declared behavior without preparing every unrelated application. But if that behavior requires two applications, both must supply evidence. [Follow one request through a mixed solution](worked-examples.md#one-solution-three-requests).
+
+Being able to inspect a declaration, build a project, execute a suite and verify a behavior are four different outcomes. A framework name on this site is an example, not a support promise.
 
 ## Guide Map
 

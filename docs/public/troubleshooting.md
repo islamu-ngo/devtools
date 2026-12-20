@@ -2,7 +2,7 @@
 
 [Public documentation](README.md) · [Support](../../SUPPORT.md)
 
-**Today:** there is no released CLI or executable project in this checkout. If you cannot find an installation command, check the [release record](changelog/README.md). Do not install an unrelated package to work around the absence.
+**Today:** the checkout contains an executable [qualification lab](../internal/TESTING.md), not a released consumer CLI. A successful lab run does not install `islamu`. Check the [release record](changelog/README.md); do not install an unrelated package to work around the absence.
 
 The following guide describes how to interpret the intended verification contract. It does not assume particular error strings or exit codes.
 
@@ -11,6 +11,10 @@ The following guide describes how to interpret the intended verification contrac
 | Symptom | Check first | Safe next action |
 |---|---|---|
 | A command appears to work from one folder only | Checkout, local tool manifest and actual resolved executable | Return to the trusted root and compare the selected version. |
+| A name matches two applications but only one can run | Intended subject and complete profile | Choose the qualified ID explicitly. Availability cannot resolve ambiguity. |
+| A selected project needs tests from another project | [Reviewed owners](worked-examples.md#one-solution-three-requests) of the success and denial | Restore the missing prerequisite. Never remove an owner to make a combined request pass. |
+| A preview is requested but comparison would build projects | Whether you need a description or fresh discovery | Use `explain compare membership` for the boundary. Run `compare membership` only with separate authorization. |
+| The same ID appears against changing data | Stable case identity, not display name or row position | Withhold verification and ask the test owner for distinguishable cases. |
 | An option is rejected | Request purpose and the exact supported syntax | Correct the request. Do not pass unknown flags through to the test host. |
 | A project is absent from the preview | Eligibility, declared owners and configuration | Review the repository scope. Do not broaden to every executable under `tests/`. |
 | Build failed before discovery | SDK, workload, package source, input and resource prerequisites | Preserve the first build failure. No product assertion was established. |

@@ -4,7 +4,7 @@ Master sitemap of all internal technical specifications for **ISLAMU DevTools**.
 
 ---
 
-**Status:** design and qualification requirements for a pre-release product. No runtime, support matrix entry or release procedure has been certified. The distinction between design and observation applies throughout this handbook.
+**Status:** pre-release. The [lab](TESTING.md) has a [bounded producer decision](adr/ADR-003-verification-evidence.md), not an installed-product qualification. No consumer support matrix entry or release procedure has been certified. Distinguish design from recorded observations throughout this handbook.
 
 ## Understand the project
 

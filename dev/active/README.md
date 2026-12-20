@@ -16,6 +16,12 @@ This directory holds **active, local development workstreams** governed by the D
 
 Inspect the known path directly. Many search tools omit ignored folders. Do not copy another repository's live plan into this one.
 
+## Reading the local DevTools handoff
+
+When `devtools/` is present, start with `devtools-context.md` and the newest entry under `Restart` in `devtools-tasks.md`. Check ownership, any pending command and the recorded revision before acting. A dated pause, a prior commit receipt or a checked box is not a current instruction. Never repeat work whose outcome is unknown. Use `devtools-plan.md` for the intended behavior and acceptance conditions, not as a second live status log.
+
+When the local files are absent, the [engineering handbook](../../docs/internal/index.md) explains the design, the [evidence decision](../../docs/internal/adr/ADR-003-verification-evidence.md) bounds producer support and the [public examples](../../docs/public/worked-examples.md) explain the intended behavior. Neither the [research reports](../report/README.md) nor a documentation change authorizes implementation, adoption or release.
+
 ## Graduation of Durable Artifacts
 
 Active workstream docs are working memory during execution. Durable knowledge must never stay trapped in an ephemeral folder:

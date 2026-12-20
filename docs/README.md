@@ -11,7 +11,9 @@ docs/
 
 ---
 
-DevTools is the shared developer tooling project for ISLAMU's .NET repositories. The first target is a repository-pinned tool installed from a local folder feed, without uploading the package. **This is the documentation baseline, not a released tool.** You can review the design and challenge its assumptions today.
+DevTools focuses exclusively on ISLAMU's .NET repositories. The [contributor lab](internal/TESTING.md) exercises build policy and a bounded native test producer. **There is no released consumer tool.** The first distribution target is a repository-pinned local tool evaluated from a movable folder feed, without uploading the package.
+
+**Start with a behavior, not a solution type.** A web application, desktop client and shared library can live in one checkout. See [which tests belong to a request](public/worked-examples.md#one-solution-three-requests), [which commands can start work](public/cli-reference.md#choose-an-operation) and [what maintainers must prove before claiming support](internal/CONSUMER_QUALIFICATION.md#support-record).
 
 ## 🧭 Choose Your Path
 

@@ -6,6 +6,21 @@ System.CommandLine owns public parsing and help. Parse before invoking a handler
 
 Translate a valid request into an internally selected Bullseye operation. Never forward the original token array. A target option that suppresses a dependency must not become an alternative route to test execution. Test both the parser and the installed entry point.
 
+## Inspection and execution
+
+One resolver supplies direct requests, help, completion, guided choice and automation. Keep the requested subject separate from its evidence owners. Check shorthand uniqueness against all matching alternatives, including unavailable ones. A hidden match can prevent selection but must not appear in suggestions or diagnostics. Validate a **whole** profile, target and environment combination. Do not select by readiness, current subdirectory or first match.
+
+| Route | Enforced boundary |
+|---|---|
+| Static catalog queries, `explain`, ordinary `doctor`, `verify … --plan`, completion queries | Bounded reads of permitted declarations. No project evaluation, repository execution, probes, network, writes or automatic refresh. Unknown facts stay unknown. Historical reads inspect records, not live dependencies. |
+| `compare membership` | Separate admission for whole-domain evaluation, builds and discovery. No focus filters, assertions, automatic approval or baseline updates. `explain compare membership` describes this operation without performing it. |
+| `verify`, including explicit `--fast` | Re-evaluate authority, required roots, resources and input identity under custody. Both strengths require the same behavioral obligations and discovery barrier. Never upgrade advisory evidence. |
+| `verify --interactive` | Explicit human entry, reversible choices, ordinary preview and default-No confirmation. Re-resolve before execution. Never prompt to repair an ambiguous unattended request. |
+
+Use the [public example](../public/worked-examples.md#one-solution-three-requests) as a parity check. Start a machine client with no fixture IDs. It must discover candidates, distinguish an ambiguity from a missing prerequisite and obtain a complete selection. Bind each continuation to the same generation, visibility, filters and position. Truncation, mixed generations or a missing final page cannot support a decision.
+
+`--expect-selection` checks equality with the preview's `selectionRef`; it is not authorization, source freshness or a recovery token. Test both a changed binding and a changed required input with the **same** selection. Keep the first rejection distinct from the second. For Bash, Zsh, Fish and PowerShell, check literal insertion and a safe empty result on timeout. A suggestion must never dispatch a command or edit a user's shell profile.
+
 ## One result, three presentations
 
 | Mode | Content | Deliberate exclusions |

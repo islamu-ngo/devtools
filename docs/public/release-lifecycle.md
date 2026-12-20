@@ -6,6 +6,8 @@ DevTools is intended to ship independently of the products that use it. A new De
 
 ## Local evaluation comes first
 
+Evaluate a particular combination, not a framework name. Record the operation, application target, consumer SDK, test producer, host and observed profile alongside the tool identity. For example, a qualified redirected CLI run would not establish interactive terminal support. Recheck affected combinations after an upgrade; never transfer a previous pass to new bytes.
+
 NuGet.org staging and publication are paused. The planned [local evaluation](getting-started.md#what-the-local-evaluation-will-require) uses the same package bytes in a separate checkout. It requires no publishing account and creates no public version. A failed trial leaves the existing consumer route in place. If a local version is withdrawn, restore a still-trusted complete folder, matching pin and approved inputs together, or suspend use.
 
 ## From candidate to adoption

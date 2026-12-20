@@ -18,6 +18,8 @@ For this evaluation, use the local identity above in place of the public release
 
 Before any installation, establish which repository you trust, who owns its verification policy and which behavior you intend to check. A local package restore is an operation on a developer machine, not a way to inspect an untrusted pull request safely.
 
+Identify the subject, the projects that supply the tests, their targets and the environment each needs. They need not be the same project. An unrelated desktop workload need not be installed for an independently complete library check. If a necessary owner cannot run, report that gap rather than choosing an easier test. See the [mixed-solution example](worked-examples.md#one-solution-three-requests).
+
 | Find in your repository | Why it matters |
 |---|---|
 | Approved branch, revision and working directory | A result for the wrong checkout answers the wrong question. |
@@ -48,6 +50,8 @@ Describe the requirement, expected cases, eligible test owner, permitted environ
 ## Step 4: Inspect before running
 
 Compare the intended scope with the proposed operation. Are all owners present? Will it start external resources? Is this inspection, comparison, quick feedback or verified work? Do not accept an unexpected profile to get past a missing prerequisite.
+
+Preview must not evaluate the project, restore, build, probe services or run tests. A full [membership comparison](cli-reference.md#choose-an-operation) is a separate, explicitly authorized operation, not a preview.
 
 An adoption rehearsal should cover both a successful check and a deliberate, harmless mismatch in a disposable fixture. For example, change one synthetic label while keeping the number of cases constant. The mismatch should prevent assertions from starting. Restore the fixture independently before drawing conclusions.
 

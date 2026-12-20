@@ -6,6 +6,14 @@ ISLAMU DevTools is the shared developer tooling project for ISLAMU's .NET softwa
 
 The project is open source under the [MIT license](../../LICENSE). Its roadmap serves ISLAMU. That product mandate is not a restriction on the rights granted to others by the license.
 
+## One ecosystem, different applications
+
+The technical boundary is .NET, not a single UI framework, test project convention or directory structure. A solution may contain applications, libraries, generators, test hosts and supporting executables. Use the consumer's evaluated .NET build inputs, including material assets such as Razor, XAML or linked native resources. Supporting those inputs does not turn DevTools into a general-purpose build engine for other ecosystems.
+
+Keep the decisions about **what was authorized, what was observed and what can safely happen next**. Delegate compilation, resolution, test discovery and execution to the [selected native tools](adr/ADR-002-native-toolchain.md). A new behavioral case within an existing profile should require consumer data, tests and review. A new execution environment needs a [qualification decision](CONSUMER_QUALIFICATION.md), not a switch on a framework name.
+
+Design for independent use across different ISLAMU repositories. Public documentation should be understandable without private planning material. Broader support for the .NET community would require a separate stewardship decision; it is not implied by the license, the examples or a successful internal trial.
+
 ## Why a separate repository?
 
 Event's contributor experiments exposed two different sources of cost. Teams repeat the mechanics of running builds, finding the right tests and interpreting failures. They also repeat the harder work of deciding when an operation can safely count as complete. A correction to the latter should not depend on every repository independently catching the same false pass.

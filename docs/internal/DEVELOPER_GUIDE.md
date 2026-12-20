@@ -21,6 +21,16 @@ A maintainer wants to verify that an editor refuses to save when required inform
 
 The tool cannot inspect a label and prove that the *assertion itself* checks for absence of the file. The consuming reviewer must inspect that oracle. The distinction prevents a common infrastructure mistake: moving responsibility for application correctness into the runner.
 
+## Adding a behavior without adding a framework branch
+
+Take the [Beta-only request](../public/worked-examples.md#one-solution-three-requests). Follow it through three boundaries:
+
+1. **Resolution:** independently specify Beta's success and denial, including the success supplied by Alpha. Rename a project directory without changing its reviewed identity. A path-based implementation should fail this control.
+2. **Execution:** make an unrelated integration provider unavailable, then withhold a required owner instead. Only the latter should block the complete unit claim. For a late discovery mismatch check for zero assertion launches across both owners.
+3. **Presentation:** compare the exact selected owners, omissions and first failure in plain output, structured output and interactive review. A user must not need the private report to tell what was not checked.
+
+If existing profiles can express the new behavior, change the consumer declaration, review data and tests. If the necessary observation is absent, describe two histories the current evidence cannot distinguish before proposing another integration. Do not take a dependency merely to produce a second summary of the same facts.
+
 ## Where to start a change
 
 | Symptom | Start with | Bring to review |

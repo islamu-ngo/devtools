@@ -11,6 +11,7 @@ This is a reusable review checklist, not an active release record. For each appl
 - [ ] Verify first-attempt, membership, late-discovery, cancellation and recovery controls on each advertised profile.
 - [ ] Compare rich, plain and machine outputs. Confirm no secrets or unreviewed private artifacts are included.
 - [ ] Check the supported-platform record, disconnected claims and known limits against actual observations.
+- [ ] Match each advertised operation to its [support record](CONSUMER_QUALIFICATION.md#support-record). Exercise a wrong-host or weaker-profile substitution. Neither a supported build nor a lab receipt qualifies a consumer interaction.
 - [ ] Review the public changelog, adoption guidance, internal contracts and any breaking changes together.
 
 ## Publication boundary

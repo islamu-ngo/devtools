@@ -23,6 +23,38 @@ Suppose the first project has three lifecycle checks. A second project should ve
 
 The total is unchanged. The correct action is to stop before running any assertion, including the three in the first project. Review the missing negative case and the unexpected addition separately. Do not approve a new inventory simply because its size is unchanged.
 
+## One solution, three requests
+
+Imagine two .NET applications, Alpha and Beta. They use the same sign-in logic, but each must enforce a different denial. The team reviewed one shared success case in `alpha-unit`, Alpha's denial in `alpha-unit` and Beta's denial in `beta-unit`. The **subject** is the behavior you asked about; the **owner** is the configured test application that supplies evidence. They need not be the same.
+
+| Request on the unit profile | Required observations | Wrong shortcut |
+|---|---|---|
+| `alpha.login` | Shared success and Alpha denial | Require a database from another, unselected profile |
+| `beta.login` | Shared success from Alpha and denial from Beta | Run only Beta, or run all of Alpha and include its unrelated denial |
+| `shared.access` | Both denials and the shared success once | Filter the combined claim to one application |
+
+The aggregate has four requirements-to-test links but just three distinct cases. Reuse is correct only because the **same configured occurrence** satisfies both success links. The same method under two required target frameworks would need two observations.
+
+Suppose Beta cannot run. A complete, independently approved `alpha.login` remains possible. `login` alone is still ambiguous. `beta.login` and `shared.access` must both explain the missing owner and stop. If Beta instead discovers the wrong denial after Alpha was ready, **neither owner may start assertions**. Inspecting, building or discovering tests is not the same as running assertions.
+
+## What did the environment prove?
+
+These are illustrative boundaries, not a list of supported frameworks. Check the [release record](changelog/README.md) for actual combinations.
+
+| Observation | A different claim that needs its own evidence |
+|---|---|
+| A Blazor component renders the expected validation error | A browser runs the intended interaction, including any script interop |
+| An ASP.NET Core MVC or Web API test rejects an invalid request in a test host | The real provider persisted no change or a deployed endpoint behaved identically |
+| An Avalonia headless control handles input | A native Avalonia or WPF window receives focus and closes correctly |
+| A Spectre.Console application prints the expected redirected output | An interactive Terminal.Gui application handles resize, cancellation and terminal restoration |
+| Shared .NET MAUI validation logic passes on a development machine | The installed app handles a device permission denial on the named platform |
+
+If different machines are required, keep their observations separate. A consumer may require them all for the same revision. Combining the files does not establish that one invocation checked every owner before starting assertions.
+
+## The same ID ran a different case
+
+In the [local producer trial](../internal/EVIDENCE_CONTRACT.md#7-local-producer-observations), reversing two equal-looking inputs left discovery unchanged. Asking for the same test ID selected the other input. The right response is to require distinguishable, stable cases or decline verification. A green report and the expected ID cannot recover the missing distinction.
+
 ## A stopped desktop rehearsal
 
 A native helper was started and the terminal then disappeared. The test runner wrote a passing report, but the helper's final state is unknown.

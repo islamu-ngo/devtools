@@ -6,6 +6,9 @@ Use this page to find the owner of a decision. It is not proof of enforcement. T
 |---|---|---|
 | A new command | Can malformed input reach another action? | [CLI contract](CLI_AND_ACCESSIBILITY.md) |
 | A new capability | Can it be expressed by consumer data and existing profiles? | [Consumer qualification](CONSUMER_QUALIFICATION.md) |
+| A focused request | Did we keep every required owner without running unrelated cases from their modules? | [Mixed solution controls](CONSUMER_QUALIFICATION.md#mixed-solution-controls) |
+| A preview | Could this path evaluate projects, probe a service or dispatch work? | [Inspection and execution](CLI_AND_ACCESSIBILITY.md#inspection-and-execution) |
+| A platform claim | Which actual host, profile and artifact produced the observation? | [Support record](CONSUMER_QUALIFICATION.md#support-record) |
 | A changed test inventory | Who approved the removed or moved behavior? | [Governance](GOVERNANCE.md) |
 | A new native reporting format | Can equal displays, skips and hidden failures be distinguished? | [Evidence contract](EVIDENCE_CONTRACT.md) |
 | A graph change | Can a late discovery failure occur after an assertion starts? | [Execution and recovery](EXECUTION_AND_RECOVERY.md) |

@@ -10,6 +10,8 @@ The [DevTools repository check][required-check] covers the contributor build, re
 
 ## What did the operation prove?
 
+Check the **behavior**, the **owners that supplied its evidence** and the **environment actually observed**. A build may include a helper that must never launch as a test application. A test in a different project may be essential. [Compare three requests in one solution](worked-examples.md#one-solution-three-requests).
+
 | Result | Reasonable conclusion | Still unknown |
 |---|---|---|
 | Preview completed | The requested work was described. | Whether the selected tests exist, run or pass. |
@@ -44,5 +46,7 @@ An API serialization test can prove that a response omits a sensitive field. It 
 If the test failed and cleanup also failed, keep both facts. Resolve the resource problem before deciding on another run. If a collector simply cannot determine what happened, the honest answer is **incomplete**, not a pass and not necessarily a product defect.
 
 ## What can a reviewer accept?
+
+Look for the original observations, not just a merged report. A passing row can hide a failure changed by a test hook, and a stable-looking test ID can refer to a different input. The [local qualification decision](../internal/adr/ADR-003-verification-evidence.md) applies only to its tested combinations. If the required distinction is missing, a second green summary cannot supply it.
 
 Check purpose, version, revision, profile, coverage, original outcome and settlement together. If any of those belong to another invocation, do not combine the pieces. A local result can inform review; only the consuming repository's authorized process decides which mandatory checks it satisfies.

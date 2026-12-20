@@ -4,6 +4,8 @@
 
 ## Before the first assertion
 
+Resolve the complete [selected claim](CONSUMER_QUALIFICATION.md#mixed-solution-controls) first. Ask the SDK for the admitted configured roots and their effective dependencies, not every project in the solution. A linked asset, generator or helper may affect output without supplying a single test. Bind those inputs and outputs; do not infer test ownership from an executable file or a directory name.
+
 ```text
 admit configured roots and resource profile
   └─ build all required roots and validate outputs
@@ -14,6 +16,8 @@ admit configured roots and resource profile
 ```
 
 These are dependencies, not a fixed number of steps. A single compatible build may serve multiple batches. One new project can change every later operation index without changing what “finished” means. Use semantic operation keys bound to the admitted plan. The consumer's serial policy takes precedence over available CPU count.
+
+Make every execution depend on the same successful reconciliation. A callback that records a mismatch but returns ordinary success must not release successors. Observe both launch and body markers independently. Discovery itself may run setup code, so it requires admission even when assertions never start. `compare membership` ends before assertion dispatch; static preview never enters this graph.
 
 **Failure witness:** in an Event experiment, three cases ran before a later project's discovery mismatch was detected. Requiring all selected discoveries before the first assertion reduced that to zero. A private test fixture should independently observe actual body entry, not simply read the scheduler's own status.
 

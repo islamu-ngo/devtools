@@ -26,6 +26,10 @@ Resolve each required occurrence to exactly one row within its configured batch 
 
 The configured identity includes at least the consumer, module, target, binary and invocation. A method rename can alter a UID. Never derive a permanent global identity from a runner UID or translate between native and TRX identifiers by guessing their encoding.
 
+For a focused request, distinguish **unrelated discovered cases** from **unexpected executions**. Match the required edges against the complete admitted discovery, preserving repeated trait pairs. Account for other candidates under the approved domain rules. Do not execute every discovered case just because its module contributes one required row. After the whole selection reconciles, freeze the nonempty bound set for each batch. An additional execution is not benign: checking the report afterwards cannot undo its effects.
+
+The [mixed solution controls](CONSUMER_QUALIFICATION.md#mixed-solution-controls) distinguish a missing owner, an extra execution and intentionally shared coverage. The [local producer observations](#7-local-producer-observations) limit when an exact UID can safely identify a reviewed row. The former are requirements; the latter are not proof that the full barrier already exists.
+
 ## 4. Why first attempts matter
 
 **Historical observation, not DevTools qualification:** an Event trial on SDK 10.0.405, TUnit 1.63.0 and MTP/TRX 2.3.3 compared clean and synthetic retry histories. Both returned zero and two final TRX passes. The TUnit JSON companion distinguished the failed original assertion and later pass. A separate body witness confirmed the difference.
