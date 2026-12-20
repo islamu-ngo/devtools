@@ -9,8 +9,13 @@ public readonly record struct Sha256Digest
     public string Hex { get; }
     public bool IsValid => Hex is not null;
 
-    public static Sha256Digest Compute(ReadOnlySpan<byte> content) =>
-        new(Convert.ToHexStringLower(SHA256.HashData(content)));
+    public static Sha256Digest Compute(ReadOnlySpan<byte> content) => FromHash(SHA256.HashData(content));
+
+    internal static Sha256Digest FromHash(ReadOnlySpan<byte> hash)
+    {
+        ArgumentOutOfRangeException.ThrowIfNotEqual(hash.Length, SHA256.HashSizeInBytes);
+        return new Sha256Digest(Convert.ToHexStringLower(hash));
+    }
 
     public static bool TryParse(ReadOnlySpan<char> text, out Sha256Digest digest)
     {

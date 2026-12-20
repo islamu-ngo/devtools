@@ -48,9 +48,40 @@ Combining these graphs creates hidden coupling. A project reference cannot tell 
 
 [ResourceCatalog](../../src/DevTools.Core/Catalog/ResourceCatalog.cs) is the implemented, effect-free part of Core. `ResourceKey` binds repository, kind and canonical ID. `OwnerRole` identifies accountability; `ProjectRole` describes a project's function. Neither the display text nor the locator participates in identity. An occurrence key describes a reviewed observation, not a native runner UID.
 
-`CatalogValidation` indexes declarations privately before checking references. A leaf configuration names its exposing project; its obligations bind scenarios to configured test modules, which need not be that project. An aggregate instead names member configurations. `ConfigurationGraph` checks members and prerequisites together without recursion. Related projects are descriptive, not scheduling edges.
+`CatalogValidation` indexes declarations privately before checking references. A leaf verification or suite configuration names its exposing project; its obligations bind scenarios to configured test modules, which need not be that project. An aggregate instead names member configurations. Related projects are descriptive, not scheduling edges.
 
-Only a fully valid generation becomes frozen indexes with immutable alternatives. Exact lookup and qualified-name shorthand return candidates, never a dispatch decision. Duplicate identities, case aliases, invalid roles, missing obligations, cycles and over-budget input leave no partial catalog. The current bounds are 100,000 declarations, 100,000 configurations and 100,000 combined relationship entries. File admission, selection and execution are separate work.
+`ConfigurationGraph` and `WorkPlan` traverse the same `ConfigurationRow.Dependencies`. Every member and prerequisite must target the same operation as its parent. Checking each edge before the nonrecursive cycle check keeps the entire transitive closure within the requested operation. A build depending on a verification row or an audit depending on a verification aggregate invalidates the catalog. Dropping those assertions during planning would silently discard a declared obligation. SDK build dependencies remain separate.
+
+Only a fully valid generation becomes frozen indexes with immutable alternatives and reverse membership. Exact lookup and qualified-name shorthand return candidates, never a dispatch decision. Duplicate identities, case aliases, invalid roles, missing obligations, cycles and over-budget input leave no partial catalog. The current bounds are 100,000 declarations, 100,000 configurations and 100,000 combined relationship entries. File admission and execution are separate work.
+
+### Resolving a declaration
+
+[SelectionResolver](../../src/DevTools.Core/Selection/SelectionResolver.cs) binds a catalog to the captured declaration and policy digests. Both partial and precise requests go through the same whole-row constraint check. `SelectionDecision` is a closed hierarchy: `SelectionProblem` supplies the reason and alternatives, while only `ResolvedRequest` has a `WorkPlan` and reference. No compatibility match, several subjects and several alternatives for one subject are distinct outcomes. A default matters only in the last case and only if it survived every explicit constraint.
+
+The internal decision includes **unfiltered** candidates and conflicts. The caller must enforce visibility before presentation. The optional visible set limits only spelling advice (at most three same-kind IDs, at most one edit away); it cannot remove an ambiguous competitor. No host probe or readiness flag enters resolution.
+
+`WorkPlan` visits prerequisites and aggregate members before their dependents. It retains each source configuration → scenario → observation relationship. Only observations with the same configured module and occurrence key are shared. The plan identifies directly containing aggregates excluded from a member choice. Each selection fact names its source row and whether it was explicit, unique, defaulted or required. Effects describe what the selected rows need, not what the host permits.
+
+#### Selection reference v1
+
+`v1:` followed by the lowercase SHA-256 digest of the following UTF-8 records without a BOM. Every line, including the last, ends in LF. Fields are separated by `|`; absent optional axes use empty fields. All variable fields are validated ASCII IDs, lowercase digest text, fixed tokens or the default bit. Delimiters cannot appear in IDs. The notation below names fields, not literal example values.
+
+```text
+selection-v1
+repository|repository-id
+declarations|declaration-digest
+policy|policy-digest
+intent|operation|strength|canonical-subject|selected-row
+row|key|operation|subject|solution|project|profile|framework|provider|runtime|default-bit
+member|source-row|member-row
+prerequisite|source-row|required-row
+edge|source-row|scenario|owner-project|owner-profile|owner-framework|owner-provider|owner-runtime|occurrence
+effect|effect-token
+```
+
+Emit all selected rows by ordinal key (`1` for default, `0` otherwise). Visit those rows again in the same order, emitting each row's members then prerequisites by ordinal target key. Emit all edge lines in ordinal order of the complete encoded line, then distinct effect tokens in ordinal order. Operations are `audit`, `build`, `test`, `verify`; strengths are `verified` and `advisory`; effects are `assert`, `audit`, `build`, `discover`, `provider`. Input shorthand, origin annotations, display fields, clock and observed readiness are not added to these bytes.
+
+The [independent vectors](../../tests/DevTools.Tests/SelectionCorpus.json) bind `beta.login` and `shared.access` with synthetic declaration and policy digests of 64 `a` and 64 `b` characters respectively. Matching the reference is necessary when relying on a preview, but admission still has to recheck authority and current inputs.
 
 ### Public grammar and target binding
 

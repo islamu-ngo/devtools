@@ -25,6 +25,18 @@ Use 1–128 ASCII characters. Each dot-separated segment starts with a letter or
 
 A project can expose a capability whose evidence comes from another project's test module. A helper cannot supply that evidence. An aggregate names required member configurations rather than a single exposing project. A dangling member, cycle or conflicting default invalidates the entire catalog. These are in-memory checks, not permission to build, provision or run anything.
 
+Members and prerequisites must stay within the requested operation. A build or read-only audit cannot acquire test assertions by depending on a verification claim, even indirectly. The catalog rejects that declaration rather than running extra work or silently omitting the prerequisite. This rule does not change ordinary SDK project references.
+
+### Choosing one configuration
+
+The resolver checks a **whole declared combination**. If the alternatives are PostgreSQL on Linux and SQLite on Windows, choosing Windows identifies SQLite. Asking for PostgreSQL on Windows is incompatible. The fact that both values exist separately is not enough.
+
+An exact project or profile can distinguish two claims. A default cannot: only after one claim remains can its single compatible default choose an alternative. Neither readiness nor declaration order breaks a tie. Spelling suggestions are limited to visible resources and never select one. A hidden competitor still prevents a unique choice.
+
+In the [synthetic examples](../../tests/DevTools.Tests/SelectionCorpus.json), `beta.login` requires a positive observation from Alpha and a denial from Beta. Taking every test in Alpha would add an unrelated denial. Taking only Beta's tests would omit the positive. The separate `shared.access` aggregate requires both claims: four scenario relationships, but only three observations because the positive is shared. Selecting one member cannot satisfy the aggregate.
+
+A complete choice carries a versioned selection reference. Equivalent shorthand and full IDs give the same reference for the same resolved plan. A changed declaration generation, policy, verification strength or evidence binding requires a new comparison. The reference does not grant consent, prove availability or establish that a test ran. This logic is available in Core, not yet as an installed command.
+
 ## 2. Human requirements
 
 Name each required behavior, why it is necessary, any prerequisites, the permitted profile and the person or team who can review a change. Describe the expected adverse outcome as carefully as the positive one. A count does not explain why a case matters.

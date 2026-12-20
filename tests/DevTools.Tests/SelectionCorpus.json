@@ -17,11 +17,33 @@
     { "Id": "beta.login", "Subject": "beta", "Scenario": "beta.deny", "Occurrence": "second-denial", "Owner": "beta-unit" }
   ],
   "Aggregate": "shared.access",
+  "Alternatives": [
+    { "Id": "alpha-linux", "Subject": "alpha", "Profile": "integration", "Framework": "net10.0", "Provider": "postgresql", "Runtime": "linux-x64" },
+    { "Id": "alpha-windows", "Subject": "alpha", "Profile": "integration", "Framework": "net10.0", "Provider": "sqlite", "Runtime": "win-x64" }
+  ],
+  "BetaEdges": [
+    { "Scenario": "beta.accept", "Owner": "alpha", "Occurrence": "shared-positive" },
+    { "Scenario": "beta.deny", "Owner": "beta", "Occurrence": "second-denial" }
+  ],
+  "AggregateEdges": [
+    { "Scenario": "alpha.accept", "Owner": "alpha", "Occurrence": "shared-positive" },
+    { "Scenario": "alpha.deny", "Owner": "alpha", "Occurrence": "first-denial" },
+    { "Scenario": "beta.accept", "Owner": "alpha", "Occurrence": "shared-positive" },
+    { "Scenario": "beta.deny", "Owner": "beta", "Occurrence": "second-denial" }
+  ],
+  "BetaReference": "v1:b803517f2c71fd2c458ac504c11920d76e611aa75fcfeaf8836dc197fdab1a17",
+  "AggregateReference": "v1:3c8fa90b169fc1d187773a598b7d4cba68b5dd1f7048e598392b4e3c9549d8e6",
   "InvalidKeys": ["", " ", ".leading", "_prefix", "-option", "end.", "a..b", "a/b", "a\\b", "a b", "a\tb", "a|b", "$(exec)", "a\u0000b", "é", "alpha.-invalid"],
   "InvalidClaims": ["login", "one.two.three", "alpha.", "alpha..login", "alpha._name"],
   "Decisions": [
-    { "Input": "login", "Reason": "ambiguous-resource" },
-    { "Input": "typo.login", "Reason": "unknown-resource" },
-    { "Input": "access", "Project": "alpha", "Reason": "would-narrow-claim" }
+    { "Input": "login", "Reason": "ambiguous-resource", "Rows": ["alpha-linux", "alpha-unit", "alpha-windows", "beta-unit"] },
+    { "Input": "login", "Profile": "unit", "Reason": "ambiguous-resource", "Rows": ["alpha-unit", "beta-unit"] },
+    { "Input": "login", "Project": "alpha", "Reason": "selection-required", "Rows": ["alpha-linux", "alpha-unit", "alpha-windows"] },
+    { "Input": "alpha.login", "Profile": "integration", "Reason": "selection-required", "Rows": ["alpha-linux", "alpha-windows"] },
+    { "Input": "alpha.login", "Provider": "postgresql", "Runtime": "win-x64", "Reason": "incompatible-selection", "Rows": [] },
+    { "Input": "alpha.login", "Profile": "unit", "Provider": "postgresql", "Reason": "incompatible-selection", "Rows": [] },
+    { "Input": "typo.login", "Reason": "unknown-resource", "Rows": [] },
+    { "Input": "access", "Project": "alpha", "Reason": "would-narrow-claim", "Rows": [] },
+    { "Input": "access", "Profile": "integration", "Reason": "would-narrow-claim", "Rows": [] }
   ]
 }

@@ -18,4 +18,7 @@ public sealed record ConfigurationRow
     public ImmutableArray<ConfigurationKey> Prerequisites { get; init; } = [];
     public ImmutableArray<ConfigurationKey> Members { get; init; } = [];
     public ImmutableArray<RequiredOccurrence> Obligations { get; init; } = [];
+
+    // Admission and expansion must traverse the same edges, regardless of their declaration role.
+    internal IEnumerable<ConfigurationKey> Dependencies => Members.Concat(Prerequisites);
 }

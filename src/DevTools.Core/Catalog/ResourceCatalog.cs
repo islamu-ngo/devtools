@@ -12,6 +12,7 @@ public sealed class ResourceCatalog
 
     private readonly FrozenDictionary<ShortName, ImmutableArray<ResourceKey>> _shortNames;
     private readonly FrozenDictionary<ResourceKey, ImmutableArray<ConfigurationRow>> _alternatives;
+    private readonly FrozenDictionary<ConfigurationKey, ImmutableArray<ResourceKey>> _aggregates;
 
     private ResourceCatalog(
         ResourceKey repository,
@@ -28,6 +29,11 @@ public sealed class ResourceCatalog
         _alternatives = configurations.Values
             .GroupBy(row => row.Subject)
             .ToFrozenDictionary(group => group.Key, group => group.OrderBy(row => row.Key.Value, StringComparer.Ordinal).ToImmutableArray());
+        _aggregates = configurations.Values
+            .SelectMany(row => row.Members, (row, member) => KeyValuePair.Create(member, row.Subject))
+            .GroupBy(link => link.Key)
+            .ToFrozenDictionary(group => group.Key, group => group.Select(link => link.Value)
+                .Distinct().OrderBy(key => key.Id, StringComparer.Ordinal).ToImmutableArray());
     }
 
     public ResourceKey Repository { get; }
@@ -36,6 +42,9 @@ public sealed class ResourceCatalog
 
     public ImmutableArray<ConfigurationRow> Alternatives(ResourceKey subject) =>
         _alternatives.TryGetValue(subject, out var rows) ? rows : [];
+
+    public ImmutableArray<ResourceKey> ContainingAggregates(ConfigurationKey member) =>
+        _aggregates.TryGetValue(member, out var aggregates) ? aggregates : [];
 
     public ImmutableArray<ResourceKey> Find(ResourceKind kind, string name)
     {

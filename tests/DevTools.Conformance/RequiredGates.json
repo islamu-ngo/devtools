@@ -24,6 +24,24 @@
         "reject-foreign-edge": "AnotherRepositoryCannotSupplyLocalMembershipAsync",
         "bounded-catalog": "OneOverLimitIsRejectedWithoutAVisiblePartialIndexAsync"
       }
+    },
+    {
+      "Namespace": "DevTools.Tests.Selection",
+      "ClassName": "SelectionTests",
+      "Cases": {
+        "exact-candidates": "PartialAndCompleteRequestsShareWholeRowConstraintsAsync",
+        "subject-growth": "SubjectGrowthNeverSelectsByOrderOrReadinessAsync",
+        "compatible-choice": "ExplicitRuntimeSelectsOnlyTheCompatibleProviderAsync",
+        "default-provenance": "DefaultsResolveOneSubjectAndNeverOverrideConstraintsAsync",
+        "beta-owners": "BetaRequiresItsDenialAndOnlyTheSharedPositiveFromAlphaAsync",
+        "aggregate-coverage": "AggregateRetainsEveryEdgeAndDeduplicatesOnlyWorkAsync",
+        "prerequisite-closure": "TransitivePrerequisitesSurviveSharedBranchesAsync",
+        "single-row": "SingleRowNeedsNoProfileAnswerAsync",
+        "generation-binding": "ReferenceChangesWithGenerationStrengthAndBindingAsync",
+        "stable-intent": "OrderingCultureAndShorthandDoNotChangeIntentAsync",
+        "invalid-refinements": "InvalidAxesAndIrrelevantOptionsCannotResolveAsync",
+        "operation-boundary": "BuildSuiteAndAuditKeepDistinctEffectsAsync"
+      }
     }
   ],
   "FixtureModules": ["DevTools.Alpha", "DevTools.Beta"],
