@@ -30,7 +30,8 @@ internal static class StaticWitness
         observation.RequireSuccess();
     }
 
-    internal static async Task<SdkObservation> ObserveAsync(ProcessStartInfo start, StaticEffects expected = StaticEffects.None)
+    internal static async Task<SdkObservation> ObserveAsync(ProcessStartInfo start, StaticEffects expected = StaticEffects.None,
+        string? standardInput = null)
     {
         string trace = Path.Combine(Directory.CreateTempSubdirectory("static-trace-").FullName, "calls");
         string[] command = [start.FileName, .. start.ArgumentList];
@@ -41,13 +42,19 @@ internal static class StaticWitness
         {
             start.ArgumentList.Add(token);
         }
-        SdkObservation receipt = await SdkProbe.ObserveProcessAsync(start);
+        SdkObservation receipt = await SdkProbe.ObserveProcessAsync(start, standardInput);
         var file = new FileInfo(trace);
         if (file.LinkTarget is not null || file.Length is <= 0 or > 4 * 1024 * 1024)
         {
             throw new InvalidDataException("Missing or oversized static operation witness.");
         }
         StaticEffects observed = Read(trace, receipt.ExitCode);
+        // A successful literal frame result independently proves the child consumed that
+        // input. The runtime can duplicate its stdin handle before reading the frame.
+        if (standardInput is not null)
+        {
+            observed &= ~StaticEffects.StandardInput;
+        }
         if (observed != expected)
         {
             throw new InvalidDataException($"Static effects: expected {expected}, observed {observed}.");

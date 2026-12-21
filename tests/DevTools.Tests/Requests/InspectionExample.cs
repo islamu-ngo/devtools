@@ -64,7 +64,14 @@ internal sealed class InspectionExample
         return answer.Clone();
     }
 
-    internal async Task<string> RunAsync(int exit, params string[] arguments)
+    internal Task<string> RunAsync(int exit, params string[] arguments) =>
+        RunProcessAsync(exit: exit, arguments: arguments, input: null);
+
+    internal Task<string> CompleteAsync(int exit, byte[] input, string shell = "bash", bool machine = false) =>
+        RunProcessAsync(exit: exit, input: input, arguments: machine
+            ? ["completion", "query", shell, "--format", "json"] : ["completion", "query", shell]);
+
+    private async Task<string> RunProcessAsync(int exit, string[] arguments, byte[]? input)
     {
         string host = Environment.GetEnvironmentVariable("DOTNET_ROOT") ?? throw new InvalidOperationException();
         var start = new ProcessStartInfo(Path.Combine(host, "dotnet"))
@@ -92,11 +99,16 @@ internal sealed class InspectionExample
         {
             Task<string> output = process.StandardOutput.ReadToEndAsync(limit.Token);
             Task<string> errors = process.StandardError.ReadToEndAsync(limit.Token);
-            // Stdin stays open and empty: any attempt to prompt stalls until the deadline.
+            // Only a completion query receives framed input. Other operations must never prompt.
+            if (input is not null)
+            {
+                await process.StandardInput.BaseStream.WriteAsync(input, limit.Token);
+                process.StandardInput.Close();
+            }
             await process.WaitForExitAsync(limit.Token);
             string text = await output;
             if (process.ExitCode != exit || (await errors).Length != 0 || text.Contains(_home, StringComparison.Ordinal) ||
-                text.Contains('\u001b') || Encoding.UTF8.GetByteCount(text) is 0 or > 262144)
+                text.Contains('\u001b') || (input is null && text.Length == 0) || Encoding.UTF8.GetByteCount(text) > 262144)
             {
                 throw new InvalidDataException($"Invalid static delivery: expected {exit}, received {process.ExitCode}.");
             }

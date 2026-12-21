@@ -32,7 +32,7 @@ public sealed class SelectionResolver
             return new SelectionProblem(reason: SelectionProblemKind.InvalidRequest, options: new([], [], []));
         }
 
-        SelectionOptions options = Inspect(request);
+        SelectionOptions options = Inspect(operation: selector.Operation, subject: selector, constraints: request.Constraints);
         if (options.Subjects.IsEmpty)
         {
             return new SelectionProblem(
@@ -74,17 +74,26 @@ public sealed class SelectionResolver
         SelectionProblem Refuse(SelectionProblemKind reason) => new(reason: reason, options: options);
     }
 
-    private SelectionOptions Inspect(SelectionRequest request)
+    /// <summary>Project compatible rows for an unfinished request. Never select a default or expand a work plan.</summary>
+    public SelectionOptions Inspect(OperationKey operation, SubjectSelector? subject, SelectionConstraints constraints)
     {
-        SubjectSelector selector = request.Subject;
-        var subjects = _catalog.Find(kind: selector.Kind, name: selector.Name);
+        ArgumentNullException.ThrowIfNull(constraints);
+        if (!Enum.IsDefined(operation) || !constraints.IsApplicable(catalog: _catalog, operation: operation) ||
+            subject is SubjectSelector supplied && (!supplied.IsValid || supplied.Operation != operation))
+        {
+            return new([], [], []);
+        }
+        ImmutableArray<ResourceKey> subjects = subject is SubjectSelector selector
+            ? _catalog.Find(kind: selector.Kind, name: selector.Name)
+            : [.. _catalog.Configurations.Values.Where(row => row.Operation == operation)
+                .Select(row => row.Subject).Distinct().OrderBy(key => key.Id, StringComparer.Ordinal)];
         var compatible = ImmutableArray.CreateBuilder<ConfigurationRow>();
         var rejected = ImmutableArray.CreateBuilder<RejectedAlternative>();
-        foreach (ResourceKey subject in subjects)
+        foreach (ResourceKey candidate in subjects)
         {
-            foreach (ConfigurationRow row in _catalog.Alternatives(subject))
+            foreach (ConfigurationRow row in _catalog.Alternatives(candidate))
             {
-                var conflicts = request.Constraints.Conflicts(row);
+                var conflicts = constraints.Conflicts(row);
                 if (conflicts.IsEmpty)
                 {
                     compatible.Add(row);

@@ -64,6 +64,10 @@
           "run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- discovery"
         },
         {
+          "name": "Shell completions",
+          "run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- shells prepare && bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- shells"
+        },
+        {
           "name": "Required cases",
           "run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- cases discover && bash eng/ci-worker.sh dotnet run --project tests/DevTools.Tests/DevTools.Tests.csproj -c Release --no-build -- --no-banner --config-file /tmp/required-cases/config.json --results-directory /tmp/required-cases/results --maximum-parallel-tests 1 && bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- cases"
         }

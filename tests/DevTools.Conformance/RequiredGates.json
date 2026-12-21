@@ -1,6 +1,7 @@
 {
   "SdkVersion": "11.0.101",
   "RuntimeVersion": "11.0.1",
+  "ShellVersions": { "Bash": "5.3.20", "Zsh": "5.9.2", "Fish": "4.9.3", "Pwsh": "7.7.1" },
   "LanguageVersion": 15,
   "LockVersion": 2,
   "CoreProject": "DevTools.Core",
@@ -104,6 +105,15 @@
         "static-disclosure": "UnreviewedDescriptionsAndLocationsStayPrivateWhileKeysRemainDiscoverableAsync",
         "static-diagnosis": "DiagnosisReportsMissingAuthorityWithoutStartingComparisonAsync"
       }
+    },
+    {
+      "Namespace": "DevTools.Tests.Requests",
+      "ClassName": "CompletionTests",
+      "Cases": {
+        "compatible-completion": "ProfileProviderAndProjectRespectEveryOtherSelectorAsync",
+        "completion-transport": "JsonAndLineTransportReturnIdenticalSafeCandidatesOnEveryShellAsync",
+        "completion-frames": "InvalidFramesAndNonScalarPrefixBoundariesYieldNoInsertionsAsync"
+      }
     }
   ],
   "FixtureModules": ["DevTools.Alpha", "DevTools.Beta"],
@@ -144,7 +154,7 @@
     "Host": "ubuntu-24.04",
     "Checkout": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
     "SetupDotnet": "actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
-    "WorkerDigest": "f8681ce5f01c3669d73b77a56c14fcdcc6a5c33c0afa7261a3398c551777f3c3",
+    "WorkerDigest": "a0538937ccc586d1d473eb1308a908e5b05b9ea4d3336098e1ffa9bf5e1372a7",
     "ProvisionerDigest": "2554c5e463724a72b522cdac8e22af6a72286d0676551213671f5eedf49905ca",
     "Steps": [
       {
@@ -190,6 +200,10 @@
       {
         "Name": "Discoverable requests",
         "Run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- discovery"
+      },
+      {
+        "Name": "Shell completions",
+        "Run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- shells prepare && bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- shells"
       },
       {
         "Name": "Required cases",

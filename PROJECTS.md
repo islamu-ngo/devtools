@@ -46,6 +46,18 @@ dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c R
 
 Stop on the first nonzero exit. `repository` builds disposable compiler probes serially. `producer` launches the built modules directly and compares discovery, original outcomes and independent markers. `discovery` provisions a temporary [static fixture](tests/fixtures/Inspection/) and follows machine replies from inventory to preview. None is a solution-wide test command or an installation proof.
 
+### Shell completions
+
+Use the [worker adapter](eng/ci-worker.sh) with the same private `RUNNER_TEMP` throughout. The test build above includes the CLI. After an adapter edit, rebuild the CLI before preparing the read-only entry. Do not reuse a receipt for changed inputs.
+
+```bash
+bash eng/ci-worker.sh dotnet build src/DevTools.Cli/DevTools.Cli.csproj -c Release --no-restore -m:1 -nr:false
+bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- shells prepare
+bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- shells
+```
+
+The [shell trial](tests/DevTools.Conformance/Shells/ShellTrial.cs) requires actual interactive Bash, Zsh, Fish and PowerShell sessions. A missing shell is a failure. Follow [the measurement protocol](docs/internal/TESTING.md#native-shell-completions) before interpreting results.
+
 ### Required cases
 
 Continue in the same private worker. Use the [workflow](.github/workflows/_build-test.yml) adapter for each command; the paths below are **inside** its private mount, not the machine's shared temporary directory. The first command checks discovery before any assertions. The second runs the full test application once. The last checks the original report without running the tests again.

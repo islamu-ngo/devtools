@@ -10,4 +10,5 @@ internal enum InspectionPurpose
     Doctor,
     Plan,
     Usage,
+    Completion,
 }

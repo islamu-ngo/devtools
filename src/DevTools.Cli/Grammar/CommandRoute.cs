@@ -20,7 +20,7 @@ internal sealed class CommandRoute
     {
         Command = new Command(name, description);
         Purpose = purpose;
-        if (purpose == InspectionPurpose.Version)
+        if (purpose is InspectionPurpose.Version or InspectionPurpose.Completion)
         {
             return;
         }
@@ -48,22 +48,12 @@ internal sealed class CommandRoute
 
     internal Command Command { get; }
     internal InspectionPurpose Purpose { get; }
+    internal IReadOnlyDictionary<ResourceKind, Option<string>> Filters => _filters;
 
-    internal InspectionRequest? Bind(ParseResult parsed)
+    internal string[] Words(ParseResult parsed) => parsed.GetValue(_arguments) ?? [];
+
+    internal InspectionRequest? Partial(ParseResult parsed)
     {
-        if (Purpose == InspectionPurpose.Version)
-        {
-            return new InspectionRequest(Purpose);
-        }
-
-        string[] words = parsed.GetValue(_arguments) ?? [];
-        string? repository = parsed.GetValue(_repository);
-        if (words.Any(word => !IdentifierRules.IsIdentifier(word)) || repository is "" ||
-            repository?.Any(char.IsControl) == true)
-        {
-            return null;
-        }
-
         var filters = ImmutableDictionary.CreateBuilder<ResourceKind, string>();
         foreach (var (kind, option) in _filters)
         {
@@ -76,7 +66,25 @@ internal sealed class CommandRoute
                 filters.Add(kind, id);
             }
         }
-        var request = new InspectionRequest(Purpose) { Repository = repository, Filters = filters.ToImmutable() };
+        string? repository = parsed.GetValue(_repository);
+        return repository is "" || repository?.Any(char.IsControl) == true
+            ? null : new InspectionRequest(Purpose) { Repository = repository, Filters = filters.ToImmutable() };
+    }
+
+    internal InspectionRequest? Bind(ParseResult parsed)
+    {
+        if (Purpose == InspectionPurpose.Version)
+        {
+            return new InspectionRequest(Purpose);
+        }
+
+        string[] words = Words(parsed);
+        if (words.Any(word => !IdentifierRules.IsIdentifier(word)) || Partial(parsed) is not InspectionRequest request)
+        {
+            return null;
+        }
+
+        var filters = request.Filters;
         if (Purpose is InspectionPurpose.List or InspectionPurpose.Describe)
         {
             ResourceKind? collection = (Purpose, words) switch

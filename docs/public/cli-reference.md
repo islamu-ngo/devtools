@@ -23,6 +23,16 @@ Help and version need no repository. `list` reports the command inventory. List 
 
 The [local host profile](../internal/CLI_AND_ACCESSIBILITY.md#local-inspection-profile) determines which root can be inspected. `--repository <directory>` selects that exact root; it never chooses the policy directory. Use `--solution`, `--project`, `--profile`, `--framework`, `--runtime` and `--provider` only when applicable. A list can filter by related dimensions, not its own. For example, `list providers --profile integration` is valid; `list providers --provider sqlite` is not.
 
+## Opt-in shell completion
+
+`completion script <shell>` writes the embedded adapter to stdout. Choose `bash`, `zsh`, `fish` or `pwsh`. It never edits a profile. This is a contributor feature on provisioned Linux; it does not install a tool. Follow the [offline binding checklist](offline-and-privacy.md#bind-an-offline-completion-session) before sourcing anything.
+
+The adapter passes a literal partial request to `completion query <shell>` on stdin. For example, with the mixed solution's two projects, Tab after `islamu verify login --project ` can offer `alpha` and `beta`. Tab after `islamu verify login --project beta --profile ` offers only `unit`. A provider suggestion means it was declared, not that it is running. Nothing is selected by the tool. A shell may insert a unique match.
+
+Completion also uses text to the right of the cursor. In `islamu v beta.login --project beta --plan`, press Tab immediately after `v`. Only `verify` fits the rest of that line. Change the project to `alpha` and the same edit offers nothing.
+
+Normal query output contains one literal candidate per line. `--format json` returns the same ordered `candidates` as data. Treat an invalid frame, failed binding or timeout as no suggestions. Never execute the returned text or treat suggestions as verified requests.
+
 ## Future execution and history routes
 
 The following are alternatives, **not** steps to run in order. The current CLI rejects them. A preview never falls through to execution.

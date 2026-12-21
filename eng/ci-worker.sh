@@ -38,12 +38,21 @@ for input in .editorconfig .github DevTools.slnx Directory.Build.props Directory
   mounts+=(--ro-bind "$PWD/$input" "/repo/$input")
 done
 
+output_mount=--bind
+if [[ $1 == dotnet && $2 == run && ${!#} == shells && ${*: -2:1} == -- ]]; then
+  mounts+=(--ro-bind "$root/shell-entry" /binding)
+  output_mount=--ro-bind
+elif [[ $1 == dotnet && $2 == run && ${*: -2} == 'shells prepare' ]]; then
+  mkdir -m 700 -- "$root/shell-entry"
+  mounts+=(--bind "$root/shell-entry" /binding)
+fi
+
 # Supply mount points on clean checkouts, but never expose existing build artifacts.
 for project in src/DevTools.Core src/DevTools.Execution src/DevTools.Cli tests/DevTools.Tests tests/DevTools.Conformance \
   tests/fixtures/DevTools.Alpha tests/fixtures/DevTools.Beta; do
   for output in bin obj; do
     mkdir -p -- "$project/$output" "$root/$project/$output"
-    mounts+=(--bind "$root/$project/$output" "/repo/$project/$output")
+    mounts+=("$output_mount" "$root/$project/$output" "/repo/$project/$output")
   done
 done
 
@@ -65,6 +74,10 @@ exec env -i PATH=/sdk:/tools:/usr/bin LANG=C.UTF-8 HOME=/home/worker TMPDIR=/tmp
   --chdir /repo -- /usr/bin/bash -euc '
     if test -w tests || test -w src; then
       printf "Laboratory inputs are writable.\n" >&2
+      exit 73
+    fi
+    if [[ ${!#} == shells && ( -w /binding/entry-v1 || -w src/DevTools.Cli/bin ) ]]; then
+      printf "Shell binding is writable.\n" >&2
       exit 73
     fi
     exec "$@"

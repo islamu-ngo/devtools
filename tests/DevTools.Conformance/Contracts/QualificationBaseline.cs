@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Text.Json;
 using DevTools.Conformance.Workflow;
+using DevTools.Conformance.Shells;
 
 namespace DevTools.Conformance.Contracts;
 
@@ -8,6 +9,7 @@ internal sealed record QualificationBaseline
 {
     public required Version SdkVersion { get; init; }
     public required Version RuntimeVersion { get; init; }
+    public required ImmutableDictionary<ShellEngine, Version> ShellVersions { get; init; }
     public required int LanguageVersion { get; init; }
     public required int LockVersion { get; init; }
     public required string CoreProject { get; init; }
@@ -57,6 +59,7 @@ internal sealed record QualificationBaseline
             throw new InvalidDataException("Invalid reviewed project name.");
         }
 
+        ShellInventory.Validate(baseline.ShellVersions);
         baseline.Workflow.Validate();
         return baseline;
     }

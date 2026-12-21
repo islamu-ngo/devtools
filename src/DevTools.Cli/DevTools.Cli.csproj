@@ -6,5 +6,7 @@
     <ProjectReference Include="../DevTools.Core/DevTools.Core.csproj" />
     <ProjectReference Include="../DevTools.Execution/DevTools.Execution.csproj" />
     <PackageReference Include="System.CommandLine" />
+    <EmbeddedResource Include="Adapters/islamu.bash;Adapters/islamu.zsh;Adapters/islamu.fish;Adapters/islamu.ps1"
+                      LogicalName="Adapters.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

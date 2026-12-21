@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.CommandLine.Parsing;
+using DevTools.Cli.Completion;
 using DevTools.Cli.Inspection;
 using DevTools.Cli.Output;
 
@@ -8,14 +9,14 @@ namespace DevTools.Cli.Grammar;
 internal sealed class CommandModel
 {
     private readonly RootCommand _root = new();
-    private readonly Option<string> _format = new("--format") { Recursive = true };
-    private readonly Option<bool> _color = Switch("--no-color");
-    private readonly Option<bool> _motion = Switch("--no-motion");
+    private readonly ParserConfiguration _parser = new() { ResponseFileTokenReplacer = null, EnablePosixBundling = false };
+    private readonly PresentationOptions _presentation = new();
     private readonly Option<bool> _help = Switch("--help");
     private readonly Option<bool> _version = new("--version") { Arity = ArgumentArity.Zero };
     private readonly CommandRoute[] _routes =
     [
         new("version", InspectionPurpose.Version, "Show the tool version."),
+        new("completion", InspectionPurpose.Completion, "Export a script or query offline choices for bash, zsh, fish or pwsh."),
         new("list", InspectionPurpose.List, "List declared resources without evaluating projects."),
         new("describe", InspectionPurpose.Describe, "Describe a resource and its valid configurations."),
         new("explain", InspectionPurpose.Explain, "Explain how the request resolves."),
@@ -25,7 +26,7 @@ internal sealed class CommandModel
     private readonly ResultWriter _writer;
     private readonly StaticInspection _inspection;
 
-    internal CommandModel(ResultWriter writer, StaticInspection inspection)
+    internal CommandModel(ResultWriter writer, StaticInspection inspection, TimeProvider clock)
     {
         _writer = writer;
         _inspection = inspection;
@@ -33,14 +34,34 @@ internal sealed class CommandModel
         _root.Options.Clear();
         _help.Action = new BoundedHelpAction(Help);
         _version.Action = new BoundedVersionAction(Version);
-        foreach (Option option in new Option[] { _format, _color, _motion, _help, _version })
+        foreach (Option option in new Option[] { _presentation.Format, _presentation.NoColor, _presentation.NoMotion, _help, _version })
         {
             _root.Options.Add(option);
         }
         _root.SetAction(Help);
         foreach (CommandRoute route in _routes)
         {
-            route.Command.SetAction(parsed => Dispatch(route, parsed));
+            if (route.Purpose == InspectionPurpose.Completion)
+            {
+                var queryShell = new Argument<string>("shell");
+                var command = new Command("query") { queryShell };
+                var endpoint = new CompletionEndpoint(
+                    query: new CompletionQuery(root: _root, routes: _routes, parser: _parser, presentation: _presentation, clock: clock),
+                    writer: writer);
+                command.SetAction((parsed, token) => TryShell(parsed.GetValue(queryShell), out _)
+                    ? endpoint.QueryAsync(token) : Task.FromResult(writer.Invalid()));
+                route.Command.Subcommands.Add(command);
+                var scriptShell = new Argument<string>("shell");
+                var script = new Command("script") { scriptShell };
+                script.SetAction(parsed => TryShell(parsed.GetValue(scriptShell), out var shell)
+                    ? ShellAdapter.Export(shell, writer) : writer.Invalid());
+                route.Command.Subcommands.Add(script);
+                route.Command.SetAction(_ => writer.Invalid());
+            }
+            else
+            {
+                route.Command.SetAction(parsed => Dispatch(route, parsed));
+            }
             _root.Subcommands.Add(route.Command);
         }
     }
@@ -54,12 +75,8 @@ internal sealed class CommandModel
         {
             return Task.FromResult(_writer.Invalid());
         }
-        ParseResult parsed = _root.Parse(args, new ParserConfiguration
-        {
-            ResponseFileTokenReplacer = null,
-            EnablePosixBundling = false,
-        });
-        OptionResult? format = parsed.GetResult(_format);
+        ParseResult parsed = _root.Parse(args, _parser);
+        OptionResult? format = parsed.GetResult(_presentation.Format);
         if (format is not null)
         {
             _writer.Machine = format is { IdentifierTokenCount: 1, Tokens: [{ Value: "json" }] };
@@ -69,8 +86,7 @@ internal sealed class CommandModel
         if (parsed.Errors.Count != 0 || parsed.UnmatchedTokens.Count != 0 ||
             args.Any(token => token is "--" or "" || token.StartsWith('@') || token.StartsWith('[')) ||
             _root.Options.Concat(command.Options).Any(option => parsed.GetResult(option)?.IdentifierTokenCount > 1) ||
-            parsed.GetValue(_format) is not (null or "auto" or "plain" or "json") ||
-            (_writer.Machine && (parsed.GetValue(_color) || parsed.GetValue(_motion))) ||
+            !_presentation.Accepts(parsed) ||
             (help && (parsed.GetResult(_version) is { Implicit: false } || command != _root &&
                 (command.Options.Any(option => parsed.GetResult(option) is { Implicit: false }) ||
                  command.Arguments.Any(argument => parsed.GetResult(argument)?.Tokens.Count > 0)))))
@@ -87,11 +103,15 @@ internal sealed class CommandModel
         }, cancellationToken);
     }
 
+    private static bool TryShell(string? token, out CompletionShell shell) =>
+        Enum.TryParse(token, ignoreCase: true, out shell) &&
+        Enum.IsDefined(shell) && SafeProjection.Code(shell) == token;
+
     private bool ErrorChannel(string[] args)
     {
-        int index = Array.IndexOf(args, _format.Name);
+        int index = Array.IndexOf(args, _presentation.Format.Name);
         return index >= 0 && index + 1 < args.Length && args[index + 1] == "json" &&
-            index == Array.LastIndexOf(args, _format.Name);
+            index == Array.LastIndexOf(args, _presentation.Format.Name);
     }
 
     private int Dispatch(CommandRoute route, ParseResult parsed)

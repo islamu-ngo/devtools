@@ -17,7 +17,7 @@ internal static class SdkProbe
         return ObserveProcessAsync(start);
     }
 
-    internal static async Task<SdkObservation> ObserveProcessAsync(ProcessStartInfo start)
+    internal static async Task<SdkObservation> ObserveProcessAsync(ProcessStartInfo start, string? standardInput = null)
     {
         using Process child = Process.Start(start) ?? throw new InvalidOperationException();
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(45));
@@ -25,6 +25,11 @@ internal static class SdkProbe
         {
             Task<string> output = ReadAsync(stream: child.StandardOutput, token: limit.Token);
             Task<string> errors = ReadAsync(stream: child.StandardError, token: limit.Token);
+            if (standardInput is not null)
+            {
+                await child.StandardInput.WriteAsync(standardInput.AsMemory(), limit.Token);
+                child.StandardInput.Close();
+            }
             await child.WaitForExitAsync(limit.Token);
             await Task.WhenAll(output, errors);
             return new SdkObservation(

@@ -4,7 +4,7 @@
 
 ## Required repository check
 
-The [required workflow][required-check] targets each push to `main` on a disposable Linux x64 host. A job checks out without persisted credentials, provisions the pinned SDK and checksum-verified linters, lints the workflow, restores locked dependencies, builds Release and runs `repository`, `producer`, `discovery` and `Required cases` serially. Different revisions do not cancel each other. Missing tools, failed isolation and absent checks are failures, not exclusions.
+The [required workflow][required-check] targets each push to `main` on a disposable Linux x64 host. A job checks out without persisted credentials, provisions the pinned SDK and checksum-verified linters, lints the workflow, restores locked dependencies, builds Release and runs `repository`, `producer`, `discovery`, `Shell completions` and `Required cases` serially. Different revisions do not cancel each other. Missing tools, failed isolation and absent checks are failures, not exclusions.
 
 [required-check]: ../../.github/workflows/_build-test.yml "DevTools / required"
 
@@ -33,6 +33,16 @@ The test project's CLI edge sets both `ReferenceOutputAssembly="false"` and `Pri
 Check owner summaries at two boundaries. The native tests compare every configured owner and count with the reviewed vectors, including a provider and runtime. Independently, [the discovery client](../../tests/DevTools.Conformance/Discovery/OwnerSummary.cs) counts distinct occurrences per `(project, framework, profile, provider, runtime)` from the edges. Every owner must occur exactly once with the right count, and the total must agree. Challenge the aggregate by swapping counts without changing the total. Removing, emptying, duplicating or changing an owner must also fail. Structural schema checks alone cannot compare these values.
 
 The Linux qualification image must supply `/usr/bin/strace` and allow tracing descendants in the unprivileged private namespace. The [static witness](../../tests/DevTools.Conformance/Discovery/StaticWitness.cs) first exercises a disposable project read, write, stdin read, denied loopback connection, second executable and a real response-file open and read. It then requires none of these effects and a matching process exit for each CLI query. The negative `@request.rsp` query uses an existing file containing `list`. Require a usage refusal **and** no file open or read, including positioned reads. A filename in the launch arguments is not file access. A missing sensor, incomplete receipt or unexpected effect fails discovery. Traces may contain private bytes; never publish them.
+
+### Native shell completions
+
+Run [the ordered commands](../../PROJECTS.md#shell-completions). In the isolated worker, `shells prepare` records the SDK host, evaluated CLI output, runtime and content digests for the product inputs and payload. The `shells` invocation verifies the same generation with the receipt and build outputs mounted read-only. This binding tests the local build, **not** a package installation. The laboratory has no CLI reference.
+
+Use a private Linux x64 image with `/usr/bin/script`, `stty`, `timeout`, `sha256sum`, Bash 5.3.20, Zsh 5.9.2, Fish 4.9.3, PowerShell 7.7.1 and PSReadLine. These versions are pinned for this Linux qualification, not a general support matrix. Each shell's framed CLI query is traced separately from timing. The expected reply must match exactly, with no child, project read, file mutation, response-file access or connection. Only the query receives framed stdin. Load each exported adapter in a disposable session. The [terminal probe](../../tests/DevTools.Conformance/Shells/TerminalSession.cs) observes the literal buffer before Tab and captures the resulting edit without executing it. Each query starts a fresh CLI process. A raw callback return or a manual timing of the parser alone cannot prove this behavior.
+
+Use 100 projects, 1,000 capabilities and 2,000 compatible rows. For each shell record startup separately, ten first requests in fresh sessions and 30 further requests in an already-open session. This cold measurement does not flush OS page caches. Record all values in private evidence. Use nearest-rank p95: at most 250 ms warm and 1 s cold. A missing sample, a mismatch or any insertion over 1 s fails the trial. A local result does not qualify hosted workers or other platforms.
+
+Keep a competing `islamu` executable on the private `PATH`, plus a stale resolver cache, a nested tool manifest and a matching decoy filename. A shell can perform extra command discovery when no executable is registered at all. The timed result describes the provisioned environment only. The competing executable must never run. Check the original and completed line on both sides of the cursor and require a positive match as well as a refusal. A synthetic producer must leave a start marker before its malformed response or stall can count as a refusal control.
 
 ### Static policy controls
 

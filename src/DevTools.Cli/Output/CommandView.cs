@@ -14,6 +14,7 @@ internal sealed record CommandView(string Name, string Description, string[] Pos
         string[] positions = route.Purpose switch
         {
             InspectionPurpose.Plan => ["capability"],
+            InspectionPurpose.Completion => ["script|query", "shell"],
             InspectionPurpose.Explain => ["operation", "subject"],
             InspectionPurpose.Doctor => ["operation?", "subject?"],
             InspectionPurpose.Describe => ["kind", "id?"],

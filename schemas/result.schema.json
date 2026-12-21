@@ -7,7 +7,8 @@
   "required": ["schemaVersion", "purpose", "outcome", "authority", "complete", "operationsStarted", "reasons", "nextActions"],
   "properties": {
     "schemaVersion": { "const": 1 },
-    "purpose": { "enum": ["help", "version", "list", "describe", "explain", "doctor", "plan", "usage"] },
+    "purpose": { "enum": ["help", "version", "list", "describe", "explain", "doctor", "plan", "usage", "completion"] },
+    "candidates": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^(--)?[A-Za-z0-9][A-Za-z0-9._-]*$" } },
     "outcome": { "enum": ["success", "refused"] },
     "authority": { "enum": ["none", "local"] },
     "complete": { "type": "boolean" },
@@ -97,6 +98,7 @@
       "then": { "properties": { "reasons": { "minItems": 1 }, "complete": { "const": true } } },
       "else": {
         "oneOf": [
+          { "properties": { "purpose": { "const": "completion" }, "authority": { "const": "none" } }, "required": ["candidates"] },
           { "properties": { "purpose": { "const": "help" }, "authority": { "const": "none" } }, "required": ["commands"] },
           { "properties": { "purpose": { "const": "version" }, "authority": { "const": "none" } }, "required": ["version"] },
           { "properties": { "purpose": { "enum": ["list", "describe"] }, "authority": { "const": "local" } }, "required": ["resources"] },
@@ -135,7 +137,7 @@
       "type": "object", "additionalProperties": false,
       "required": ["name", "description", "positionals", "options", "effect", "formats", "exclusions"],
       "properties": {
-        "name": { "enum": ["version", "list", "describe", "verify", "doctor", "explain"] },
+        "name": { "enum": ["version", "list", "describe", "verify", "doctor", "explain", "completion"] },
         "description": { "$ref": "#/$defs/text" }, "effect": { "const": "static" },
         "positionals": { "type": "array", "items": { "$ref": "#/$defs/text" } },
         "formats": { "const": ["auto", "plain", "json"] },

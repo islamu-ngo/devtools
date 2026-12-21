@@ -9,6 +9,29 @@ internal sealed class ResultWriter(Stream destination, CancellationToken cancell
     internal bool Machine { get; set; }
     internal bool Started { get; private set; }
 
+    internal int Transport(ReadOnlySpan<byte> payload)
+    {
+        if (Started || payload.Length > ResultBuffer.MaximumContent)
+        {
+            return (int)ExitCode.Delivery;
+        }
+        if (cancellation.IsCancellationRequested)
+        {
+            return (int)ExitCode.Cancelled;
+        }
+        Started = true;
+        try
+        {
+            destination.Write(payload);
+            destination.Flush();
+            return (int)ExitCode.Success;
+        }
+        catch (IOException)
+        {
+            return (int)ExitCode.Delivery;
+        }
+    }
+
     internal int Invalid() => Write(new InspectionResult(InspectionPurpose.Usage).Refuse(Refusal.InvalidRequest));
 
     internal static bool Fits(InspectionResult result)

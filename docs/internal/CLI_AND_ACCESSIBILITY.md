@@ -14,6 +14,18 @@ The [synthetic profile](../../tests/fixtures/Inspection/host.json) illustrates t
 
 Without current review the tool may expose declared keys and structural relationships, but withholds labels, descriptions and locators. A reviewed record does not make display text executable. Escape or withhold terminal and workflow control text. A list or description returns at most 64 items per page and a smaller page if either representation would exceed 256 KiB. Continuations bind the declaration and policy generations, disclosure state, purpose, collection, name, ordinal filters and offset. A cursor is a consistency check, not a credential.
 
+## Completion transport
+
+[The command model](../../src/DevTools.Cli/Grammar/CommandModel.cs) registers `completion script` and `completion query`. Scripts are [embedded UTF-8 resources](../../src/DevTools.Cli/Adapters/) exported without substituting paths or application text. PowerShell uses literal AST nodes; Unix adapters pass literal words. They must not evaluate substitutions, dispatch another command from the buffer, or search for a tool under the typing directory.
+
+The adapter removes the registered invocation prefix. Stdin starts with `v1 <index> <bytes>` and LF, then one UTF-8 token and LF per line. `index` is zero-based; `bytes` counts the prefix inside the active token, not UTF-16 code units. An empty active token needs its own LF. [CompletionFrame](../../src/DevTools.Cli/Completion/CompletionFrame.cs) bounds the entire frame to 16 KiB, at most 128 tokens, rejecting invalid UTF-8, split characters, control text and truncated frames. Each request is independent.
+
+The [query](../../src/DevTools.Cli/Completion/CompletionQuery.cs) removes the edited slot and parses the other selectors on both sides without invoking an action. `SelectionResolver.Inspect` returns whole rows without choosing defaults or expanding work. Prefix filtering and ordinal ordering happen after compatibility. Scripts accept only literal ASCII insertions. Do not return labels, raw paths, shell commands or ambient filename candidates.
+
+When editing the command itself, the query parses each candidate with the remaining tokens against the registered grammar. A [completion scope](../../src/DevTools.Cli/Completion/CompletionScope.cs) shares one policy snapshot across the alternatives for that edit. An operation must have a compatible row for the retained subject and filters. A resource kind must fit the retained name and relationships. Never reuse that snapshot on the next Tab.
+
+The shells differ in what their completion callbacks can see. Fish supplies only the prefix during generation, so its opt-in Tab binding reads the whole edit buffer before completing a token in the middle. Zsh must preserve an existing separator. PowerShell's native completer must explicitly return null on refusal: a bare return may offer local files instead. Reserve time inside the one-second user deadline for shell processing and child settlement. A timed-out process must never contribute partial output.
+
 ## Inspection and execution
 
 One resolver supplies direct requests, help, completion, guided choice and automation. Keep the requested subject separate from its evidence owners. Check shorthand uniqueness against all matching alternatives, including unavailable ones. A hidden match can prevent selection but must not appear in suggestions or diagnostics. Validate a **whole** profile, target and environment combination. Do not select by readiness, current subdirectory or first match.
@@ -27,7 +39,7 @@ One resolver supplies direct requests, help, completion, guided choice and autom
 
 Use the [public example](../public/worked-examples.md#one-solution-three-requests) as a parity check. Start a machine client with no fixture IDs. It must discover candidates, distinguish an ambiguity from a missing prerequisite and obtain a complete selection. Bind each continuation to the same generation, visibility, filters and position. Truncation, mixed generations or a missing final page cannot support a decision.
 
-Execution, shell completion and interactive selection remain design requirements. `--expect-selection` will check equality with the preview's `selectionRef`; it is not authorization, source freshness or a recovery token. Test both a changed binding and a changed required input with the **same** selection. Keep the first rejection distinct from the second. For Bash, Zsh, Fish and PowerShell, check literal insertion and a safe empty result on timeout. A suggestion must never dispatch a command or edit a user's shell profile.
+Execution and interactive selection remain design requirements. `--expect-selection` will check equality with the preview's `selectionRef`; it is not authorization, source freshness or a recovery token. Test both a changed binding and a changed required input with the **same** selection. Keep the first rejection distinct from the second. For Bash, Zsh, Fish and PowerShell, check literal insertion and a safe empty result on timeout. A suggestion must never dispatch a command or edit a user's shell profile.
 
 ## One result, three presentations
 

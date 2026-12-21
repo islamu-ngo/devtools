@@ -36,6 +36,7 @@ internal sealed record InspectionResult(InspectionPurpose Intent)
     public LimitView? Limits { get; init; }
     public CommandView[]? Commands { get; init; }
     public string[]? Kinds { get; init; }
+    public string[]? Candidates { get; init; }
     public ResourceView[]? Resources { get; init; }
     public RowView[]? Combinations { get; init; }
     public RowView[]? RequiredRows { get; init; }
