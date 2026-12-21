@@ -13,6 +13,8 @@ internal sealed class PolicyCustody(
     PolicyFingerprint requirements,
     PolicyFingerprint? approval)
 {
+    internal RepositoryRoot Root => root;
+
     internal PolicyIssue? Check()
     {
         if (host is PolicyFingerprint expected &&

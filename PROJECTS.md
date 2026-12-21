@@ -1,15 +1,16 @@
 # Repository map
 
-**Current state:** [DevTools.slnx](DevTools.slnx) contains the resource catalog and selection model, static policy reader and command-line entry, their tests, an independent qualification executable and two synthetic native applications. There is no consumer execution, installable tool or release workflow.
+**Current state:** [DevTools.slnx](DevTools.slnx) contains the catalog, selection, policy and execution layers, the CLI, tests, an independent qualification executable and three fixture applications. Only a registered declaration audit can execute. No consumer build, suite, installable tool or release workflow is available.
 
 | Location | Responsibility | How to check it |
 |---|---|---|
 | [Core](src/DevTools.Core/DevTools.Core.csproj) | Validate immutable resource identities, whole configurations and evidence relationships without I/O. | Built through the test project. The `repository` trial checks compiler policy, analyzers and runtime isolation. |
-| [Execution](src/DevTools.Execution/DevTools.Execution.csproj) | Read bounded declarations and external review on Linux x64. No consumer build or dispatch. | Built through Tests. Its only project reference is Core. |
-| [CLI](src/DevTools.Cli/DevTools.Cli.csproj) | Bind the [static grammar](docs/public/cli-reference.md) and render one decision in plain text or [JSON](schemas/result.schema.json). | Built through Tests without copying or referencing its executable. `discovery` drives the evaluated Release entry. |
+| [Execution](src/DevTools.Execution/DevTools.Execution.csproj) | Bind policy, admit the worker, dispatch the registered checker through Bullseye, settle and record it. | Built through Tests. Its only project reference is Core. |
+| [CLI](src/DevTools.Cli/DevTools.Cli.csproj) | Bind the [grammar](docs/public/cli-reference.md) and render one decision in plain text or [JSON](schemas/result.schema.json). | Built through Tests without copying or referencing its executable. `discovery` drives the evaluated Release entry. |
 | [Tests](tests/DevTools.Tests/DevTools.Tests.csproj) | Exercise [selection](tests/DevTools.Tests/SelectionCorpus.json) and [policy](tests/DevTools.Tests/PolicyCorpus.json) against synthetic inputs. | Run the three commands in **Required cases** below in order. |
 | [Independent laboratory](tests/DevTools.Conformance/DevTools.Conformance.csproj) | Observe effective SDK settings, dependency isolation and compiler refusals without referencing the product. | Run `repository` on a provisioned Linux x64 worker as described below. |
 | [Alpha](tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj) and [Beta](tests/fixtures/DevTools.Beta/DevTools.Beta.csproj) | Deliberate adverse histories and ambiguous selections, with independent [body markers](tests/fixtures/Witness/BodyWitness.cs). | Use `producer` only. Never run these as ordinary suites. |
+| [Child](tests/fixtures/DevTools.Child/DevTools.Child.csproj) | Standalone, package-free synthetic audit checker. | Build before `Required cases`. Only [custody tests](tests/DevTools.Tests/Custody/CustodyTests.cs) provision it; never run it as a suite. |
 | [README](README.md) | Scope, release status and navigation | Follow the adopter and contributor paths from a clean clone. |
 | [Public documentation](docs/public/README.md) | Guidance for consuming repositories and operators | Check examples against the stated release status. No dependency on private files. |
 | [Internal documentation](docs/internal/index.md) | Architecture, assurance, ownership and operations | Trace a claim through a decision, counterexample, observable result and owner. |
@@ -34,10 +35,12 @@ Use the [constrained environment and admission requirements](docs/internal/GETTI
 dotnet restore tests/DevTools.Conformance/DevTools.Conformance.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode
 dotnet restore tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode
 dotnet restore tests/fixtures/DevTools.Beta/DevTools.Beta.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode
+dotnet restore tests/fixtures/DevTools.Child/DevTools.Child.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode
 dotnet restore tests/DevTools.Tests/DevTools.Tests.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode
 dotnet build tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-restore -m:1 -nr:false
 dotnet build tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj -c Release --no-restore -m:1 -nr:false
 dotnet build tests/fixtures/DevTools.Beta/DevTools.Beta.csproj -c Release --no-restore -m:1 -nr:false
+dotnet build tests/fixtures/DevTools.Child/DevTools.Child.csproj -c Release --no-restore -m:1 -nr:false
 dotnet build tests/DevTools.Tests/DevTools.Tests.csproj -c Release --no-restore -m:1 -nr:false
 dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- repository
 dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- producer

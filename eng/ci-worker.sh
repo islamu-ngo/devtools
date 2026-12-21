@@ -49,7 +49,7 @@ fi
 
 # Supply mount points on clean checkouts, but never expose existing build artifacts.
 for project in src/DevTools.Core src/DevTools.Execution src/DevTools.Cli tests/DevTools.Tests tests/DevTools.Conformance \
-  tests/fixtures/DevTools.Alpha tests/fixtures/DevTools.Beta; do
+  tests/fixtures/DevTools.Alpha tests/fixtures/DevTools.Beta tests/fixtures/DevTools.Child; do
   for output in bin obj; do
     mkdir -p -- "$project/$output" "$root/$project/$output"
     mounts+=("$output_mount" "$root/$project/$output" "/repo/$project/$output")
@@ -69,6 +69,7 @@ exec env -i PATH=/sdk:/tools:/usr/bin LANG=C.UTF-8 HOME=/home/worker TMPDIR=/tmp
   /usr/bin/timeout -k 5s 240s /usr/bin/bwrap --die-with-parent --new-session \
   --unshare-user --unshare-pid --unshare-uts --unshare-ipc "${network[@]}" \
   "${mounts[@]}" --ro-bind /etc/passwd /etc/passwd --proc /proc --dev /dev \
+  --ro-bind /sys/fs/cgroup /sys/fs/cgroup \
   --ro-bind "$sdk" /sdk --ro-bind "$RUNNER_TEMP/devtools-linters" /tools \
   --bind "$root/home" /home/worker --bind "$root/tmp" /tmp \
   --chdir /repo -- /usr/bin/bash -euc '

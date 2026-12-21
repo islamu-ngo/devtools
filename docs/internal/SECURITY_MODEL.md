@@ -18,6 +18,12 @@ Protect consumer inputs, tool identity, process ownership, resource leases, sens
 | Archive | A different package is published from the one reviewed | Bind identity to the distributed artifact and authorized publisher | Inspect installation from the actual source, not a source-tree DLL |
 | Local handoff | The package and adjacent checksum are replaced together | Keep the consumer's approved file identities outside the movable folder and the producer's write authority | Refuse before restore when independent approval is missing or differs; detect a change limited to the consumer copy |
 
+## Local audit host
+
+The [audit boundary](EXECUTION_AND_RECOVERY.md#local-declaration-audit) trusts an independently provisioned Linux worker, not a checker selected by the repository. The administrator owns the runtime image, immutable system directories, reviewed Bubblewrap digest, shared private store, and the decision to delegate a cgroup. The worker must not place credentials or private checkouts in the system or runtime mounts. Do not mix tenants or untrusted writers under the same user. A local host record does not establish protected CI authority.
+
+The worker supplies network, PID and mount isolation. The launcher only receives the read-only payload after the policy generation and checker bytes are revalidated. An incomplete journal or lost owner requires investigation, not another launch. The [custody controls](../../tests/DevTools.Tests/Custody/CustodyTests.cs) establish behavior for a synthetic checker, not support for a real consumer or every cgroup arrangement.
+
 ## Data minimization
 
 Keep native reports, HTML, discovery data, screenshots and binary logs private by default. They may contain raw test arguments, identities, paths or source. Redact before formatting or exporting. Do not rely on a filename extension, a hash of a predictable value or a colorized console to protect personal information.

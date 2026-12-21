@@ -11,4 +11,5 @@ internal enum InspectionPurpose
     Plan,
     Usage,
     Completion,
+    Audit,
 }

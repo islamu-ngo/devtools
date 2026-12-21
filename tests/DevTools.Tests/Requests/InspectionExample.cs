@@ -34,6 +34,8 @@ internal sealed class InspectionExample
     internal string Checkout { get; }
     internal string Repository { get; }
     internal string Requirements { get; }
+    internal string Home => _home;
+    internal string PolicyDirectory => _policy;
 
     internal void Approve(params string[] rows)
     {
@@ -127,7 +129,7 @@ internal sealed class InspectionExample
     internal static JsonObject ReadObject(string path) =>
         JsonNode.Parse(File.ReadAllBytes(path))?.AsObject() ?? throw new InvalidDataException();
 
-    private void Provision(string name, JsonObject document)
+    internal void Provision(string name, JsonObject document)
     {
         string path = Path.Combine(_policy, name);
         File.WriteAllText(path, document.ToJsonString());

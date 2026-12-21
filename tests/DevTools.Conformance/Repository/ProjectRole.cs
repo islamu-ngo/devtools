@@ -8,4 +8,5 @@ internal enum ProjectRole
     Cli,
     Tests,
     Fixture,
+    Child,
 }

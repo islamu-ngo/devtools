@@ -13,5 +13,5 @@ public sealed record HostRestrictions
     public required TimeSpan MaximumRevocationAge { get; init; }
     public required ResourceLimits Limits { get; init; }
     public required FrozenDictionary<ConfigurationKey, FrozenSet<PlannedEffect>> PermittedEffects { get; init; }
-    public required FrozenDictionary<ResourceKey, Sha256Digest> RegisteredAudits { get; init; }
+    public required FrozenDictionary<ResourceKey, AuditRegistration> RegisteredAudits { get; init; }
 }

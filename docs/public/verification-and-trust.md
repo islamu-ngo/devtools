@@ -4,7 +4,7 @@
 
 **Design contract for v0.1.** A verified result should be a statement about particular inputs and required observations. It is not a general certificate of quality or a permission to deploy.
 
-The [DevTools repository check][required-check] covers the contributor build, synthetic test histories and [static CLI discovery](cli-reference.md#choose-an-operation). It does not evaluate your application. A local pass cannot establish that the hosted check ran or that a branch is protected.
+The [DevTools repository check][required-check] covers the contributor build, synthetic test histories, [static CLI discovery](cli-reference.md#choose-an-operation) and [registered audits](cli-reference.md#run-a-registered-audit) using a synthetic checker. It does not evaluate your application. A local pass cannot establish that the hosted check ran or that a branch is protected.
 
 [required-check]: ../../.github/workflows/_build-test.yml "DevTools / required"
 

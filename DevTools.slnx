@@ -11,5 +11,6 @@
   <Folder Name="/tests/fixtures/">
     <Project Path="tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj" />
     <Project Path="tests/fixtures/DevTools.Beta/DevTools.Beta.csproj" />
+    <Project Path="tests/fixtures/DevTools.Child/DevTools.Child.csproj" />
   </Folder>
 </Solution>

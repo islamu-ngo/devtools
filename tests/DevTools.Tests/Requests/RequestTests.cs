@@ -46,6 +46,8 @@ public sealed class RequestTests
             ["verify", "login", "--plan", "--project", "beta", "--project", "beta"],
             ["verify", "login", "--plan", "--", "--filter"], ["explain", "audit", "dependencies", "--project", "alpha"],
             ["list", "profiles", "--profile", "unit"], ["doctor", "--fast"], ["list", "--no-color"],
+            ["audit"], ["audit", "dependencies", "--project", "alpha"], ["audit", "dependencies", "--profile", "unit"],
+            ["audit", "dependencies", "--plan"], ["audit", "dependencies", "--", "extra"], ["audit", "../checker"],
         ];
         foreach (string[] args in invalid)
         {

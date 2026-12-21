@@ -6,6 +6,8 @@
   "LockVersion": 2,
   "CoreProject": "DevTools.Core",
   "ExecutionProject": "DevTools.Execution",
+  "ExecutionPackages": { "Bullseye": "6.3.0" },
+  "ChildProject": "DevTools.Child",
   "CliProject": "DevTools.Cli",
   "CliPackages": { "System.CommandLine": "3.0.1" },
   "TestProject": "DevTools.Tests",
@@ -114,6 +116,21 @@
         "completion-transport": "JsonAndLineTransportReturnIdenticalSafeCandidatesOnEveryShellAsync",
         "completion-frames": "InvalidFramesAndNonScalarPrefixBoundariesYieldNoInsertionsAsync"
       }
+    },
+    {
+      "Namespace": "DevTools.Tests.Custody",
+      "ClassName": "CustodyTests",
+      "Cases": {
+        "audit-settlement": "LocalSuccessRequiresPrivateLaunchExitAndSealAsync",
+        "audit-authority": "WrongCheckerOrUnresolvedHistoryPreventsEntryAsync",
+        "audit-reconciliation": "ContradictoryReceiptWithMatchingDigestBlocksDispatchAsync",
+        "audit-pressure": "ExitZeroCannotReplaceBoundedResponseAsync",
+        "audit-lease": "LeaseExcludesSecondCheckoutUntilExitAsync",
+        "audit-signals": "InterruptAndTerminateSettleDescendantsAsync",
+        "audit-intent": "PrivateQuotaFailurePreventsLauncherAndSealAsync",
+        "audit-drift": "ChangedGenerationAndCiHintCannotBorrowLocalApprovalAsync",
+        "audit-delivery": "BrokenOutputCannotRewriteOrRepeatTheCheckAsync"
+      }
     }
   ],
   "FixtureModules": ["DevTools.Alpha", "DevTools.Beta"],
@@ -154,7 +171,7 @@
     "Host": "ubuntu-24.04",
     "Checkout": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
     "SetupDotnet": "actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
-    "WorkerDigest": "a0538937ccc586d1d473eb1308a908e5b05b9ea4d3336098e1ffa9bf5e1372a7",
+    "WorkerDigest": "1470e8c1ed4844af31fe50048410cfc18a36d3d9bd6433565da2e560409127a5",
     "ProvisionerDigest": "2554c5e463724a72b522cdac8e22af6a72286d0676551213671f5eedf49905ca",
     "Steps": [
       {
@@ -171,7 +188,7 @@
       },
       {
         "Name": "Restore fixtures",
-        "Run": "bash eng/ci-worker.sh dotnet restore tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode && bash eng/ci-worker.sh dotnet restore tests/fixtures/DevTools.Beta/DevTools.Beta.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode"
+        "Run": "bash eng/ci-worker.sh dotnet restore tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode && bash eng/ci-worker.sh dotnet restore tests/fixtures/DevTools.Beta/DevTools.Beta.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode && bash eng/ci-worker.sh dotnet restore tests/fixtures/DevTools.Child/DevTools.Child.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode"
       },
       {
         "Name": "Restore tests",
@@ -183,7 +200,7 @@
       },
       {
         "Name": "Build fixtures",
-        "Run": "bash eng/ci-worker.sh dotnet build tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj -c Release --no-restore -m:1 -nr:false && bash eng/ci-worker.sh dotnet build tests/fixtures/DevTools.Beta/DevTools.Beta.csproj -c Release --no-restore -m:1 -nr:false"
+        "Run": "bash eng/ci-worker.sh dotnet build tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj -c Release --no-restore -m:1 -nr:false && bash eng/ci-worker.sh dotnet build tests/fixtures/DevTools.Beta/DevTools.Beta.csproj -c Release --no-restore -m:1 -nr:false && bash eng/ci-worker.sh dotnet build tests/fixtures/DevTools.Child/DevTools.Child.csproj -c Release --no-restore -m:1 -nr:false"
       },
       {
         "Name": "Build tests",

@@ -68,13 +68,33 @@ internal sealed class ResultWriter(Stream destination, CancellationToken cancell
             result = new InspectionResult(result.Intent).Refuse(Refusal.ResultTooLarge);
             bytes = Encode(result);
         }
+        return Deliver(bytes, result.Exit);
+    }
+
+    internal int WriteAudit(AuditView result)
+    {
+        if (Started)
+        {
+            return (int)ExitCode.Delivery;
+        }
+        byte[] bytes = Machine
+            ? JsonSerializer.SerializeToUtf8Bytes(result, ResultJsonContext.Default.AuditView)
+            : System.Text.Encoding.UTF8.GetBytes(
+                $"Repository audit {result.Audit ?? "(unavailable)"}: {result.Outcome} ({result.Settlement}).\n" +
+                $"Run: {result.Run ?? "none"}. {string.Join(", ", result.Reasons)} {string.Join(", ", result.NextActions)}\n" +
+                "Local repository check only. No product tests, hosted checks or release approval.");
+        return bytes.Length > ResultBuffer.MaximumContent ? (int)ExitCode.Delivery : Deliver(bytes, result.Exit);
+    }
+
+    private int Deliver(byte[] bytes, ExitCode exit)
+    {
         Started = true;
         try
         {
             destination.Write(bytes);
             destination.WriteByte((byte)'\n');
             destination.Flush();
-            return (int)result.Exit;
+            return (int)exit;
         }
         catch (IOException)
         {

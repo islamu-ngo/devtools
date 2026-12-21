@@ -20,8 +20,15 @@
       "devtools.execution": {
         "type": "Project",
         "dependencies": {
+          "Bullseye": "[6.3.0, 6.3.0]",
           "DevTools.Core": "[1.0.0, )"
         }
+      },
+      "Bullseye": {
+        "type": "CentralTransitive",
+        "requested": "[6.3.0, 6.3.0]",
+        "resolved": "6.3.0",
+        "contentHash": "yK14DF1aGvyGxIDFwApU1+YJcnXRmuVhGdz7js7eVTBnLvl/4rg20jb43YDhFvifcx7tRD4iOzF6ykoLdvWNfw=="
       }
     }
   }

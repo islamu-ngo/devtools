@@ -67,6 +67,7 @@ internal sealed class RepositoryLayout
             References = [core, execution],
             BuildOnly = cli,
         };
+        yield return new ProjectContract(File: Project(directory: Fixtures, name: baseline.ChildProject), Role: ProjectRole.Child);
         foreach (string name in baseline.FixtureModules)
         {
             yield return new ProjectContract(File: Project(directory: Fixtures, name: name), Role: ProjectRole.Fixture);

@@ -101,11 +101,12 @@ public sealed class PolicyResolver
                 return new PolicyBlocked(Reason: PolicyIssue.UnapprovedConfiguration, Configuration: row.Key);
             }
             if (row.Operation == OperationKey.Audit &&
-                (!_host.RegisteredAudits.TryGetValue(row.Subject, out var digest) || !digest.IsValid))
+                (!_host.RegisteredAudits.TryGetValue(row.Subject, out var registration) || !registration.Permits(row)))
             {
                 return new PolicyBlocked(Reason: PolicyIssue.UnregisteredAudit, Configuration: row.Key);
             }
             if (!_repository.Effects.TryGetValue(row.Key, out var proposed) ||
+                (row.Operation == OperationKey.Audit && proposed.Count != 1) ||
                 !proposed.IsSubsetOf(allowed) || !WorkPlan.EffectsFor(row).All(proposed.Contains) ||
                 (row.Key == request.Plan.Selected.Key && !request.Plan.Effects.All(proposed.Contains)))
             {

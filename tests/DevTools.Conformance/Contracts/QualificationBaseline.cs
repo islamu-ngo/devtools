@@ -14,6 +14,8 @@ internal sealed record QualificationBaseline
     public required int LockVersion { get; init; }
     public required string CoreProject { get; init; }
     public required string ExecutionProject { get; init; }
+    public required ImmutableDictionary<string, Version> ExecutionPackages { get; init; }
+    public required string ChildProject { get; init; }
     public required string CliProject { get; init; }
     public required ImmutableDictionary<string, Version> CliPackages { get; init; }
     public required string TestProject { get; init; }
@@ -43,7 +45,9 @@ internal sealed record QualificationBaseline
             throw new InvalidDataException("Package exclusions must be explicit and unique.");
         }
 
-        if (baseline.CliPackages.Count == 0 ||
+        if (baseline.CliPackages.Count == 0 || baseline.ExecutionPackages.Count == 0 ||
+            baseline.ExecutionPackages.Keys.Intersect(baseline.CliPackages.Keys.Concat(baseline.FixturePackages.Keys)
+                .Concat(baseline.SchemaPackages.Keys), StringComparer.OrdinalIgnoreCase).Any() ||
             baseline.CliPackages.Keys.Intersect(baseline.FixturePackages.Keys, StringComparer.OrdinalIgnoreCase).Any() ||
             string.IsNullOrWhiteSpace(baseline.SchemaValidator) || !baseline.SchemaPackages.ContainsKey(baseline.SchemaValidator) ||
             baseline.SchemaPackages.Keys.Intersect(baseline.FixturePackages.Keys, StringComparer.OrdinalIgnoreCase).Any() ||
@@ -51,7 +55,7 @@ internal sealed record QualificationBaseline
             baseline.TestReferences.Distinct(StringComparer.OrdinalIgnoreCase).Count() != baseline.TestReferences.Length ||
             baseline.TestReferences.Any(name => !baseline.FixturePackages.ContainsKey(name)) ||
             baseline.FixtureModules.IsDefaultOrEmpty ||
-            baseline.FixtureModules.Append(baseline.CoreProject).Append(baseline.ExecutionProject)
+            baseline.FixtureModules.Append(baseline.ChildProject).Append(baseline.CoreProject).Append(baseline.ExecutionProject)
                 .Append(baseline.CliProject).Append(baseline.TestProject).Any(name =>
                 string.IsNullOrWhiteSpace(name) || !name.StartsWith("DevTools.", StringComparison.Ordinal) ||
                 name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '.')))

@@ -27,6 +27,10 @@ internal sealed class CommandRoute
 
         Command.Arguments.Add(_arguments);
         Command.Options.Add(_repository);
+        if (purpose == InspectionPurpose.Audit)
+        {
+            return;
+        }
         ResourceKind[] axes = [ResourceKind.Solution, ResourceKind.Project, ResourceKind.Profile,
             ResourceKind.Provider, ResourceKind.Framework, ResourceKind.Runtime];
         foreach (ResourceKind axis in axes)

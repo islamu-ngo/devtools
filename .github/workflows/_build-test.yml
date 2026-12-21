@@ -33,7 +33,7 @@
         },
         {
           "name": "Restore fixtures",
-          "run": "bash eng/ci-worker.sh dotnet restore tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode && bash eng/ci-worker.sh dotnet restore tests/fixtures/DevTools.Beta/DevTools.Beta.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode"
+          "run": "bash eng/ci-worker.sh dotnet restore tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode && bash eng/ci-worker.sh dotnet restore tests/fixtures/DevTools.Beta/DevTools.Beta.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode && bash eng/ci-worker.sh dotnet restore tests/fixtures/DevTools.Child/DevTools.Child.csproj --disable-parallel -m:1 -nr:false --configfile NuGet.Config --locked-mode"
         },
         {
           "name": "Restore tests",
@@ -45,7 +45,7 @@
         },
         {
           "name": "Build fixtures",
-          "run": "bash eng/ci-worker.sh dotnet build tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj -c Release --no-restore -m:1 -nr:false && bash eng/ci-worker.sh dotnet build tests/fixtures/DevTools.Beta/DevTools.Beta.csproj -c Release --no-restore -m:1 -nr:false"
+          "run": "bash eng/ci-worker.sh dotnet build tests/fixtures/DevTools.Alpha/DevTools.Alpha.csproj -c Release --no-restore -m:1 -nr:false && bash eng/ci-worker.sh dotnet build tests/fixtures/DevTools.Beta/DevTools.Beta.csproj -c Release --no-restore -m:1 -nr:false && bash eng/ci-worker.sh dotnet build tests/fixtures/DevTools.Child/DevTools.Child.csproj -c Release --no-restore -m:1 -nr:false"
         },
         {
           "name": "Build tests",

@@ -3,6 +3,9 @@ using System.CommandLine.Parsing;
 using DevTools.Cli.Completion;
 using DevTools.Cli.Inspection;
 using DevTools.Cli.Output;
+using DevTools.Core.Catalog;
+using DevTools.Core.Selection;
+using DevTools.Execution.Audits;
 
 namespace DevTools.Cli.Grammar;
 
@@ -22,11 +25,12 @@ internal sealed class CommandModel
         new("explain", InspectionPurpose.Explain, "Explain how the request resolves."),
         new("doctor", InspectionPurpose.Doctor, "Report known prerequisites without probing them."),
         new("verify", InspectionPurpose.Plan, "Preview a capability with --plan. Execution is unavailable."),
+        new("audit", InspectionPurpose.Audit, "Run one externally registered read-only repository check."),
     ];
     private readonly ResultWriter _writer;
     private readonly StaticInspection _inspection;
 
-    internal CommandModel(ResultWriter writer, StaticInspection inspection, TimeProvider clock)
+    internal CommandModel(ResultWriter writer, StaticInspection inspection, TimeProvider clock, LocalAudit? audit)
     {
         _writer = writer;
         _inspection = inspection;
@@ -58,12 +62,34 @@ internal sealed class CommandModel
                 route.Command.Subcommands.Add(script);
                 route.Command.SetAction(_ => writer.Invalid());
             }
+            else if (route.Purpose == InspectionPurpose.Audit)
+            {
+                route.Command.SetAction((parsed, token) => AuditAsync(route, parsed, audit, token));
+            }
             else
             {
                 route.Command.SetAction(parsed => Dispatch(route, parsed));
             }
             _root.Subcommands.Add(route.Command);
         }
+    }
+
+    private async Task<int> AuditAsync(CommandRoute route, ParseResult parsed, LocalAudit? audit, CancellationToken token)
+    {
+        if (route.Words(parsed) is not [var name] || route.Partial(parsed) is not InspectionRequest request ||
+            !SubjectSelector.TryCreate(operation: OperationKey.Audit, name: name, selector: out var subject))
+        {
+            return _writer.Invalid();
+        }
+        AuditResult result = OperatingSystem.IsLinux() && audit is not null
+            ? await audit.RunAsync(repository: request.Repository, subject: subject, cancellation: token)
+            : new AuditResult(Core.Execution.AuditOutcome.Unavailable);
+        int delivered = _writer.WriteAudit(AuditView.Project(result));
+        if (delivered == (int)ExitCode.Delivery && OperatingSystem.IsLinux())
+        {
+            result.RecordDeliveryFailure();
+        }
+        return delivered;
     }
 
     internal Task<int> InvokeAsync(string[] args, CancellationToken cancellationToken)

@@ -5,6 +5,7 @@
     <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
   </PropertyGroup>
   <ItemGroup>
+    <PackageVersion Include="Bullseye" Version="[6.3.0]" />
     <PackageVersion Include="Corvus.Text.Json.Validator" Version="[5.8.15]" />
     <PackageVersion Include="System.CommandLine" Version="[3.0.1]" />
     <PackageVersion Include="TUnit.Engine" Version="[1.95.8]" />

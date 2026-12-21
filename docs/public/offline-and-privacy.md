@@ -1,5 +1,7 @@
 # Offline operation and privacy
 
+The [local audit](cli-reference.md#run-a-registered-audit) requires an independently provisioned Linux worker, including a pinned Bubblewrap executable. The package does not supply or download it. Without the required isolation, the check must not run. Keep declaration copies, scratch directories, run records and child diagnostics private. Share only the bounded result; a lost response does not imply the check never started.
+
 [Public documentation](README.md) · [Security reporting](../../SECURITY.md)
 
 **Design objective:** a prepared environment can perform its admitted local checks without contacting a hosted testing service. This does not mean every machine has the necessary files, or that all application integration tests can run offline. No disconnected environment has been certified for DevTools yet.

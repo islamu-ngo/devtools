@@ -1,7 +1,47 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://islamu.org/devtools/schemas/v1/result.schema.json",
-  "title": "DevTools static inspection",
+  "title": "DevTools local result",
+  "oneOf": [
+    { "$ref": "#/$defs/inspection" },
+    { "$ref": "#/$defs/audit" }
+  ],
+  "$defs": {
+    "audit": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "purpose", "strength", "authority", "outcome", "complete", "settlement", "operationsStarted", "elapsedMilliseconds", "reasons", "nextActions"],
+      "properties": {
+        "schemaVersion": { "const": 1 }, "purpose": { "const": "audit" }, "strength": { "const": "repository-check" },
+        "authority": { "enum": ["local", "none"] }, "complete": { "type": "boolean" },
+        "settlement": { "enum": ["settled", "unknown", "not-started"] }, "operationsStarted": { "enum": [0, 1] },
+        "elapsedMilliseconds": { "type": "integer", "minimum": 0 },
+        "outcome": { "enum": ["success", "failed", "refused"] },
+        "audit": { "$ref": "#/$defs/id" }, "profile": { "$ref": "#/$defs/id" },
+        "declarations": { "$ref": "#/$defs/digest" }, "policy": { "$ref": "#/$defs/digest" },
+        "run": { "type": "string", "pattern": "^[a-f0-9]{32}$", "not": { "const": "00000000000000000000000000000000" } },
+        "selectionRef": { "type": "string", "pattern": "^v1:[a-f0-9]{64}$" },
+        "reasons": { "type": "array", "maxItems": 1, "items": { "enum": ["unavailable", "busy", "unresolved", "cancelled", "timed-out", "checker-failed", "invalid-response", "drift", "infrastructure"] } },
+        "nextActions": { "type": "array", "maxItems": 1, "items": { "enum": ["review-prerequisites", "inspect-run"] } }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["run"] },
+          "then": { "required": ["audit", "profile", "selectionRef", "declarations", "policy"], "properties": { "settlement": { "enum": ["settled", "unknown"] } } },
+          "else": { "properties": { "settlement": { "const": "not-started" }, "operationsStarted": { "const": 0 } } }
+        },
+        {
+          "if": { "properties": { "complete": { "const": true } } },
+          "then": { "required": ["run"], "properties": { "outcome": { "enum": ["success", "failed"] }, "authority": { "const": "local" }, "settlement": { "const": "settled" }, "operationsStarted": { "const": 1 } } },
+          "else": { "properties": { "outcome": { "const": "refused" }, "authority": { "const": "none" }, "settlement": { "not": { "const": "settled" } } } }
+        },
+        {
+          "if": { "properties": { "outcome": { "const": "success" } } },
+          "then": { "properties": { "reasons": { "maxItems": 0 }, "nextActions": { "maxItems": 0 } } },
+          "else": { "properties": { "reasons": { "minItems": 1 }, "nextActions": { "minItems": 1 } } }
+        }
+      ]
+    },
+    "inspection": {
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "purpose", "outcome", "authority", "complete", "operationsStarted", "reasons", "nextActions"],
@@ -125,8 +165,8 @@
         }
       }
     }
-  ],
-  "$defs": {
+  ]
+    },
     "id": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)*$" },
     "ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
     "text": { "type": "string", "minLength": 1, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$" },
@@ -135,10 +175,13 @@
     "effects": { "type": "array", "uniqueItems": true, "items": { "enum": ["evaluate", "build", "discover", "assert", "provider", "audit"] } },
     "command": {
       "type": "object", "additionalProperties": false,
+      "if": { "properties": { "name": { "const": "audit" } } },
+      "then": { "properties": { "effect": { "const": "audit" } } },
+      "else": { "properties": { "effect": { "const": "static" } } },
       "required": ["name", "description", "positionals", "options", "effect", "formats", "exclusions"],
       "properties": {
-        "name": { "enum": ["version", "list", "describe", "verify", "doctor", "explain", "completion"] },
-        "description": { "$ref": "#/$defs/text" }, "effect": { "const": "static" },
+        "name": { "enum": ["version", "list", "describe", "verify", "doctor", "explain", "completion", "audit"] },
+        "description": { "$ref": "#/$defs/text" }, "effect": { "enum": ["static", "audit"] },
         "positionals": { "type": "array", "items": { "$ref": "#/$defs/text" } },
         "formats": { "const": ["auto", "plain", "json"] },
         "exclusions": { "type": "array", "items": { "$ref": "#/$defs/text" } },

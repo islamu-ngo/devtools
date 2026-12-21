@@ -5,7 +5,7 @@ namespace DevTools.Cli.Output;
 
 internal sealed record CommandView(string Name, string Description, string[] Positionals, OptionView[] Options)
 {
-    public string Effect => "static";
+    public string Effect { get; init; } = "static";
     public string[] Formats => ["auto", "plain", "json"];
     public string[] Exclusions => ["json:no-color", "json:no-motion"];
 
@@ -14,6 +14,7 @@ internal sealed record CommandView(string Name, string Description, string[] Pos
         string[] positions = route.Purpose switch
         {
             InspectionPurpose.Plan => ["capability"],
+            InspectionPurpose.Audit => ["audit"],
             InspectionPurpose.Completion => ["script|query", "shell"],
             InspectionPurpose.Explain => ["operation", "subject"],
             InspectionPurpose.Doctor => ["operation?", "subject?"],
@@ -27,6 +28,9 @@ internal sealed record CommandView(string Name, string Description, string[] Pos
             Positionals: positions,
             Options: [.. common.Concat(route.Command.Options).Select(option =>
                 new OptionView(Name: option.Name, Type: option is Option<bool> ? "flag" : "string",
-                    Required: route.Purpose == InspectionPurpose.Plan && option.Name == "--plan"))]);
+                    Required: route.Purpose == InspectionPurpose.Plan && option.Name == "--plan"))])
+        {
+            Effect = route.Purpose == InspectionPurpose.Audit ? "audit" : "static",
+        };
     }
 }

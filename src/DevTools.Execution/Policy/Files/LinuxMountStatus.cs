@@ -6,5 +6,7 @@ namespace DevTools.Execution.Policy.Files;
 [StructLayout(LayoutKind.Explicit, Size = 128)]
 internal struct LinuxMountStatus
 {
+    [FieldOffset(8)] internal ulong FragmentSize;
+    [FieldOffset(32)] internal ulong AvailableBlocks;
     [FieldOffset(72)] internal ulong Flags;
 }

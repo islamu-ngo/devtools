@@ -10,9 +10,10 @@ namespace DevTools.Execution.Policy;
 public sealed class PolicyReader(HostRestrictions host, TimeProvider clock)
 {
     public PolicySnapshot Read(RepositoryRoot root, PolicyLocation? location) =>
-        ReadSnapshot(root: root, location: location, hostFingerprint: null);
+        ReadSnapshot(root: root, location: location, hostFingerprint: null, audits: null);
 
-    internal PolicySnapshot ReadSnapshot(RepositoryRoot root, PolicyLocation? location, PolicyFingerprint? hostFingerprint)
+    internal PolicySnapshot ReadSnapshot(RepositoryRoot root, PolicyLocation? location, PolicyFingerprint? hostFingerprint,
+        AuditHost? audits)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(host);
@@ -56,6 +57,9 @@ public sealed class PolicyReader(HostRestrictions host, TimeProvider clock)
         }
 
         var resolver = new PolicyResolver(repository: declarations, host: host, approval: review);
-        return new PolicySnapshot(declarations: declarations, resolver: resolver, clock: clock, custody: custody);
+        return new PolicySnapshot(declarations: declarations, resolver: resolver, clock: clock, custody: custody)
+        {
+            Audits = audits, Producer = host.Binding.Producer,
+        };
     }
 }

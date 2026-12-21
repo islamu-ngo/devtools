@@ -21,6 +21,9 @@ public sealed class PolicySnapshot
     }
 
     public RepositoryPolicy Declarations { get; }
+    internal AuditHost? Audits { get; init; }
+    internal RepositoryRoot Root => _custody.Root;
+    internal ProducerKey Producer { get; init; }
     public SelectionResolver Selection => _resolver.Selection;
     public SelectionGeneration Generation => _resolver.Generation;
 

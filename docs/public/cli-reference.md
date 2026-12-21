@@ -2,7 +2,7 @@
 
 [Public documentation](README.md) · [Getting started](getting-started.md) · [Troubleshooting](troubleshooting.md)
 
-**Contributor build, not a release.** `islamu` below stands for the approved local entry. The [built CLI](../../PROJECTS.md#serial-verification) supports static inspection on provisioned Linux x64. No consumer package is available. Check the [release record](changelog/README.md) before scripting adoption.
+**Contributor build, not a release.** `islamu` below stands for the approved local entry. The [built CLI](../../PROJECTS.md#serial-verification) supports static inspection and a provisioned read-only audit on Linux x64. No consumer package is available. Check the [release record](changelog/README.md) before scripting adoption.
 
 ## Choose an operation
 
@@ -33,6 +33,26 @@ Completion also uses text to the right of the cursor. In `islamu v beta.login --
 
 Normal query output contains one literal candidate per line. `--format json` returns the same ordered `candidates` as data. Treat an invalid frame, failed binding or timeout as no suggestions. Never execute the returned text or treat suggestions as verified requests.
 
+## Run a registered audit
+
+`islamu audit dependencies --format json` runs a check only if an independent local review registers that audit and approves its exact configuration. The name is illustrative; no real consumer checker ships here. `explain audit dependencies` remains static. Neither request accepts project, profile, provider, framework or runtime selectors.
+
+Unlike inspection, `audit` writes private records. The checker sees copies of the declarations, not the checkout. It runs offline with private temporary storage. A successful result has `purpose: audit`, `strength: repository-check`, `authority: local`, `settlement: settled`, `complete: true` and `outcome: success`. It does not certify dependencies generally, verify your application, or replace required checks.
+
+| Audit exit | Meaning |
+|---|---|
+| `0` | The registered check passed and its evidence was sealed. |
+| `3` | A prerequisite such as approval or the checker is unavailable. |
+| `4` | The lease is busy. This request started no checker. |
+| `5` | The checker explicitly reported failure. Its native exit stays private. |
+| `7` | The caller cancelled the audit. |
+| `8` | Evidence is insufficient. Check `reasons` for an invalid response, timeout or unresolved history. |
+| `9` | The reviewed inputs drifted. Review the current selection before proceeding. |
+| `10` | An infrastructure failure prevented a reliable checker verdict. |
+| `11` | Required output delivery failed. This does not erase the recorded decision. |
+
+An inconsistent prior run blocks dispatch even when its record hashes match. Ask the owner to reconcile it. Do not rerun just because output was lost.
+
 ## Future execution and history routes
 
 The following are alternatives, **not** steps to run in order. The current CLI rejects them. A preview never falls through to execution.
@@ -44,7 +64,6 @@ The following are alternatives, **not** steps to run in order. The current CLI r
 | `islamu verify beta.login --profile unit --fast` | Use incremental build feedback with the same required behavior | Fresh verification or permission to omit tests |
 | `islamu test editor-pure` | Execute the named, bounded suite | Independent behavior coverage |
 | `islamu build production` | Compile the declared roots for a build profile | Test execution |
-| `islamu audit dependencies` | Check an allowlisted repository property | General security clearance |
 | `islamu status` / `islamu evidence <run-id>` | Inspect local records without starting work | A new observation, or that the original operation passed |
 | `islamu resume <run-id>` | Check exclusive ownership and the exact recorded state before any continuation | Permission to repeat a step whose outcome is unknown |
 
@@ -70,7 +89,7 @@ The following are alternatives, **not** steps to run in order. The current CLI r
 
 `--format auto` and `--format plain` use non-animated text in this build. For `--format json`, require one [version 1 document](../../schemas/result.schema.json) on standard output, at most 256 KiB including its final newline. Do not combine JSON with display switches. Reject truncation, duplicate properties, unknown versions and inconsistent exit status. If `complete` is false, repeat the same list or description with `--cursor <nextCursor>` until complete. A stale cursor requires fresh inspection, not execution from a partial list.
 
-Exit `0` means the inspection succeeded, **not** that the work is approved. A preview may report `readiness: blocked` or `unknown`. Exit `2` means usage or selection failed; `3` means unavailable inputs, a blocked diagnosis or an answer too large to deliver. Cancellation, infrastructure and delivery failures use `7`, `10` and `11`. A failed delivery may leave no usable document.
+For static inspection, exit `0` means the inspection succeeded, **not** that the work is approved. A preview may report `readiness: blocked` or `unknown`. Exit `2` means usage or selection failed; `3` means unavailable inputs, a blocked diagnosis or an answer too large to deliver. Cancellation, infrastructure and delivery failures use `7`, `10` and `11`. A failed delivery may leave no usable document.
 
 A preview's `selectionRef` identifies the selected intent. It is not consent, an access grant or proof that source bytes are unchanged. The future execution option `--expect-selection` is unavailable. Never turn displayed text into a command.
 

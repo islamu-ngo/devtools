@@ -65,7 +65,7 @@ internal sealed class PolicyExample
             {
                 [basic] = new[] { PlannedEffect.Build, PlannedEffect.Discover, PlannedEffect.Assert }.ToFrozenSet(),
             }.ToFrozenDictionary(),
-            RegisteredAudits = FrozenDictionary<ResourceKey, Sha256Digest>.Empty,
+            RegisteredAudits = FrozenDictionary<ResourceKey, AuditRegistration>.Empty,
         };
     }
 

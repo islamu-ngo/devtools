@@ -57,7 +57,7 @@ The following tools are provisioned on the Linux worker only. Their upstream lic
 
 ## 6. Build and test dependencies
 
-The [Core lock](src/DevTools.Core/packages.lock.json) and [Execution lock](src/DevTools.Execution/packages.lock.json) include [Microsoft.NET.ILLink.Tasks 11.0.1](https://www.nuget.org/packages/Microsoft.NET.ILLink.Tasks/11.0.1) from NuGet.org (MIT). This private SDK dependency supplies build-time analysis only. Neither production library's runtime manifest contains a third-party package.
+The [Core lock](src/DevTools.Core/packages.lock.json) and [Execution lock](src/DevTools.Execution/packages.lock.json) include [Microsoft.NET.ILLink.Tasks 11.0.1](https://www.nuget.org/packages/Microsoft.NET.ILLink.Tasks/11.0.1) from NuGet.org (MIT). This private SDK dependency supplies build-time analysis only. Core has no third-party runtime package. Execution references Bullseye directly; the CLI and Tests receive it transitively (section 8).
 
 The [Tests](tests/DevTools.Tests/packages.lock.json), [Alpha](tests/fixtures/DevTools.Alpha/packages.lock.json) and [Beta](tests/fixtures/DevTools.Beta/packages.lock.json) locks share six test packages from NuGet.org. All six declare MIT in their package metadata. Only Tests also references Core and Execution and uses the schema packages below. These dependencies are restored for contributor checks, not vendored, shipped inside a tool or installed in consumer applications.
 
@@ -83,6 +83,14 @@ The four packages below declare [Apache-2.0](https://www.apache.org/licenses/LIC
 
 ## 7. CLI dependency
 
-The [CLI lock](src/DevTools.Cli/packages.lock.json) includes the private SDK analyzer dependency described above and [System.CommandLine 3.0.1](https://www.nuget.org/packages/System.CommandLine/3.0.1) from Microsoft. The `net11.0` CLI selects the `net10.0` asset with no transitive runtime packages. The upstream package declares the MIT license. The MIT permission, inclusion condition and warranty disclaimer reproduced in section 1 apply to this component with its own copyright notice:
+The [CLI lock](src/DevTools.Cli/packages.lock.json) includes the private SDK analyzer dependency described above and [System.CommandLine 3.0.1](https://www.nuget.org/packages/System.CommandLine/3.0.1) from Microsoft. The `net11.0` CLI selects the `net10.0` System.CommandLine asset. System.CommandLine itself has no runtime package dependencies. The upstream package declares the MIT license. The MIT permission, inclusion condition and warranty disclaimer reproduced in section 1 apply to this component with its own copyright notice:
 
 > © Microsoft Corporation. All rights reserved.
+
+## 8. Bullseye
+
+[Bullseye 6.3.0](https://www.nuget.org/packages/Bullseye/6.3.0) by the Bullseye contributors is used unmodified by DevTools.Execution for its target graph. The NuGet package declares [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The selected `lib/net10.0/Bullseye.dll` has no runtime package dependencies. The archive contains no separate NOTICE file. Include this attribution and a copy of the Apache License 2.0 with any distribution of that assembly.
+
+## 9. Separately provisioned Linux isolation
+
+Bubblewrap is a host prerequisite, not a bundled library or tool. No part of its source or binary is redistributed here. The qualified worker's installation reports LGPL-2.1-or-later. Provision and verify it independently under the applicable host distribution terms.
