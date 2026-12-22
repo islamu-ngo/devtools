@@ -3,6 +3,7 @@ using System.IO.Pipes;
 using System.Runtime.Versioning;
 using DevTools.Core.Execution;
 using DevTools.Execution.Journal;
+using DevTools.Execution.Membership;
 
 namespace DevTools.Execution.Custody;
 
@@ -14,6 +15,7 @@ internal sealed class OwnedChild(RunStore store, LinuxSandbox sandbox, Delegated
     private static readonly TimeSpan _settlement = TimeSpan.FromSeconds(10);
 
     internal bool Started { get; private set; }
+    internal ReadOnlyMemory<byte> Discovery { get; private set; }
     internal System.Runtime.InteropServices.PosixSignal? Signal { get; private set; }
 
     internal async Task<Settlement> RunAsync(Action revalidate, CancellationToken cancellation)
@@ -25,7 +27,7 @@ internal sealed class OwnedChild(RunStore store, LinuxSandbox sandbox, Delegated
         child.StandardInput.Close();
         Started = true;
         using var drainage = new CancellationTokenSource();
-        var stdout = new ChildPipe();
+        var stdout = sandbox.IsDiscovery ? new ChildPipe(DiscoveryReader.MaximumBytes) : new ChildPipe();
         var stderr = new ChildPipe();
         Task output = stdout.DrainAsync(child.StandardOutput.BaseStream, drainage.Token);
         Task errors = stderr.DrainAsync(child.StandardError.BaseStream, drainage.Token);
@@ -80,6 +82,10 @@ internal sealed class OwnedChild(RunStore store, LinuxSandbox sandbox, Delegated
                 return new Settlement();
             }
             Signal = observed.Signal;
+            if (sandbox.IsDiscovery && stderr.Empty)
+            {
+                Discovery = stdout.Content;
+            }
             return new Settlement
             {
                 ExitCode = observed.ExitCode, Signaled = observed.Signal.HasValue,

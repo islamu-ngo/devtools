@@ -94,6 +94,10 @@ internal sealed class CompletionQuery(RootCommand root, CommandRoute[] routes, P
             return editing == presentation.Format && scope.Compatible(request, words) ? presentation.AvailableFormats(parsed) : [];
         }
 
+        if (route.Purpose == InspectionPurpose.Compare)
+        {
+            return words.Length == 0 && editing is null ? ["membership"] : [];
+        }
         PolicySnapshot snapshot = scope.Inspect(request.Repository);
         ResourceCatalog catalog = snapshot.Declarations.Catalog;
         if (request.Bind(catalog) is not SelectionConstraints constraints)

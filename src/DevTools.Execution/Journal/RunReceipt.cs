@@ -21,18 +21,25 @@ internal sealed record RunReceipt
     public required bool FailedReply { get; init; }
 
     public string? OutputBinding { get; init; }
+    public DiscoveryReceipt? Discovery { get; init; }
 
     internal bool SupportsSeal(RunIntent intent)
     {
         bool build = intent.Build is not null;
+        bool discovery = intent.Discovery is not null;
         Sha256Digest binding = default;
         if (ElapsedMilliseconds < 0 ||
             !Enum.TryParse(Completion, out ExecutionCompletion completion) || completion.ToString() != Completion ||
             (build && (intent.Audit is not null || intent.Checker is not null || AcceptedReply || FailedReply ||
                 completion == ExecutionCompletion.ReviewConfirmed)) ||
+            (intent.Discovery is { } source && (!build || !Sha256Digest.TryParse(source.RuntimeDigest, out _) ||
+                !RunKey.TryParse(source.BuildRun, out _) || source.BuildRun == Run ||
+                completion == ExecutionCompletion.BuildInspected)) ||
+            ((discovery && OutputBinding is not null) != (Discovery is not null)) ||
+            (!discovery && completion == ExecutionCompletion.DiscoveryInspected) ||
             (!build && (intent.Audit is null || !Sha256Digest.TryParse(intent.Checker, out _) ||
                 completion == ExecutionCompletion.BuildInspected)) ||
-            (OutputBinding is not null && (completion != ExecutionCompletion.BuildInspected || ExitCode != 0 ||
+            (OutputBinding is not null && (completion is not (ExecutionCompletion.BuildInspected or ExecutionCompletion.DiscoveryInspected) || ExitCode != 0 ||
                 Signal is not null || !Sha256Digest.TryParse(OutputBinding, out binding))) ||
             (Signal is not null && !IsLinuxSignal(Signal)))
         {

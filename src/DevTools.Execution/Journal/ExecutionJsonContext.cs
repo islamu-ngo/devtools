@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using DevTools.Execution.Builds;
+using DevTools.Execution.Membership;
 
 namespace DevTools.Execution.Journal;
 
@@ -12,6 +13,8 @@ namespace DevTools.Execution.Journal;
     RespectRequiredConstructorParameters = true,
     MaxDepth = 32)]
 [JsonSerializable(typeof(BuildProperties))]
+[JsonSerializable(typeof(DiscoveryDocument))]
+[JsonSerializable(typeof(MembershipDelta))]
 [JsonSerializable(typeof(BuildEvaluation))]
 [JsonSerializable(typeof(RunIntent))]
 [JsonSerializable(typeof(LaunchReceipt))]

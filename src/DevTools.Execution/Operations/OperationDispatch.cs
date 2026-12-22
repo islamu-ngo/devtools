@@ -7,20 +7,24 @@ using DevTools.Core.Policy;
 using DevTools.Core.Selection;
 using DevTools.Execution.Custody;
 using DevTools.Execution.Journal;
+using DevTools.Execution.Membership;
 using DevTools.Execution.Policy;
 
 namespace DevTools.Execution.Operations;
 
 [SupportedOSPlatform("linux")]
 internal sealed class OperationDispatch(PolicySnapshot snapshot, ExecutionHost host, ResolvedRequest request,
-    SdkBuild? build, TimeProvider clock)
+    SdkBuild? build, TimeProvider clock, NativeDiscovery? discovery = null)
 {
-    private readonly LinuxSandbox _sandbox = new(host, build);
+    private readonly LinuxSandbox _sandbox = new(host, build, discovery);
     private readonly long _start = clock.GetTimestamp();
     private OwnedChild? _child;
     private Settlement? _settlement;
 
     internal ExecutionResult Result { get; private set; } = new(ExecutionOutcome.Unavailable);
+    internal Func<bool>? DomainCheck { get; init; }
+    internal OutputBinding? Runtime { get; private set; }
+    internal string? Entry { get; private set; }
     private Sha256Digest Checker => host.Checks[request.Plan.Selected.Subject].Checker;
 
     internal async Task ExecuteAsync(CancellationToken cancellation)
@@ -39,13 +43,19 @@ internal sealed class OperationDispatch(PolicySnapshot snapshot, ExecutionHost h
         }
         Result = new ExecutionResult(ExecutionOutcome.Unresolved) { Run = run, Request = request };
         var store = new RunStore(store: host.Store, key: run, intent: Intent(run));
-        if (build is null)
+        if (discovery is not null)
+        {
+            DurableFiles.Publish(store.Payload, "isolated.json", "{}"u8);
+        }
+        else if (build is null)
         {
             PrepareAudit(store, checker);
         }
         else
         {
-            build.Snapshot.Materialize(DurableFiles.CreateDirectory(store.Payload, "source"));
+            string source = DurableFiles.CreateDirectory(store.Payload, "source");
+            build.Snapshot.Materialize(source);
+            build.Feed?.Materialize(source);
         }
         ResourceLimits limits = snapshot.Declarations.Limits;
         var group = host.DelegatedCgroup ? new DelegatedGroup(run, limits.MemoryMiB) : null;
@@ -65,21 +75,22 @@ internal sealed class OperationDispatch(PolicySnapshot snapshot, ExecutionHost h
                 _settlement = _settlement with { AcceptedReply = false, FailedReply = false };
                 if (_settlement is { ExitCode: 0, Signaled: false } && !deadline.IsCancellationRequested)
                 {
-                    _settlement = _settlement with { OutputBinding = InspectOutput(build, store) };
+                    _settlement = _settlement with { OutputBinding = InspectOutput(store) };
                 }
             }
             completion = cancellation.IsCancellationRequested ? ExecutionCompletion.CallerCancelled
                 : timeout.IsCancellationRequested ? ExecutionCompletion.DeadlineExpired
                 : !Reviewed() ? ExecutionCompletion.ReviewLost
+                : discovery is not null ? ExecutionCompletion.DiscoveryInspected
                 : build is null ? ExecutionCompletion.ReviewConfirmed : ExecutionCompletion.BuildInspected;
-            if (completion != ExecutionCompletion.BuildInspected)
+            if (completion is not (ExecutionCompletion.BuildInspected or ExecutionCompletion.DiscoveryInspected))
             {
                 _settlement = _settlement with { OutputBinding = default };
             }
             return _settlement.Decide(completion);
         });
         long elapsed = (long)clock.GetElapsedTime(_start).TotalMilliseconds;
-        Result = Result with { Started = _child.Started, ElapsedMilliseconds = elapsed };
+        Result = Result with { Started = _child.Started, OperationsStarted = _child.Started ? 1 : 0, ElapsedMilliseconds = elapsed };
         if (_settlement is not { Settled: true } settled || outcome == ExecutionOutcome.Unresolved)
         {
             return;
@@ -92,6 +103,7 @@ internal sealed class OperationDispatch(PolicySnapshot snapshot, ExecutionHost h
             StdoutClosed = settled.StandardOutputClosed, StderrClosed = settled.StandardErrorClosed,
             AcceptedReply = settled.AcceptedReply, FailedReply = settled.FailedReply,
             OutputBinding = settled.OutputBinding.IsValid ? settled.OutputBinding.Hex : null,
+            Discovery = settled.OutputBinding.IsValid ? discovery?.Receipt : null,
         });
         Result = Result with
         {
@@ -100,15 +112,22 @@ internal sealed class OperationDispatch(PolicySnapshot snapshot, ExecutionHost h
         };
     }
 
-    private static Sha256Digest InspectOutput(SdkBuild build, RunStore store)
+    private Sha256Digest InspectOutput(RunStore store)
     {
         try
         {
-            var outputs = new BuildInspection(build, store).Inspect();
-            return outputs.Unchanged() ? outputs.Digest : default;
+            if (discovery is not null)
+            {
+                return discovery.Inspect(bytes: _child!.Discovery, mapping: snapshot.Declarations.Traits, store: store);
+            }
+            var inspection = new BuildInspection(build ?? throw new InvalidOperationException(), store);
+            Runtime = inspection.Inspect();
+            Entry = inspection.Entry;
+            return Runtime.Unchanged() ? Runtime.Digest : default;
         }
         catch (Exception error) when (error is JsonException or IOException or InvalidOperationException or
-            InvalidDataException or KeyNotFoundException or ArgumentException or UnauthorizedAccessException)
+            InvalidDataException or KeyNotFoundException or ArgumentException or UnauthorizedAccessException or
+            FormatException or BadImageFormatException)
         {
             return default;
         }
@@ -128,7 +147,8 @@ internal sealed class OperationDispatch(PolicySnapshot snapshot, ExecutionHost h
     }
 
     private bool Reviewed() => snapshot.Inspect(request) is PolicyReviewed { Authority: AuthorityTier.Local } &&
-        (build is null || build.Snapshot.Unchanged());
+        (DomainCheck?.Invoke() ?? true) && (build is null || build.Snapshot.Unchanged()) &&
+        (discovery is null || discovery.Unchanged());
 
     private void PrepareAudit(RunStore store, ReadOnlyMemory<byte> checker)
     {
@@ -153,6 +173,7 @@ internal sealed class OperationDispatch(PolicySnapshot snapshot, ExecutionHost h
         Producer = snapshot.Producer.Value, Configuration = request.Plan.Selected.Key.Value,
         Profile = request.Plan.Selected.Profile.Id, Sandbox = host.Sandbox.Hex,
         Audit = build is null ? request.Plan.Selected.Subject.Id : null, Checker = build is null ? Checker.Hex : null,
+        Discovery = discovery?.Intent,
         Build = build is null ? null : new BuildIntent(
             ToolRuntime: Environment.Version.ToString(), ConsumerSdk: build.Registration.Sdk.ToString(),
             WorkingDirectory: SdkBuild.Source, Project: build.Project, Solution: request.Plan.Selected.Solution?.Id,

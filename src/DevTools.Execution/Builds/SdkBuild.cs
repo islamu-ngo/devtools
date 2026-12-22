@@ -2,6 +2,7 @@ using System.Runtime.Versioning;
 using DevTools.Core.Catalog;
 using DevTools.Core.Selection;
 using DevTools.Execution.Journal;
+using DevTools.Execution.Membership;
 using DevTools.Execution.Policy;
 
 namespace DevTools.Execution.Builds;
@@ -13,6 +14,8 @@ internal sealed class SdkBuild
     internal const string Artifacts = "/tmp/artifacts";
     internal const string Evaluation = "evaluation.json";
     internal const string Config = Source + "/NuGet.Config";
+    internal const string FeedPath = Source + "/.feed";
+    internal const string Packages = Artifacts + "/packages";
 
     internal SdkBuild(PolicySnapshot policy, WorkPlan plan, BuildRegistration registration)
     {
@@ -41,6 +44,7 @@ internal sealed class SdkBuild
     }
 
     internal ConfiguredRoot Root { get; }
+    internal ProducerFeed? Feed { get; init; }
     internal BuildRegistration Registration { get; }
     internal InputSnapshot Snapshot { get; }
     internal string Project { get; }
@@ -80,6 +84,11 @@ internal sealed class SdkBuild
         yield return "BuildInParallel=false";
         yield return "RestoreDisableParallel=true";
         yield return "DisableTransitiveFrameworkReferenceDownloads=true";
+        if (Feed is not null)
+        {
+            yield return "RestoreSources=" + FeedPath;
+            yield return "RestorePackagesPath=" + Packages;
+        }
         if (Root.Runtime is ResourceKey runtime)
         {
             yield return "RuntimeIdentifier=" + runtime.Id;

@@ -59,7 +59,7 @@ public sealed class PolicyReader(HostRestrictions host, TimeProvider clock)
         var resolver = new PolicyResolver(repository: declarations, host: host, approval: review);
         return new PolicySnapshot(declarations: declarations, resolver: resolver, clock: clock, custody: custody)
         {
-            Execution = execution, Producer = host.Binding.Producer,
+            Execution = execution, Producer = host.Binding.Producer, Approval = review,
         };
     }
 }

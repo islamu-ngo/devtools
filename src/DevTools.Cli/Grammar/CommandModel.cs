@@ -3,7 +3,6 @@ using System.CommandLine.Parsing;
 using DevTools.Cli.Completion;
 using DevTools.Cli.Inspection;
 using DevTools.Cli.Output;
-using DevTools.Core.Catalog;
 using DevTools.Core.Selection;
 using DevTools.Core.Execution;
 using DevTools.Execution.Operations;
@@ -28,6 +27,7 @@ internal sealed class CommandModel
         new("verify", InspectionPurpose.Plan, "Preview a capability with --plan. Execution is unavailable."),
         new("audit", InspectionPurpose.Audit, "Run one externally registered read-only repository check."),
         new("build", InspectionPurpose.Build, "Build an approved Release configuration without running tests."),
+        new("compare", InspectionPurpose.Compare, "Compare membership across all admitted modules without running assertions or approving changes."),
     ];
     private readonly ResultWriter _writer;
     private readonly StaticInspection _inspection;
@@ -64,7 +64,7 @@ internal sealed class CommandModel
                 route.Command.Subcommands.Add(script);
                 route.Command.SetAction(_ => writer.Invalid());
             }
-            else if (route.Purpose is InspectionPurpose.Audit or InspectionPurpose.Build)
+            else if (route.Purpose is InspectionPurpose.Audit or InspectionPurpose.Build or InspectionPurpose.Compare)
             {
                 route.Command.SetAction((parsed, token) => ExecuteAsync(route, parsed, execution, token));
             }
@@ -78,18 +78,35 @@ internal sealed class CommandModel
 
     private async Task<int> ExecuteAsync(CommandRoute route, ParseResult parsed, LocalExecution? execution, CancellationToken token)
     {
-        if (route.Bind(parsed) is not { Subject: SubjectSelector subject } request)
+        if (route.Bind(parsed) is not InspectionRequest request)
         {
             return _writer.Invalid();
         }
-        ExecutionResult result = OperatingSystem.IsLinux() && execution is not null
-            ? await execution.RunAsync(repository: request.Repository, subject: subject, bind: request.Bind, cancellation: token)
-            : new ExecutionResult(ExecutionOutcome.Unavailable);
-        if (result.Outcome == ExecutionOutcome.InvalidSelection)
+        ExecutionResult result;
+        ExecutionView view;
+        if (request.Comparison)
+        {
+            result = OperatingSystem.IsLinux() && execution is not null
+                ? await execution.CompareAsync(repository: request.Repository, cancellation: token)
+                : new ExecutionResult(ExecutionOutcome.Unavailable);
+            view = ExecutionView.Comparison(result);
+        }
+        else if (request.Subject is SubjectSelector subject)
+        {
+            result = OperatingSystem.IsLinux() && execution is not null
+                ? await execution.RunAsync(repository: request.Repository, subject: subject, bind: request.Bind, cancellation: token)
+                : new ExecutionResult(ExecutionOutcome.Unavailable);
+            if (result.Outcome == ExecutionOutcome.InvalidSelection)
+            {
+                return _writer.Invalid();
+            }
+            view = ExecutionView.From(result: result, operation: subject.Operation);
+        }
+        else
         {
             return _writer.Invalid();
         }
-        int delivered = _writer.WriteExecution(ExecutionView.From(result: result, operation: subject.Operation));
+        int delivered = _writer.WriteExecution(view);
         if (delivered == (int)ExitCode.Delivery && OperatingSystem.IsLinux())
         {
             result.RecordDeliveryFailure();

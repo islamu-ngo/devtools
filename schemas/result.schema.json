@@ -4,10 +4,52 @@
   "title": "DevTools local result",
   "oneOf": [
     { "$ref": "#/$defs/inspection" },
+    { "$ref": "#/$defs/comparison" },
     { "$ref": "#/$defs/build" },
     { "$ref": "#/$defs/audit" }
   ],
   "$defs": {
+    "comparison": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "purpose", "strength", "authority", "outcome", "complete", "settlement", "operationsStarted", "elapsedMilliseconds", "reasons", "nextActions"],
+      "properties": {
+        "schemaVersion": { "const": 1 }, "purpose": { "const": "compare-membership" }, "strength": { "const": "comparison-only" },
+        "authority": { "enum": ["local", "none"] }, "complete": { "type": "boolean" },
+        "settlement": { "enum": ["settled", "unknown", "not-started"] },
+        "operationsStarted": { "type": "integer", "minimum": 0, "maximum": 128 },
+        "elapsedMilliseconds": { "type": "integer", "minimum": 0 },
+        "outcome": { "enum": ["initial", "changed", "unchanged", "unavailable"] },
+        "run": { "type": "string", "pattern": "^[a-f0-9]{32}$", "not": { "const": "00000000000000000000000000000000" } },
+        "declarations": { "$ref": "#/$defs/digest" }, "policy": { "$ref": "#/$defs/digest" },
+        "proposalDigest": { "$ref": "#/$defs/digest" },
+        "added": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "removed": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "obligationsMatch": { "type": "boolean" }, "localMatches": { "type": "boolean" },
+        "reasons": { "type": "array", "maxItems": 1, "items": { "enum": ["no-trusted-base", "unavailable", "busy", "unresolved", "cancelled", "timed-out", "invalid-response", "build-failed", "invalid-output", "drift", "infrastructure"] } },
+        "nextActions": { "type": "array" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "outcome": { "const": "unavailable" } } },
+          "then": { "properties": {
+            "authority": { "const": "none" }, "complete": { "const": false }, "nextActions": { "const": ["review-prerequisites"] },
+            "reasons": { "minItems": 1 }, "proposalDigest": false, "added": false, "removed": false, "obligationsMatch": false, "localMatches": false
+          } },
+          "else": {
+            "required": ["run", "declarations", "policy", "proposalDigest", "added", "removed", "obligationsMatch", "localMatches"],
+            "properties": { "settlement": { "const": "settled" }, "operationsStarted": { "minimum": 2, "multipleOf": 2 }, "nextActions": { "const": ["review-proposal"] } },
+            "if": { "properties": { "outcome": { "const": "initial" } } },
+            "then": { "properties": { "authority": { "const": "none" }, "complete": { "const": false }, "reasons": { "const": ["no-trusted-base"] }, "removed": { "const": 0 }, "localMatches": { "const": false } } },
+            "else": {
+              "properties": { "authority": { "const": "local" }, "complete": { "const": true } },
+              "if": { "properties": { "outcome": { "const": "unchanged" } } },
+              "then": { "properties": { "added": { "const": 0 }, "removed": { "const": 0 }, "reasons": { "maxItems": 0 }, "localMatches": { "const": true }, "obligationsMatch": { "const": true } } },
+              "else": { "properties": { "reasons": { "const": ["drift"] } } }
+            }
+          }
+        }
+      ]
+    },
     "build": {
       "type": "object", "additionalProperties": false,
       "required": ["schemaVersion", "purpose", "strength", "authority", "outcome", "complete", "settlement", "operationsStarted", "elapsedMilliseconds", "reasons", "nextActions"],
@@ -218,12 +260,16 @@
       "else": {
         "if": { "properties": { "name": { "const": "build" } } },
         "then": { "properties": { "effect": { "const": "build" } } },
-        "else": { "properties": { "effect": { "const": "static" } } }
+        "else": {
+          "if": { "properties": { "name": { "const": "compare" } } },
+          "then": { "properties": { "effect": { "const": "compare" }, "positionals": { "const": ["membership"] } } },
+          "else": { "properties": { "effect": { "const": "static" } } }
+        }
       },
       "required": ["name", "description", "positionals", "options", "effect", "formats", "exclusions"],
       "properties": {
-        "name": { "enum": ["version", "list", "describe", "verify", "doctor", "explain", "completion", "audit", "build"] },
-        "description": { "$ref": "#/$defs/text" }, "effect": { "enum": ["static", "audit", "build"] },
+        "name": { "enum": ["version", "list", "describe", "verify", "doctor", "explain", "completion", "audit", "build", "compare"] },
+        "description": { "$ref": "#/$defs/text" }, "effect": { "enum": ["static", "audit", "build", "compare"] },
         "positionals": { "type": "array", "items": { "$ref": "#/$defs/text" } },
         "formats": { "const": ["auto", "plain", "json"] },
         "exclusions": { "type": "array", "items": { "$ref": "#/$defs/text" } },

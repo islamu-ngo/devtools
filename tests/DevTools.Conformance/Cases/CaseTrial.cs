@@ -42,6 +42,7 @@ internal sealed class CaseTrial
 
         _root.Create();
         Reserve("started");
+        await CaseControls.VerifyTransportAsync();
         var launch = new FixtureLaunch(Module: _module, Selection: TrialFilter.DiscoveryOnly);
         string discovery = await launch.DiscoverJsonAsync();
         ImmutableArray<DiscoveredCase> rows = RequireInventory(discovery);
@@ -68,7 +69,7 @@ internal sealed class CaseTrial
             throw new InvalidDataException("Missing admission or unapproved native artifact.");
         }
 
-        using JsonDocument discovery = NativeJson.Read(new FileInfo(Path.Combine(_root.FullName, "discovery.json")));
+        using JsonDocument discovery = NativeJson.ReadDiscovery(new FileInfo(Path.Combine(_root.FullName, "discovery.json")));
         ImmutableArray<DiscoveredCase> rows = RequireInventory(discovery.RootElement.GetRawText());
         using JsonDocument report = NativeJson.Read(results.EnumerateFiles("*.tunit-report.json").Single());
         var reader = new CompanionReport(_module);

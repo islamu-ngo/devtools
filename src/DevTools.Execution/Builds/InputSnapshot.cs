@@ -32,6 +32,7 @@ internal sealed class InputSnapshot
             }
             PolicyFile file = _root.ReadInput(path);
             remaining -= file.Content.Length;
+            Size += file.Content.Length;
             if (remaining < 0 || Sha256Digest.Compute(file.Content.Span) != approved)
             {
                 throw new IOException("Input differs from its approval.");
@@ -65,6 +66,7 @@ internal sealed class InputSnapshot
     }
 
     internal FrozenSet<string> Paths { get; }
+    internal long Size { get; }
 
     internal bool Unchanged()
     {

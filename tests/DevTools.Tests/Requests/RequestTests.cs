@@ -42,7 +42,9 @@ public sealed class RequestTests
         [
             ["@request.rsp"], ["[suggest]", "list"], ["--bogus", "--help"], ["unknown", "--version"],
             ["verify", "--bogus", "--plan"], ["verify", "login"], ["verify", "login", "--plan", "--plan"],
-            ["verify", "login", "--plan", "--compare-membership"], ["compare", "membership"],
+            ["verify", "login", "--plan", "--compare-membership"], ["compare"], ["compare", "membership", "extra"],
+            ["compare", "membership", "--project", "alpha"], ["compare", "membership", "--profile", "unit"],
+            ["compare", "membership", "--fast"], ["compare", "membership", "--plan"], ["compare", "other"],
             ["verify", "login", "--plan", "--project", "beta", "--project", "beta"],
             ["verify", "login", "--plan", "--", "--filter"], ["explain", "audit", "dependencies", "--project", "alpha"],
             ["list", "profiles", "--profile", "unit"], ["doctor", "--fast"], ["list", "--no-color"],

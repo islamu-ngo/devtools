@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using DevTools.Conformance.Sdk;
 
 namespace DevTools.Conformance.Producer;
 
@@ -15,6 +16,12 @@ internal static class NativeJson
         return JsonDocument.Parse(utf8Json: stream, options: _strict);
     }
 
+    internal static JsonDocument ReadDiscovery(FileInfo file)
+    {
+        using FileStream stream = Open(file, DiscoveryOutput.MaximumBytes);
+        return JsonDocument.Parse(utf8Json: stream, options: _strict);
+    }
+
     internal static JsonDocument ReadSealed(FileInfo file, string expectedDigest)
     {
         using FileStream stream = Open(file);
@@ -27,10 +34,9 @@ internal static class NativeJson
         return JsonDocument.Parse(utf8Json: bytes, options: _strict);
     }
 
-    private static FileStream Open(FileInfo file)
+    private static FileStream Open(FileInfo file, int maximumBytes = 4 * 1024 * 1024)
     {
-        const int MaximumSize = 4 * 1024 * 1024;
-        if (file.LinkTarget is not null || file.Length is <= 0 or > MaximumSize)
+        if (file.LinkTarget is not null || file.Length <= 0 || file.Length > maximumBytes)
         {
             throw new InvalidDataException("Missing, redirected or oversized native evidence.");
         }

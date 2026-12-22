@@ -51,7 +51,12 @@ internal static class SafeProjection
             PolicyReviewed reviewed => result with
             {
                 Readiness = "unknown",
-                Reasons = reviewed.Membership == MembershipKnowledge.Unknown ? ["membership-unknown"] : [],
+                Reasons = reviewed.Membership switch
+                {
+                    MembershipKnowledge.Unknown => ["membership-unknown"],
+                    MembershipKnowledge.Reviewed => ["membership-reviewed"],
+                    _ => [],
+                },
                 NextActions = [new("review-prerequisites")],
             },
         };

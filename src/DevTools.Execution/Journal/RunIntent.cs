@@ -13,6 +13,7 @@ internal sealed record RunIntent
     public required string Producer { get; init; }
     public string? Audit { get; init; }
     public BuildIntent? Build { get; init; }
+    public DiscoveryIntent? Discovery { get; init; }
     public required string Configuration { get; init; }
     public required string Profile { get; init; }
     public string? Checker { get; init; }

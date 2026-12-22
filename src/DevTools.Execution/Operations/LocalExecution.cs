@@ -8,6 +8,7 @@ using DevTools.Core.Selection;
 using DevTools.Execution.Builds;
 using DevTools.Execution.Custody;
 using DevTools.Execution.Journal;
+using DevTools.Execution.Membership;
 using DevTools.Execution.Policy;
 
 namespace DevTools.Execution.Operations;
@@ -27,6 +28,52 @@ public sealed class LocalExecution
         _custody = custody;
     }
 
+    public async Task<ExecutionResult> CompareAsync(string? repository, CancellationToken cancellation)
+    {
+        ComparisonRun? comparison = null;
+        try
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (IsAutomation())
+            {
+                return new ExecutionResult(ExecutionOutcome.Unavailable);
+            }
+            PolicySnapshot snapshot = new LocalProvisioning(_clock).Inspect(
+                invocationDirectory: Environment.CurrentDirectory, requested: repository);
+            if (snapshot.Execution is not { Comparison: not null } host ||
+                snapshot.InspectDeclarations() is not PolicyReviewed { Authority: AuthorityTier.Local })
+            {
+                return new ExecutionResult(ExecutionOutcome.Unavailable);
+            }
+            using IDisposable? lease = _custody.TryAcquire(host.Store, snapshot.Declarations.Limits);
+            if (lease is null)
+            {
+                return new ExecutionResult(ExecutionOutcome.Busy);
+            }
+            if (!RunStore.Reconciled(host.Store))
+            {
+                return new ExecutionResult(ExecutionOutcome.Unresolved);
+            }
+            comparison = new ComparisonRun(snapshot, host, _clock);
+            return await comparison.RunAsync(cancellation);
+        }
+        catch (OperationCanceledException)
+        {
+            ExecutionOutcome reason = cancellation.IsCancellationRequested ? ExecutionOutcome.Cancelled : ExecutionOutcome.TimedOut;
+            return comparison?.Interrupted(reason) ?? new ExecutionResult(reason);
+        }
+        catch (Exception error) when (IsRefusal(error))
+        {
+            return comparison?.Interrupted(ExecutionOutcome.Unavailable) ?? new ExecutionResult(ExecutionOutcome.Unavailable);
+        }
+    }
+
+    private static bool IsAutomation() => Environment.GetEnvironmentVariable("GITHUB_ACTIONS") is not null ||
+        Environment.GetEnvironmentVariable("CI") is not null;
+
+    private static bool IsRefusal(Exception error) => error is IOException or UnauthorizedAccessException or JsonException or
+        ArgumentException or InvalidOperationException or Win32Exception or TimeoutException or NotSupportedException or InvalidDataException;
+
     public async Task<ExecutionResult> RunAsync(string? repository, SubjectSelector subject,
         Func<ResourceCatalog, SelectionConstraints?> bind, CancellationToken cancellation)
     {
@@ -35,8 +82,7 @@ public sealed class LocalExecution
         try
         {
             cancellation.ThrowIfCancellationRequested();
-            if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") is not null ||
-                Environment.GetEnvironmentVariable("CI") is not null)
+            if (IsAutomation())
             {
                 return new ExecutionResult(ExecutionOutcome.Unavailable);
             }
@@ -84,9 +130,7 @@ public sealed class LocalExecution
         {
             return dispatch?.Result.Run is not null ? dispatch.Result : new ExecutionResult(ExecutionOutcome.Cancelled);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or
-            ArgumentException or InvalidOperationException or Win32Exception or TimeoutException or NotSupportedException or
-            InvalidDataException)
+        catch (Exception error) when (IsRefusal(error))
         {
             return dispatch?.Result ?? new ExecutionResult(ExecutionOutcome.Unavailable);
         }

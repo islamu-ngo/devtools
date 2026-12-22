@@ -2,6 +2,7 @@ using System.Runtime.Versioning;
 using DevTools.Core.Policy;
 using DevTools.Core.Selection;
 using DevTools.Execution.Policy.Files;
+using DevTools.Execution.Membership;
 
 namespace DevTools.Execution.Policy;
 
@@ -22,12 +23,23 @@ public sealed class PolicySnapshot
 
     public RepositoryPolicy Declarations { get; }
     internal ExecutionHost? Execution { get; init; }
+    internal ExternalApproval? Approval { get; init; }
     internal RepositoryRoot Root => _custody.Root;
     internal ProducerKey Producer { get; init; }
     public SelectionResolver Selection => _resolver.Selection;
     public SelectionGeneration Generation => _resolver.Generation;
 
-    public OperationResult Preview(ResolvedRequest request) => new(Request: request, Policy: Inspect(request));
+    public OperationResult Preview(ResolvedRequest request)
+    {
+        PolicyDecision decision = Inspect(request);
+        if (decision is PolicyReviewed { Membership: MembershipKnowledge.Unknown } reviewed &&
+            Execution is { Comparison.Initial: false } host &&
+            new MembershipProposal(this, host.Location, initial: false).Reviewed())
+        {
+            decision = reviewed with { Membership = MembershipKnowledge.Reviewed };
+        }
+        return new OperationResult(Request: request, Policy: decision);
+    }
 
     public PolicyDecision InspectDeclarations() => _custody.Check() is PolicyIssue issue
         ? new PolicyBlocked(issue)

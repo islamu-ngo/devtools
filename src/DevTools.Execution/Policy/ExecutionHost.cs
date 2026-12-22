@@ -3,6 +3,7 @@ using System.Runtime.Versioning;
 using System.Text.Json;
 using DevTools.Core.Catalog;
 using DevTools.Core.Identity;
+using DevTools.Execution.Membership;
 using DevTools.Core.Policy;
 using DevTools.Execution.Policy.Documents;
 using DevTools.Execution.Policy.Files;
@@ -18,6 +19,7 @@ internal sealed record ExecutionHost
     internal required FrozenDictionary<ResourceKey, AuditRegistration> Checks { get; init; }
     internal required FrozenDictionary<ConfigurationKey, BuildRegistration> Builds { get; init; }
     internal required bool DelegatedCgroup { get; init; }
+    internal ComparisonRegistration? Comparison { get; init; }
 
     internal static ExecutionHost? Bind(LocalHostDocument host, PolicyLocation location)
     {
@@ -58,6 +60,7 @@ internal sealed record ExecutionHost
         {
             Store = store, Location = location, Sandbox = sandbox, Checks = checks.ToFrozenDictionary(),
             Builds = builds.ToFrozenDictionary(),
+            Comparison = document.Comparison is null ? null : ComparisonRegistration.Bind(document.Comparison),
             DelegatedCgroup = document.DelegatedCgroup,
         };
     }

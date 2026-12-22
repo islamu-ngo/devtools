@@ -8,4 +8,5 @@ public enum ExecutionCompletion
     CallerCancelled,
     DeadlineExpired,
     BuildInspected,
+    DiscoveryInspected,
 }

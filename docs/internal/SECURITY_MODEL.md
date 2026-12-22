@@ -26,7 +26,9 @@ The worker supplies network, PID and mount isolation. The launcher only receives
 
 ## Local SDK build host
 
-The same lease and journal govern the [configured build](EXECUTION_AND_RECOVERY.md#configured-builds). The host owner must inspect the exact projects, locks, imports, helpers, linked inputs and SDK image before approving their hashes. A project can execute code during evaluation or restore. Approval is not automatic: refuse unbounded tasks or uncontrolled reads. The current qualified fixture is package-free. Do not expose a developer's package cache, credential providers, home or checkout to the build. Provision a dedicated trusted SDK tree with the required targeting packs.
+The same lease and journal govern the [configured build](EXECUTION_AND_RECOVERY.md#configured-builds). The host owner must inspect the exact projects, locks, imports, helpers, linked inputs and SDK image before approving their hashes. A project can execute code during evaluation or restore. Approval is not automatic: refuse unbounded tasks or uncontrolled reads. The standalone build fixture is package-free. Do not expose a developer's package cache, credential providers, home or checkout to the build. Provision a dedicated trusted SDK tree with the required targeting packs.
+
+For [membership comparison](EVIDENCE_CONTRACT.md#local-membership-comparison), the host separately pins the offline modular test producer. Supply a private copy of each approved archive, never credentials or a writable shared package cache. Discovery executes consumer initialization; it is not equivalent to static inspection. Keep runtime output read-only and settings independent of the consumer. Only authorize known producer behavior, not arbitrary modules merely because their names appear in a declaration.
 
 Separate the immutable source mount from private writable artifacts. Reconcile all declared input bytes again, the effective SDK and properties, locked restore and runtime closure. Never treat a successful SDK exit or a familiar filename as the verdict. Bound result delivery and leave native output, sensitive paths, assembly bytes and recovery records inside the worker.
 

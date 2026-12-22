@@ -20,7 +20,7 @@ internal static class PlainText
         }
         else if (result.Intent == InspectionPurpose.Help)
         {
-            text.AppendLine("ISLAMU DevTools | Static inspection, local audit and configured build");
+            text.AppendLine("ISLAMU DevTools | Static inspection, local audit, configured build and membership comparison");
         }
         else
         {
@@ -126,7 +126,7 @@ internal static class PlainText
             text.Append("  islamu ").Append(command.Name);
             foreach (string role in command.Positionals)
             {
-                text.Append(role.EndsWith('?') ? $" [{role[..^1]}]" : $" <{role}>");
+                text.Append(command.Name == "compare" ? $" {role}" : role.EndsWith('?') ? $" [{role[..^1]}]" : $" <{role}>");
             }
             foreach (OptionView option in command.Options.Where(option => option.Required))
             {

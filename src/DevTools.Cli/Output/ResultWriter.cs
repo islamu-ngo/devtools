@@ -77,8 +77,14 @@ internal sealed class ResultWriter(Stream destination, CancellationToken cancell
         {
             return (int)ExitCode.Delivery;
         }
-        string scope = result.Purpose == "audit" ? $"Repository audit {result.Audit ?? "(unavailable)"}"
-            : $"Build {result.Project ?? "(unavailable)"} {result.Framework} {result.Runtime} SDK {result.Sdk ?? "unknown"}";
+        string scope = result.Purpose switch
+        {
+            "audit" => $"Repository audit {result.Audit ?? "(unavailable)"}",
+            "compare-membership" when result.ProposalDigest is not null =>
+                $"Membership (+{result.Added}, -{result.Removed}; obligations match: {result.ObligationsMatch}; local matches: {result.LocalMatches})",
+            "compare-membership" => "Membership comparison",
+            _ => $"Build {result.Project ?? "(unavailable)"} {result.Framework} {result.Runtime} SDK {result.Sdk ?? "unknown"}",
+        };
         byte[] bytes = Machine
             ? JsonSerializer.SerializeToUtf8Bytes(result, ResultJsonContext.Default.ExecutionView)
             : System.Text.Encoding.UTF8.GetBytes(

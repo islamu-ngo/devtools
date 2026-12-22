@@ -144,7 +144,12 @@ internal sealed class DiscoveryView(PolicySnapshot snapshot)
         {
             Configuration = row.Key.Value,
             Readiness = preview.Policy is PolicyBlocked ? "blocked" : "unknown",
-            Reason = preview.Policy is PolicyBlocked blocked ? SafeProjection.Code(blocked.Reason) : null,
+            Reason = preview.Policy switch
+            {
+                PolicyBlocked blocked => SafeProjection.Code(blocked.Reason),
+                PolicyReviewed { Membership: MembershipKnowledge.Reviewed } => "membership-reviewed",
+                PolicyReviewed => null,
+            },
             RequiredRows = [.. plan.Rows.Select(RowView.From)],
             Edges = SafeProjection.Edges(plan, requirements),
             Effects = [.. plan.Effects.Select(SafeProjection.Code)],

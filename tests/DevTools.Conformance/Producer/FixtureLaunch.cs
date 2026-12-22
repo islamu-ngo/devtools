@@ -63,7 +63,9 @@ internal sealed record FixtureLaunch(FixtureModule Module, TrialFilter Selection
             start.ArgumentList.Add(argument);
         }
 
-        SdkObservation process = await Sdk.SdkProbe.ObserveProcessAsync(start);
+        SdkObservation process = discovery
+            ? await SdkProbe.DiscoverAsync(start)
+            : await SdkProbe.ObserveProcessAsync(start);
         if (results.EnumerateFileSystemInfos().Any(IsUnexpectedArtifact) ||
             process.StandardOutput.Contains("::", StringComparison.Ordinal) ||
             File.Exists(start.Environment["GITHUB_STEP_SUMMARY"]))

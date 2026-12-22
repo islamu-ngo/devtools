@@ -2,7 +2,6 @@ using System.Runtime.Versioning;
 using System.Text.Json;
 using DevTools.Core.Identity;
 using DevTools.Core.Selection;
-using DevTools.Execution.Policy;
 using DevTools.Execution.Policy.Files;
 
 namespace DevTools.Execution.Journal;
@@ -57,7 +56,7 @@ internal sealed class RunStore
         Sha256Digest result = DurableFiles.Publish(_directory, _receipt, receipt, ExecutionJsonContext.Default.RunReceipt);
         var seal = new RunSeal(SchemaVersion: 1, Run: Key.Value, Intent: _intentDigest.Hex,
             Launch: _launchDigest.Hex, Receipt: result.Hex);
-        if (!Matches(_directory, seal, sealedRun: false))
+        if (!ReconcilesSource(_directory, ReadVerified(_directory, seal, sealedRun: false)))
         {
             throw new IOException("Unexpected run contents.");
         }
@@ -85,18 +84,40 @@ internal sealed class RunStore
         }
     }
 
-    private static bool HasSeal(string path)
+    private static bool HasSeal(string path) => ReconcilesSource(path, ReadSealed(path));
+
+    private static bool ReconcilesSource(string path, RecoveredRun? run)
+    {
+        if (run is null)
+        {
+            return false;
+        }
+        if (run.Intent.Discovery is not { } link)
+        {
+            return true;
+        }
+
+        // Resolve only a validated sibling. A discovery cannot serve as a build, so never follow a chain.
+        if (!RunKey.TryParse(link.BuildRun, out RunKey source) || Path.GetDirectoryName(path) is not string store)
+        {
+            return false;
+        }
+        RecoveredRun? build = ReadSealed(Path.Combine(store, source.Value));
+        return build is not null && build.IsSourceFor(run.Intent);
+    }
+
+    private static RecoveredRun? ReadSealed(string path)
     {
         using var directory = LinuxPolicyFiles.OpenDirectory(path);
         if (!RunKey.TryParse(Path.GetFileName(path), out var key) || !LinuxPolicyFiles.Exists(directory, _seal))
         {
-            return false;
+            return null;
         }
         RunSeal seal = Read(LinuxPolicyFiles.Read(directory, _seal).Content, ExecutionJsonContext.Default.RunSeal);
-        return seal.SchemaVersion == 1 && seal.Run == key.Value && Matches(path, seal, sealedRun: true);
+        return seal.SchemaVersion == 1 && seal.Run == key.Value ? ReadVerified(path, seal, sealedRun: true) : null;
     }
 
-    private static bool Matches(string path, RunSeal seal, bool sealedRun)
+    private static RecoveredRun? ReadVerified(string path, RunSeal seal, bool sealedRun)
     {
         HashSet<string> expected = [with(StringComparer.Ordinal), _intent, _launch, _receipt, "payload", "scratch"];
         using var directory = LinuxPolicyFiles.OpenDirectory(path);
@@ -108,14 +129,14 @@ internal sealed class RunStore
             {
                 if (!LinuxPolicyFiles.Read(directory, _failedDelivery).Content.Span.SequenceEqual(FailureNote))
                 {
-                    return false;
+                    return null;
                 }
                 expected.Add(_failedDelivery);
             }
         }
         if (!expected.SetEquals(new DirectoryInfo(path).EnumerateFileSystemInfos().Select(item => item.Name)))
         {
-            return false;
+            return null;
         }
         using var scratch = LinuxPolicyFiles.Child(directory, "scratch");
         using var payload = LinuxPolicyFiles.Child(directory, "payload");
@@ -123,10 +144,19 @@ internal sealed class RunStore
         RunIntent intent = Read(Checked(_intent, seal.Intent), context.RunIntent);
         LaunchReceipt launch = Read(Checked(_launch, seal.Launch), context.LaunchReceipt);
         RunReceipt receipt = Read(Checked(_receipt, seal.Receipt), context.RunReceipt);
-        return intent.SchemaVersion == 1 && launch.SchemaVersion == 1 && receipt.SchemaVersion == 1 &&
-            intent.Run == seal.Run && launch.Run == seal.Run && receipt.Run == seal.Run &&
-            launch.Pid > 0 && launch.StartTicks > 0 && launch.Boot != Guid.Empty &&
-            SelectionReference.TryParse(intent.Selection, out _) && receipt.SupportsSeal(intent);
+        if (intent.SchemaVersion != 1 || launch.SchemaVersion != 1 || receipt.SchemaVersion != 1 ||
+            intent.Run != seal.Run || launch.Run != seal.Run || receipt.Run != seal.Run ||
+            launch.Pid <= 0 || launch.StartTicks <= 0 || launch.Boot == Guid.Empty ||
+            !SelectionReference.TryParse(intent.Selection, out _) || !receipt.SupportsSeal(intent))
+        {
+            return null;
+        }
+        if (receipt.Discovery is not null && (intent.Discovery is not { } source || receipt.OutputBinding is not string binding ||
+            !receipt.Discovery.Matches(payload, source, binding)))
+        {
+            return null;
+        }
+        return new RecoveredRun(Intent: intent, Receipt: receipt);
 
         ReadOnlyMemory<byte> Checked(string name, string digest)
         {

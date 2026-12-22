@@ -11,7 +11,7 @@
     <PackageReference Include="TUnit.Assertions" />
     <None Update="SelectionCorpus.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="PolicyCorpus.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../schemas/repository.schema.json;../../schemas/requirements.schema.json;../../schemas/approval.schema.json;../../schemas/result.schema.json"
+    <None Include="../../schemas/repository.schema.json;../../schemas/requirements.schema.json;../../schemas/approval.schema.json;../../schemas/membership.schema.json;../../schemas/result.schema.json"
           Link="schemas/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

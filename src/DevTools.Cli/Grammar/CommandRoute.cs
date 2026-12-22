@@ -27,7 +27,7 @@ internal sealed class CommandRoute
 
         Command.Arguments.Add(_arguments);
         Command.Options.Add(_repository);
-        if (purpose == InspectionPurpose.Audit)
+        if (purpose is InspectionPurpose.Audit or InspectionPurpose.Compare)
         {
             return;
         }
@@ -93,6 +93,10 @@ internal sealed class CommandRoute
         }
 
         var filters = request.Filters;
+        if (Purpose == InspectionPurpose.Compare)
+        {
+            return words is ["membership"] ? request with { Comparison = true } : null;
+        }
         if (Purpose is InspectionPurpose.Build or InspectionPurpose.Audit)
         {
             return words is [var name]

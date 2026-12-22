@@ -4,4 +4,5 @@ public enum MembershipKnowledge
 {
     Unknown,
     NotApplicable,
+    Reviewed,
 }

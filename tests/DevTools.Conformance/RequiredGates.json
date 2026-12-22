@@ -142,6 +142,17 @@
         "build-admission": "UnapprovedAndCrossedRequestsCannotStartTheSdkAsync",
         "build-schema": "BuiltResultRequiresBoundOutputAndCannotClaimTestsAsync"
       }
+    },
+    {
+      "Namespace": "DevTools.Tests.Membership",
+      "ClassName": "MembershipTests",
+      "Cases": {
+        "membership-relations": "SharedRowRequiresEveryScenarioAndConfiguredOwnerAsync",
+        "membership-traits": "RepeatedLabelsCannotCollapseOrSubstituteAnOccurrenceAsync",
+        "membership-discovery": "DiscoveryRejectsUnstableUnknownAndRepeatedNativeRowsAsync",
+        "membership-admission": "MissingComparisonAuthorityStartsNothingAsync",
+        "membership-schema": "ProposalCannotPersistNativeIdsOrPromoteIncompleteComparisonAsync"
+      }
     }
   ],
   "FixtureModules": ["DevTools.Alpha", "DevTools.Beta"],

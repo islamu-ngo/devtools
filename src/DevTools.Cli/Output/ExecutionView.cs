@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using DevTools.Core.Execution;
 using DevTools.Core.Catalog;
 using DevTools.Execution.Operations;
+using DevTools.Execution.Membership;
 
 namespace DevTools.Cli.Output;
 
@@ -11,14 +12,21 @@ internal sealed record ExecutionView
     internal ExitCode Exit { get; init; } = ExitCode.Infrastructure;
     public int SchemaVersion => 1;
     public required string Purpose { get; init; }
-    public string Strength => Purpose == "audit" ? "repository-check" : "build-only";
+    public string Strength => Purpose switch
+    {
+        "audit" => "repository-check",
+        "build" => "build-only",
+        "compare-membership" => "comparison-only",
+        _ => throw new InvalidOperationException(),
+    };
     public string Authority => Complete ? "local" : "none";
     public required string Outcome { get; init; }
     public required string[] Reasons { get; init; }
     public required string[] NextActions { get; init; }
     public required int OperationsStarted { get; init; }
     public required bool Complete { get; init; }
-    public string Settlement => Complete ? "settled" : Run is null ? "not-started" : "unknown";
+    public string Settlement => Settled ? "settled" : Run is null && OperationsStarted == 0 ? "not-started" : "unknown";
+    internal bool Settled { get; init; }
     public string? Run { get; init; }
     public string? Audit { get; init; }
     public string? Project { get; init; }
@@ -31,11 +39,37 @@ internal sealed record ExecutionView
     public string? SelectionRef { get; init; }
     public string? Declarations { get; init; }
     public string? Policy { get; init; }
+    public string? ProposalDigest { get; init; }
+    public int? Added { get; init; }
+    public int? Removed { get; init; }
+    public bool? ObligationsMatch { get; init; }
+    public bool? LocalMatches { get; init; }
     public required long ElapsedMilliseconds { get; init; }
 
-    internal static ExecutionView From(ExecutionResult result, OperationKey operation)
+    internal static ExecutionView Comparison(ExecutionResult result)
     {
-        ExitCode exit = result.Outcome switch
+        ComparisonSummary? summary = result.Sealed ? result.Comparison : null;
+        ComparisonState state = summary?.State ?? ComparisonState.Unavailable;
+        return new ExecutionView
+        {
+            Purpose = "compare-membership", Exit = ProcessExit(result), Outcome = SafeProjection.Code(state),
+            Complete = state is ComparisonState.Unchanged or ComparisonState.Changed,
+            Settled = result.Sealed, OperationsStarted = result.OperationsStarted, Run = result.Run?.Value,
+            ProposalDigest = summary?.Proposal.Hex, Added = summary?.Added, Removed = summary?.Removed,
+            ObligationsMatch = summary?.ObligationsMatch, LocalMatches = summary?.LocalMatches,
+            Declarations = result.Request?.Generation.Declarations.Hex, Policy = result.Request?.Generation.Policy.Hex,
+            ElapsedMilliseconds = result.ElapsedMilliseconds,
+            Reasons = state switch
+            {
+                ComparisonState.Unchanged => [],
+                ComparisonState.Initial => ["no-trusted-base"],
+                _ => [SafeProjection.Code(result.Outcome)],
+            },
+            NextActions = summary is null ? ["review-prerequisites"] : ["review-proposal"],
+        };
+    }
+
+    private static ExitCode ProcessExit(ExecutionResult result) => result.Outcome switch
         {
             ExecutionOutcome.Passed when result.Sealed && result.Started => ExitCode.Success,
             ExecutionOutcome.Busy => ExitCode.Busy,
@@ -48,13 +82,17 @@ internal sealed record ExecutionView
             ExecutionOutcome.BuildFailed => ExitCode.BuildFailed,
             _ => ExitCode.Infrastructure,
         };
+
+    internal static ExecutionView From(ExecutionResult result, OperationKey operation)
+    {
+        ExitCode exit = ProcessExit(result);
         var row = result.Request?.Plan.Rows[0];
         return new ExecutionView
         {
             Purpose = SafeProjection.Code(operation), Exit = exit,
             Outcome = exit == ExitCode.Success ? operation == OperationKey.Build ? "built" : "success"
                 : result.Sealed ? "failed" : "refused",
-            Complete = result.Sealed, OperationsStarted = result.Started ? 1 : 0, Run = result.Run?.Value,
+            Complete = result.Sealed, Settled = result.Sealed, OperationsStarted = result.OperationsStarted, Run = result.Run?.Value,
             Audit = operation == OperationKey.Audit ? row?.Subject.Id : null,
             Project = row?.Project?.Id, Solution = row?.Solution?.Id, Framework = row?.Framework?.Id,
             Runtime = row?.Runtime?.Id, Sdk = result.Sdk?.ToString(),

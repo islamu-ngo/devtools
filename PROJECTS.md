@@ -1,11 +1,11 @@
 # Repository map
 
-**Current state:** [DevTools.slnx](DevTools.slnx) contains the catalog, selection, policy and execution layers, the CLI, tests, an independent qualification executable and three fixture applications. Registered audits and selected package-free builds can execute. No consumer suite, installable tool or release workflow is available.
+**Current state:** [DevTools.slnx](DevTools.slnx) contains the catalog, selection, policy and execution layers, the CLI, tests, an independent qualification executable and three fixture applications. Registered audits, selected package-free builds and independently admitted membership comparison can execute. No consumer assertion route, installable tool or release workflow is available.
 
 | Location | Responsibility | How to check it |
 |---|---|---|
 | [Core](src/DevTools.Core/DevTools.Core.csproj) | Validate immutable resource identities, whole configurations and evidence relationships without I/O. | Built through the test project. The `repository` trial checks compiler policy, analyzers and runtime isolation. |
-| [Execution](src/DevTools.Execution/DevTools.Execution.csproj) | Bind policy, admit the worker, dispatch the registered checker or configured SDK build through Bullseye, settle and record it. | Built through Tests. Its only project reference is Core. |
+| [Execution](src/DevTools.Execution/DevTools.Execution.csproj) | Bind policy, admit the worker, dispatch registered checks, configured builds and module discovery through Bullseye, settle and record each operation. | Built through Tests. Its only project reference is Core. |
 | [CLI](src/DevTools.Cli/DevTools.Cli.csproj) | Bind the [grammar](docs/public/cli-reference.md) and render one decision in plain text or [JSON](schemas/result.schema.json). | Built through Tests without copying or referencing its executable. `discovery` drives the evaluated Release entry. |
 | [Tests](tests/DevTools.Tests/DevTools.Tests.csproj) | Exercise [selection](tests/DevTools.Tests/SelectionCorpus.json) and [policy](tests/DevTools.Tests/PolicyCorpus.json) against synthetic inputs. | Run the three commands in **Required cases** below in order. |
 | [Independent laboratory](tests/DevTools.Conformance/DevTools.Conformance.csproj) | Observe effective SDK settings, dependency isolation and compiler refusals without referencing the product. | Run `repository` on a provisioned Linux x64 worker as described below. |
@@ -63,7 +63,7 @@ The [shell trial](tests/DevTools.Conformance/Shells/ShellTrial.cs) requires actu
 
 ### Native contract
 
-After shell completion, run the [independent configured-build trial](tests/DevTools.Conformance/Builds/NativeTrial.cs) before starting tests. Only this laboratory step launches the fixture builds; never build a project from a TUnit test.
+After shell completion, run the [independent configured-build trial](tests/DevTools.Conformance/Builds/NativeTrial.cs) before starting tests. It includes a [membership comparison](tests/DevTools.Conformance/Membership/ComparisonTrial.cs) with two synthetic test projects, an excluded helper and the fixture packages restored earlier in this worker. Only this laboratory step launches the fixture builds; never build a project from a TUnit test.
 
 ```bash
 bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- native

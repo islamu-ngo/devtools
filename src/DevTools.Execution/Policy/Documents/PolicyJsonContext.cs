@@ -11,6 +11,7 @@ namespace DevTools.Execution.Policy.Documents;
     RespectRequiredConstructorParameters = true,
     MaxDepth = 32)]
 [JsonSerializable(typeof(RepositoryDocument))]
+[JsonSerializable(typeof(Membership.MembershipDocument))]
 [JsonSerializable(typeof(RequirementsDocument))]
 [JsonSerializable(typeof(ApprovalDocument))]
 [JsonSerializable(typeof(LocalHostDocument))]

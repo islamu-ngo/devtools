@@ -32,6 +32,9 @@ public sealed record Settlement
             ExecutionCompletion.BuildInspected when Signaled => ExecutionOutcome.Infrastructure,
             ExecutionCompletion.BuildInspected when ExitCode != 0 => ExecutionOutcome.BuildFailed,
             ExecutionCompletion.BuildInspected => OutputBinding.IsValid ? ExecutionOutcome.Passed : ExecutionOutcome.InvalidOutput,
+            ExecutionCompletion.DiscoveryInspected when Signaled => ExecutionOutcome.Infrastructure,
+            ExecutionCompletion.DiscoveryInspected => ExitCode == 0 && OutputBinding.IsValid
+                ? ExecutionOutcome.Passed : ExecutionOutcome.InvalidResponse,
             _ => ExecutionOutcome.Unresolved,
         };
     }

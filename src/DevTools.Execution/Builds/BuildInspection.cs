@@ -1,7 +1,7 @@
 using System.Runtime.Versioning;
 using System.Text.Json;
-using DevTools.Core.Identity;
 using DevTools.Execution.Journal;
+using DevTools.Execution.Membership;
 
 namespace DevTools.Execution.Builds;
 
@@ -10,6 +10,7 @@ namespace DevTools.Execution.Builds;
 internal sealed class BuildInspection(SdkBuild build, RunStore store)
 {
     private readonly BuildFiles _files = new(store.Scratch);
+    internal string Entry { get; private set; } = string.Empty;
 
     internal OutputBinding Inspect()
     {
@@ -28,6 +29,7 @@ internal sealed class BuildInspection(SdkBuild build, RunStore store)
         }
         CheckRestore(properties);
         CheckItems(result.Items, properties.OutDir);
+        Entry = _files.Resolve(properties.TargetPath);
         return new OutputBinding(_files.Resolve(properties.OutDir));
     }
 
@@ -88,15 +90,28 @@ internal sealed class BuildInspection(SdkBuild build, RunStore store)
             !restore.GetProperty("restoreLockProperties").GetProperty("restoreLockedMode").GetBoolean() ||
             !restore.GetProperty("frameworks").TryGetProperty(properties.TargetFramework, out _) ||
             configs.GetArrayLength() != 1 || configs[0].GetString() != SdkBuild.Config ||
-            restore.GetProperty("sources").EnumerateObject().Any(source => source.Name != "/runtime/library-packs"))
+            restore.GetProperty("sources").EnumerateObject().Any(source => source.Name != "/runtime/library-packs" &&
+                (build.Feed is null || source.Name != SdkBuild.FeedPath)))
         {
             throw new InvalidDataException("Unapproved restore graph.");
+        }
+        if (build.Feed is not null)
+        {
+            string[] libraries = [.. assets.RootElement.GetProperty("libraries").EnumerateObject()
+                .Where(item => Text(item.Value, "type") == "package").Select(item => item.Name)];
+            if (Text(restore, "packagesPath").TrimEnd('/') != SdkBuild.Packages ||
+                !DiscoveryProfile.Libraries.SetEquals(libraries))
+            {
+                throw new InvalidDataException("Unexpected discovery producer closure.");
+            }
         }
     }
 
     private void CheckItems(BuildItems items, string output)
     {
-        if (items.Compile.Length == 0 || items.PackageReference.Length != 0)
+        if (items.Compile.Length == 0 || (build.Feed is null ? items.PackageReference.Length != 0 :
+            items.PackageReference.Length != 2 || !items.PackageReference.Select(item => Text(item, "Identity"))
+                .Order(StringComparer.Ordinal).SequenceEqual(["TUnit.Assertions", "TUnit.Engine"])))
         {
             throw new InvalidDataException("Unsupported compilation or package profile.");
         }
@@ -108,6 +123,21 @@ internal sealed class BuildInspection(SdkBuild build, RunStore store)
         foreach (var item in items.ReferenceCopyLocalPaths)
         {
             string path = Text(item, "FullPath");
+            if (build.Feed is not null && path.StartsWith(SdkBuild.Packages + "/", StringComparison.Ordinal))
+            {
+                if (!DiscoveryProfile.Libraries.Contains(Text(item, "NuGetPackageId") + "/" + Text(item, "NuGetPackageVersion")))
+                {
+                    throw new InvalidDataException("Unknown package runtime asset.");
+                }
+                string destination = item.TryGetProperty("DestinationSubDirectory", out var folder) ? folder.GetString() ?? "" : "";
+                string relative = destination + Path.GetFileName(path);
+                if (!Core.Policy.RepositoryInput.TryCreate(relative, out _) ||
+                    !_files.Read(path).Span.SequenceEqual(_files.Read(Path.Combine(output, relative)).Span))
+                {
+                    throw new InvalidDataException("Missing package runtime asset.");
+                }
+                continue;
+            }
             string project = Text(item, "MSBuildSourceProjectFile");
             RequireSource(project);
             if (path.EndsWith(".dll", StringComparison.Ordinal))

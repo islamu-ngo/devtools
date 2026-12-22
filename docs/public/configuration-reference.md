@@ -6,12 +6,13 @@
 
 ### Static inputs under development
 
-The Linux x64 reader checks three version 1 documents. Each is UTF-8 JSON, at most 1,048,576 bytes and 32 nesting levels. Duplicate properties, unknown fields and explicit nulls are refused. Omit an optional field instead of setting it to null. The linked Draft 2020-12 schemas describe the proposed shapes. A schema can check that a project ID is well formed, but only the reader can check that the project exists in the declared catalog. Neither check grants permission to run tests.
+The Linux x64 reader checks the version 1 documents below. Each is UTF-8 JSON, at most 1,048,576 bytes and 32 nesting levels. Duplicate properties, unknown fields and explicit nulls are refused. Omit an optional field instead of setting it to null. The linked Draft 2020-12 schemas describe the proposed shapes. A schema can check that a project ID is well formed, but only the reader can check that the project exists in the declared catalog. Neither check grants permission to run tests.
 
 | Input | Who supplies it | What it can establish |
 |---|---|---|
 | [`.islamu/devtools/repository.json`](../../schemas/repository.schema.json) | Repository team | Resource IDs, relative locators, input files, configured rows, effect requests, limits and optional trait names. |
 | [`.islamu/devtools/requirements.json`](../../schemas/requirements.schema.json) | Requirement owners | Claims, positive and denial scenarios, configured evidence owners, defaults, required members and omissions. |
+| [`.islamu/devtools/membership.json`](../../schemas/membership.schema.json) | Consumer reviewers | Local copy of the proposed or reviewed projection. It is not the independent reference. |
 | [`approval.json`](../../schemas/approval.schema.json) | Independent host provisioning, outside the checkout | Which exact declarations, configurations, producer, base and reviewed membership digest the named reviewer accepted for one root and time window. |
 
 A default is a choice, not permission. For example, a default unit check can resolve even when an alternative requires an unavailable database. Choosing the database configuration still requires its own approval and effect limits; a refusal never changes it back to the unit check.
@@ -76,6 +77,20 @@ Avoid machine paths, credentials, test argument values, arbitrary executable str
 ## 3. Native declarations and reviewed membership
 
 Tests carry safe labels describing their behavioral identity. A generated review projection connects those identities to their scenarios and configured owners. It is derived from discovery, not from a hand-maintained list of class names.
+
+The [comparison command](cli-reference.md#compare-test-membership) uses the repository's `traits` mapping. The default names are `islamu.claim`, `islamu.scenario`, `islamu.occurrence` and `islamu.secondary`. Require one qualified claim, one qualified primary scenario and one safe occurrence ID per row. Only the optional secondary key can repeat, once for each additional distinct scenario. The current profile refuses other traits, parameterized or generic methods, ambiguous rows and empty modules. Do not put personal information or test arguments in identifiers.
+
+### Local comparison prerequisites
+
+The host owner, not a command-line option, supplies `executionHost.comparison` in the external local policy:
+
+- `domain`: one clean, relative source directory containing every eligible test project. The tool accounts for every file there against `inputs`. Keep caches and build outputs outside it. A new unaccounted project blocks the comparison even if the three checkout documents are unchanged.
+- `packages`: exact lowercase archive filenames mapped to independently reviewed SHA-256 values. Place those files under the private policy directory's `packages/`, not in the checkout. The current Linux fixture uses SDK `11.0.101`, `net11.0`, TUnit Engine, Assertions and Core `1.95.8`, and Microsoft.Testing.Platform, its MSBuild package and Microsoft.Testing.Extensions.TrxReport.Abstractions `2.5.3`. This is a fixed offline producer profile, not a general package source.
+- `initial`: `true` only for an explicitly authorized first proposal with neither membership file present. This does not bypass host registration, declaration approval, root binding, expiration or revocation checks. For normal comparison use `false` and supply the reviewed `membership.json` alongside `approval.json`, matching its `membershipDigest`.
+
+Use one explicit `build` configuration per eligible `test-module` and profile, with project, framework, `effects: ["build","discover"]`, an approved `Exe` registration, and matching permissions and configuration IDs. This is separate from the standalone build-only row. Only pure, portable test modules without a required provider or runtime are qualified here. All required owners must be accounted for. The host can admit at most 64 modules and 128 MiB of captured inputs across registrations. A helper is never a discovery target.
+
+The reviewer checks the **current** declaration digests and admitted inputs before any evaluation. Keeping the independently reviewed previous membership digest and file separate allows comparison of changed declarations without authorizing the candidate to replace its own baseline. A static `membership-reviewed` reason refers only to the reviewed documents. It is not evidence that the workspace still builds or that discovery would agree now.
 
 | Change under review | Question for the reviewer |
 |---|---|

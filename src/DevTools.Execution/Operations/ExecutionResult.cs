@@ -2,6 +2,7 @@ using DevTools.Core.Execution;
 using DevTools.Core.Identity;
 using DevTools.Core.Selection;
 using DevTools.Execution.Journal;
+using DevTools.Execution.Membership;
 
 namespace DevTools.Execution.Operations;
 
@@ -12,6 +13,8 @@ public sealed record ExecutionResult(ExecutionOutcome Outcome)
     public ResolvedRequest? Request { get; internal init; }
     public RunKey? Run { get; internal init; }
     public bool Started { get; internal init; }
+    public int OperationsStarted { get; internal init; }
+    public ComparisonSummary? Comparison { get; internal init; }
     public bool Sealed { get; internal init; }
     public long ElapsedMilliseconds { get; internal init; }
     internal RunStore? Evidence { get; init; }

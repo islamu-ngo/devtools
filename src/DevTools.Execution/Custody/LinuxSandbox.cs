@@ -6,6 +6,7 @@ using System.Text;
 using DevTools.Execution.Builds;
 using DevTools.Core.Identity;
 using DevTools.Execution.Journal;
+using DevTools.Execution.Membership;
 using DevTools.Execution.Policy;
 using DevTools.Execution.Policy.Files;
 
@@ -13,9 +14,10 @@ namespace DevTools.Execution.Custody;
 
 /// <summary>Only mount captured inputs after launch binding. Never expose the checkout or policy.</summary>
 [SupportedOSPlatform("linux")]
-internal sealed class LinuxSandbox(ExecutionHost host, SdkBuild? build)
+internal sealed class LinuxSandbox(ExecutionHost host, SdkBuild? build, NativeDiscovery? discovery)
 {
     private const string _launcher = "/usr/bin/bwrap";
+    internal bool IsDiscovery => discovery is not null;
 
     internal void ValidateLauncher()
     {
@@ -80,7 +82,7 @@ internal sealed class LinuxSandbox(ExecutionHost host, SdkBuild? build)
         {
             start.ArgumentList.Add(token);
         }
-        foreach (string token in build?.Arguments() ?? ["/audit/checker.dll", "audit-v1"])
+        foreach (string token in discovery?.Arguments() ?? build?.Arguments() ?? ["/audit/checker.dll", "audit-v1"])
         {
             start.ArgumentList.Add(token);
         }
@@ -109,13 +111,14 @@ internal sealed class LinuxSandbox(ExecutionHost host, SdkBuild? build)
         return start;
     }
 
-    private string PayloadMount => build is null ? "/audit" : SdkBuild.Source;
+    private string PayloadMount => discovery is not null ? "/module" : build is null ? "/audit" : SdkBuild.Source;
 
     internal void Release(AnonymousPipeServerStream release, RunStore store)
     {
         // --block-fd alone also unblocks on EOF. Without this mount even chdir must fail.
-        string payload = build is null ? store.Payload : Path.Combine(store.Payload, "source");
-        byte[] mount = Encoding.UTF8.GetBytes($"--ro-bind\0{payload}\0{PayloadMount}\0");
+        string payload = discovery?.Directory ?? (build is null ? store.Payload : Path.Combine(store.Payload, "source"));
+        string settings = discovery is null ? "" : $"--ro-bind\0{store.Payload}/isolated.json\0/settings/isolated.json\0";
+        byte[] mount = Encoding.UTF8.GetBytes($"{settings}--ro-bind\0{payload}\0{PayloadMount}\0");
         if (mount.Length > 4096)
         {
             throw new IOException("Unbounded payload mount.");

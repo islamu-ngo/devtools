@@ -26,6 +26,57 @@ public sealed class RepositoryRoot
 
     public Sha256Digest Identity { get; }
 
+    internal void RequireInventory(RepositoryInput domain, IEnumerable<RepositoryInput> inputs)
+    {
+        using var root = LinuxPolicyFiles.OpenDirectory(_directory);
+        if (!_identity.SameFile(LinuxPolicyFiles.Status(root)))
+        {
+            throw new IOException("Repository changed.");
+        }
+        string prefix = domain.Value + "/";
+        var expected = inputs.Where(input => input.Value.StartsWith(prefix, StringComparison.Ordinal)).ToHashSet();
+        using var scope = LinuxPolicyFiles.OpenDirectory(Path.Combine(_directory, domain.Value));
+        int remaining = 16_384;
+        Inspect(scope, domain.Value, depth: 0);
+        if (expected.Count != 0)
+        {
+            throw new InvalidDataException("Candidate inputs disappeared.");
+        }
+
+        void Inspect(SafeFileHandle directory, string relative, int depth)
+        {
+            LinuxFileStatus before = LinuxPolicyFiles.Status(directory);
+            if (depth > 32 || before.Mount != _identity.Mount)
+            {
+                throw new InvalidDataException("Candidate domain crossed a boundary.");
+            }
+            // Enumerate the opened directory, not a second resolution of the checkout path.
+            string path = FormattableString.Invariant($"/proc/self/fd/{directory.DangerousGetHandle()}");
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (FileSystemInfo item in new DirectoryInfo(path).EnumerateFileSystemInfos())
+            {
+                if (--remaining < 0 || !names.Add(item.Name) || item.Attributes.HasFlag(FileAttributes.ReparsePoint) ||
+                    !RepositoryInput.TryCreate(relative + "/" + item.Name, out var input))
+                {
+                    throw new InvalidDataException("Ambiguous or excessive candidate inventory.");
+                }
+                if (item is DirectoryInfo)
+                {
+                    using var child = LinuxPolicyFiles.Child(directory, item.Name);
+                    Inspect(child, input.Value, depth + 1);
+                }
+                else if (!expected.Remove(input))
+                {
+                    throw new InvalidDataException("Unaccounted candidate input.");
+                }
+            }
+            if (!before.SameVersion(LinuxPolicyFiles.Status(directory)))
+            {
+                throw new IOException("Candidate inventory changed during inspection.");
+            }
+        }
+    }
+
     internal void RequireResolutionFiles(string relativeDirectory, IReadOnlySet<string> approved)
     {
         string path = Path.Combine(_directory, relativeDirectory);
@@ -130,7 +181,23 @@ public sealed class RepositoryRoot
             Requirements: LinuxPolicyFiles.Read(directory: declarations, name: "requirements.json"));
     }
 
-    internal PolicyFile? ReadApproval(PolicyLocation location)
+    internal PolicyFile? ReadMembership()
+    {
+        using var root = LinuxPolicyFiles.OpenDirectory(_directory);
+        using var metadata = LinuxPolicyFiles.Child(root, ".islamu");
+        using var declarations = LinuxPolicyFiles.Child(metadata, "devtools");
+        if (!_identity.SameFile(LinuxPolicyFiles.Status(root)) || LinuxPolicyFiles.Status(metadata).Mount != _identity.Mount ||
+            LinuxPolicyFiles.Status(declarations).Mount != _identity.Mount)
+        {
+            throw new IOException("Redirected membership.");
+        }
+        return LinuxPolicyFiles.Exists(declarations, "membership.json")
+            ? LinuxPolicyFiles.Read(declarations, "membership.json") : null;
+    }
+
+    internal PolicyFile? ReadApproval(PolicyLocation location) => ReadExternal(location, "approval.json");
+
+    internal PolicyFile? ReadExternal(PolicyLocation location, string name)
     {
         if (Contains(parent: _directory, child: location.Directory) ||
             Contains(parent: location.Directory, child: _directory))
@@ -144,8 +211,8 @@ public sealed class RepositoryRoot
             throw new UnauthorizedAccessException("Aliased policy directory.");
         }
         LinuxPolicyFiles.RequirePrivate(handle: directory, owner: location.Owner, protectedMount: location.IsProtected);
-        return LinuxPolicyFiles.Exists(directory: directory, name: "approval.json")
-            ? LinuxPolicyFiles.Read(directory: directory, name: "approval.json", policy: location)
+        return LinuxPolicyFiles.Exists(directory: directory, name: name)
+            ? LinuxPolicyFiles.Read(directory: directory, name: name, policy: location)
             : null;
     }
 

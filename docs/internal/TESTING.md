@@ -18,6 +18,8 @@ The local trial cannot detect its own deletion or approve coordinated changes to
 
 The [three-command gate](../../PROJECTS.md#required-cases) is independent of the test assembly. `cases discover` binds the evaluated Release module and compares each native UID's namespace, class, method and single `Case` trait with the reviewed `CaseGroups`. Missing classes, duplicate UIDs, swapped labels and unexpected rows block execution. The inventory is for DevTools' own Linux x64 tests, not consumer membership.
 
+Discovery stdout is a machine document, not a diagnostic. Capture the complete strict UTF-8 stream and reject more than 32 MiB, draining through EOF even on overflow. Apply the same byte ceiling when reopening the admission document. Keep the 65,536-character diagnostic bound on stderr and ordinary SDK output. Never shorten the inventory to fit it.
+
 Run the unfiltered application once after admission. `cases` consumes the private discovery and a single companion report. It checks group identity, original UID, display, trait pairs, attempt history, body spans and counters. Each required case needs exactly one clean original pass. A zero exit cannot replace a missing receipt. A stale start time or second settlement is refused; timestamps are a consistency check within the isolated job, not proof against a malicious host.
 
 `repository` compares the solution with evaluated project, framework, package and source references, locked restore assets and Release runtime outputs. Tests references Core and Execution. Core has no runtime package. Execution references Core and Bullseye, which must also appear in CLI and Tests runtime closures. Both libraries require the SDK trim, single-file and AOT analyzers. The laboratory references neither library. Only Alpha and Beta may share fixture witness sources. Each test application also compiles one generated namespace input from the locked `TUnit.Core` package. Both its path and defining import must match the selected package assets.
@@ -41,6 +43,14 @@ For each successful inner build, verify the run identity and all three sealed re
 After checking the seal, challenge the same comparison with in-memory copies. Remove each digest, substitute a different valid digest and use the other framework's digest. Change the reply alone, the receipt alone and both together. Even matching claims must fail when they disagree with the files.
 
 [BuildTests](../../tests/DevTools.Tests/Builds/BuildTests.cs) use prepared observations and refusal-only requests, never recursive builds. Retain the distinct axes of shared owners, reject changed or redirected runtime files and require a build-only document with an output digest. A successful build does not prove discovery or assertions.
+
+### Membership controls
+
+The same unconditional `native` step runs [ComparisonTrial](../../tests/DevTools.Conformance/Membership/ComparisonTrial.cs). Provision an independent reference with a prior denial and one owner. Compare two current owners with a matching local projection but no denial. Require both the lost and added edges, changes in omission, ambiguity and default, exact canonical bytes and zero body entries. Count builds and discoveries separately through the process trace. Reject a missing reference, unauthorized extra project and each independently modified sealed document without a launch.
+
+[DiscoveryRecovery](../../tests/DevTools.Conformance/Membership/DiscoveryRecovery.cs) changes a synthetic journal record and recomputes its seal before each request. Require refusal for a missing build, a different owner's build **with that owner's correct digest**, a substituted runtime alone, a changed project under the original selection, and a sealed failed build. Verify the three record hashes before each challenge, exit `8` with `unresolved`, no new run directory and zero launches. Restore the original fixture bytes between challenges. These controls are separate from the three payload tamper refusals above.
+
+The [prepared tests](../../tests/DevTools.Tests/Membership/MembershipTests.cs) exercise shared relationships, owner swaps, repeated or unsafe labels, unsupported native rows, the boundary at 32 MiB and the comparison-only result schema. Do not qualify a consumer on these synthetic observations.
 
 ### Static CLI controls
 
@@ -68,11 +78,11 @@ Keep a competing `islamu` executable on the private `PATH`, plus a stale resolve
 
 The [policy tests](../../tests/DevTools.Tests/Policy/PolicyTests.cs) construct disposable Linux x64 checkout and review directories from a [synthetic corpus](../../tests/DevTools.Tests/PolicyCorpus.json). The fixture fills the external record with the temporary root identity and hashes of the exact document bytes, independently of the reader. A fixed clock separates expiry from revocation age. The candidate contains no actual project files; a static read must not need MSBuild, a provider or a platform probe.
 
-Check exact and excessive byte counts, unknown and duplicate fields, bad ownership and references, local review presented as protected, linked inputs and changed declarations. A successful local comparison still leaves membership unknown.
+Check exact and excessive byte counts, unknown and duplicate fields, bad ownership and references, local review presented as protected, linked inputs and changed declarations. Declaration approval alone still leaves membership unknown.
 
 The `approval-custody` case distinguishes the failure reasons. It reads the worker's effective UID independently from Linux `/proc/self/status`, verifies a private directory (`0700`) and file (`0600`), and supplies a protected record. A different provisioned owner must fail with `OwnerMismatch`. With the actual owner, the writable fixture must reach `WritableMount`. Neither a permissions failure nor an unavailable mount status satisfies that assertion. This is a refusal control, not a positive protected CI witness.
 
-The [independent schema tests](../../tests/DevTools.Tests/Policy/PolicySchemaTests.cs) use `Corvus.Text.Json.Validator` only in `DevTools.Tests`. The build copies the three reviewed input schemas and one result schema (Draft 2020-12) next to the test assembly. Compilation of the schemas uses the embedded dialect and local fragments with file and HTTP resolution disabled and format assertions enabled. A checkout cannot supply another schema.
+The [independent schema tests](../../tests/DevTools.Tests/Policy/PolicySchemaTests.cs) use `Corvus.Text.Json.Validator` only in `DevTools.Tests`. The build copies the four input schemas and one result schema (Draft 2020-12) next to the test assembly. Compilation of the schemas uses the embedded dialect and local fragments with file and HTTP resolution disabled and format assertions enabled. A checkout cannot supply another schema.
 
 Each case validates the same document content with the schema and the production reader, checking both against explicit expected outcomes. Structural errors must fail both checks. A validly spelled but undeclared project or module passes structural validation and fails catalog binding. Duplicate properties, byte limits, file ownership and expiration remain reader or authority checks, not claims about the schema evaluator. The repository trial independently checks the private direct reference and its [four-package closure](../../THIRD-PARTY-NOTICES.md#schema-validation-in-devtoolstests-only). Neither native fixture, production library nor the laboratory can acquire these packages.
 
