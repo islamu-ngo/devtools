@@ -27,12 +27,12 @@ public sealed class LocalProvisioning(TimeProvider clock)
         PolicyFile file = ReadHost(location);
         LocalHostDocument document = PolicyDocument.Read(bytes: file.Content, contract: PolicyJsonContext.Default.LocalHostDocument);
         var root = RepositoryRoot.Bind(provisionedRoots: [document.Root], invocationDirectory: invocationDirectory, requested: requested);
-        AuditHost? audits = AuditHost.Bind(host: document, location: location);
+        ExecutionHost? execution = ExecutionHost.Bind(host: document, location: location);
         HostRestrictions host = Bind(document: document, identity: root.Identity,
-            generation: Sha256Digest.Compute(file.Content.Span), audits: audits);
+            generation: Sha256Digest.Compute(file.Content.Span), execution: execution);
         var reader = new PolicyReader(host: host, clock: clock);
         var fingerprint = new PolicyFingerprint(Status: file.Status, Digest: host.Generation);
-        return reader.ReadSnapshot(root: root, location: location, hostFingerprint: fingerprint, audits: audits);
+        return reader.ReadSnapshot(root: root, location: location, hostFingerprint: fingerprint, execution: execution);
     }
 
     internal static PolicyFile ReadHost(PolicyLocation location)
@@ -42,7 +42,7 @@ public sealed class LocalProvisioning(TimeProvider clock)
         return LinuxPolicyFiles.Read(directory: directory, name: "host.json", policy: location);
     }
 
-    private static HostRestrictions Bind(LocalHostDocument document, Sha256Digest identity, Sha256Digest generation, AuditHost? audits)
+    private static HostRestrictions Bind(LocalHostDocument document, Sha256Digest identity, Sha256Digest generation, ExecutionHost? execution)
     {
         var limits = new ResourceLimits(
             MemoryMiB: document.Limits.MemoryMiB, Timeout: TimeSpan.FromSeconds(document.Limits.TimeoutSeconds));
@@ -79,7 +79,7 @@ public sealed class LocalProvisioning(TimeProvider clock)
             Limits = limits,
             MaximumRevocationAge = TimeSpan.FromSeconds(document.MaximumRevocationSeconds),
             PermittedEffects = permissions.ToFrozenDictionary(),
-            RegisteredAudits = audits?.Checks ?? FrozenDictionary<ResourceKey, AuditRegistration>.Empty,
+            RegisteredAudits = execution?.Checks ?? FrozenDictionary<ResourceKey, AuditRegistration>.Empty,
         };
     }
 }

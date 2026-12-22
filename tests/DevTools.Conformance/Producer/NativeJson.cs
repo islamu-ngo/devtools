@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace DevTools.Conformance.Producer;
@@ -10,14 +11,31 @@ internal static class NativeJson
 
     internal static JsonDocument Read(FileInfo file)
     {
+        using FileStream stream = Open(file);
+        return JsonDocument.Parse(utf8Json: stream, options: _strict);
+    }
+
+    internal static JsonDocument ReadSealed(FileInfo file, string expectedDigest)
+    {
+        using FileStream stream = Open(file);
+        byte[] bytes = new byte[stream.Length];
+        stream.ReadExactly(bytes);
+        if (stream.ReadByte() != -1 || Convert.ToHexStringLower(SHA256.HashData(bytes)) != expectedDigest)
+        {
+            throw new InvalidDataException("Native record does not match its seal.");
+        }
+        return JsonDocument.Parse(utf8Json: bytes, options: _strict);
+    }
+
+    private static FileStream Open(FileInfo file)
+    {
         const int MaximumSize = 4 * 1024 * 1024;
         if (file.LinkTarget is not null || file.Length is <= 0 or > MaximumSize)
         {
             throw new InvalidDataException("Missing, redirected or oversized native evidence.");
         }
 
-        using FileStream stream = file.OpenRead();
-        return JsonDocument.Parse(utf8Json: stream, options: _strict);
+        return file.OpenRead();
     }
 
     internal static string Text(this JsonElement element, string property)

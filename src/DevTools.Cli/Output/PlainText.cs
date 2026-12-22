@@ -20,7 +20,7 @@ internal static class PlainText
         }
         else if (result.Intent == InspectionPurpose.Help)
         {
-            text.AppendLine("ISLAMU DevTools | Static inspection and local audit");
+            text.AppendLine("ISLAMU DevTools | Static inspection, local audit and configured build");
         }
         else
         {

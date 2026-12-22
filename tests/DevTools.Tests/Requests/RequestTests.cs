@@ -48,6 +48,9 @@ public sealed class RequestTests
             ["list", "profiles", "--profile", "unit"], ["doctor", "--fast"], ["list", "--no-color"],
             ["audit"], ["audit", "dependencies", "--project", "alpha"], ["audit", "dependencies", "--profile", "unit"],
             ["audit", "dependencies", "--plan"], ["audit", "dependencies", "--", "extra"], ["audit", "../checker"],
+            ["build"], ["build", "unit", "unit"], ["build", "unit", "--profile", "unit"],
+            ["build", "unit", "--provider", "sqlite"], ["build", "unit", "--project", "alpha", "--project", "alpha"],
+            ["build", "unit", "--configuration", "Debug"], ["build", "unit", "--", "-target:Other"],
         ];
         foreach (string[] args in invalid)
         {

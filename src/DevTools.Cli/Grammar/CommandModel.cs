@@ -5,7 +5,8 @@ using DevTools.Cli.Inspection;
 using DevTools.Cli.Output;
 using DevTools.Core.Catalog;
 using DevTools.Core.Selection;
-using DevTools.Execution.Audits;
+using DevTools.Core.Execution;
+using DevTools.Execution.Operations;
 
 namespace DevTools.Cli.Grammar;
 
@@ -26,11 +27,12 @@ internal sealed class CommandModel
         new("doctor", InspectionPurpose.Doctor, "Report known prerequisites without probing them."),
         new("verify", InspectionPurpose.Plan, "Preview a capability with --plan. Execution is unavailable."),
         new("audit", InspectionPurpose.Audit, "Run one externally registered read-only repository check."),
+        new("build", InspectionPurpose.Build, "Build an approved Release configuration without running tests."),
     ];
     private readonly ResultWriter _writer;
     private readonly StaticInspection _inspection;
 
-    internal CommandModel(ResultWriter writer, StaticInspection inspection, TimeProvider clock, LocalAudit? audit)
+    internal CommandModel(ResultWriter writer, StaticInspection inspection, TimeProvider clock, LocalExecution? execution)
     {
         _writer = writer;
         _inspection = inspection;
@@ -62,9 +64,9 @@ internal sealed class CommandModel
                 route.Command.Subcommands.Add(script);
                 route.Command.SetAction(_ => writer.Invalid());
             }
-            else if (route.Purpose == InspectionPurpose.Audit)
+            else if (route.Purpose is InspectionPurpose.Audit or InspectionPurpose.Build)
             {
-                route.Command.SetAction((parsed, token) => AuditAsync(route, parsed, audit, token));
+                route.Command.SetAction((parsed, token) => ExecuteAsync(route, parsed, execution, token));
             }
             else
             {
@@ -74,17 +76,20 @@ internal sealed class CommandModel
         }
     }
 
-    private async Task<int> AuditAsync(CommandRoute route, ParseResult parsed, LocalAudit? audit, CancellationToken token)
+    private async Task<int> ExecuteAsync(CommandRoute route, ParseResult parsed, LocalExecution? execution, CancellationToken token)
     {
-        if (route.Words(parsed) is not [var name] || route.Partial(parsed) is not InspectionRequest request ||
-            !SubjectSelector.TryCreate(operation: OperationKey.Audit, name: name, selector: out var subject))
+        if (route.Bind(parsed) is not { Subject: SubjectSelector subject } request)
         {
             return _writer.Invalid();
         }
-        AuditResult result = OperatingSystem.IsLinux() && audit is not null
-            ? await audit.RunAsync(repository: request.Repository, subject: subject, cancellation: token)
-            : new AuditResult(Core.Execution.AuditOutcome.Unavailable);
-        int delivered = _writer.WriteAudit(AuditView.Project(result));
+        ExecutionResult result = OperatingSystem.IsLinux() && execution is not null
+            ? await execution.RunAsync(repository: request.Repository, subject: subject, bind: request.Bind, cancellation: token)
+            : new ExecutionResult(ExecutionOutcome.Unavailable);
+        if (result.Outcome == ExecutionOutcome.InvalidSelection)
+        {
+            return _writer.Invalid();
+        }
+        int delivered = _writer.WriteExecution(ExecutionView.From(result: result, operation: subject.Operation));
         if (delivered == (int)ExitCode.Delivery && OperatingSystem.IsLinux())
         {
             result.RecordDeliveryFailure();

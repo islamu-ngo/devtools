@@ -31,10 +31,11 @@ internal sealed class SdkCommand
         new(project: project, arguments: ["msbuild", project.FullName, "-nologo", "-m:1", "-nr:false",
             "-p:Configuration=Release", "-getProperty:TargetPath,TargetFramework,AssemblyName,Configuration,OutputType"]);
 
-    internal static SdkCommand EvaluateRelease(FileInfo project, IEnumerable<string> properties) =>
+    internal static SdkCommand EvaluateRelease(FileInfo project, IEnumerable<string> properties, FileInfo result) =>
         new(project: project, arguments: ["msbuild", project.FullName, "-nologo", "-m:1", "-nr:false",
             "-p:Configuration=Release", $"-getProperty:{string.Join(',', properties)}",
-            "-getItem:ProjectReference,PackageReference,Compile,Reference,FrameworkReference"]);
+            "-getItem:ProjectReference,PackageReference,Compile,Reference,FrameworkReference",
+            $"-getResultOutputFile:{result.FullName}"]);
 
     private static SdkCommand Restore(FileInfo project, bool createLock)
     {

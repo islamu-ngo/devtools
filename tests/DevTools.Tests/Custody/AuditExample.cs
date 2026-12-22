@@ -25,9 +25,10 @@ internal sealed class AuditExample
         Checker = Path.Combine(_sample.PolicyDirectory, digest + ".dll");
         File.Copy(checker, Checker);
         File.SetUnixFileMode(Checker, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-        host["auditHost"] = new JsonObject
+        host["executionHost"] = new JsonObject
         {
             ["store"] = Store, ["bubblewrapSha256"] = Hash("/usr/bin/bwrap"), ["delegatedCgroup"] = false,
+            ["builds"] = new JsonArray(),
             ["checks"] = new JsonArray(new JsonObject
             {
                 ["id"] = "dependencies", ["configuration"] = "audit-deps", ["profile"] = "unit",

@@ -4,9 +4,47 @@
   "title": "DevTools local result",
   "oneOf": [
     { "$ref": "#/$defs/inspection" },
+    { "$ref": "#/$defs/build" },
     { "$ref": "#/$defs/audit" }
   ],
   "$defs": {
+    "build": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "purpose", "strength", "authority", "outcome", "complete", "settlement", "operationsStarted", "elapsedMilliseconds", "reasons", "nextActions"],
+      "properties": {
+        "schemaVersion": { "const": 1 }, "purpose": { "const": "build" }, "strength": { "const": "build-only" },
+        "authority": { "enum": ["local", "none"] }, "complete": { "type": "boolean" },
+        "settlement": { "enum": ["settled", "unknown", "not-started"] }, "operationsStarted": { "enum": [0, 1] },
+        "elapsedMilliseconds": { "type": "integer", "minimum": 0 },
+        "outcome": { "enum": ["built", "failed", "refused"] },
+        "project": { "$ref": "#/$defs/id" }, "profile": { "$ref": "#/$defs/id" },
+        "solution": { "$ref": "#/$defs/id" }, "framework": { "$ref": "#/$defs/id" }, "runtime": { "$ref": "#/$defs/id" },
+        "sdk": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "outputDigest": { "$ref": "#/$defs/digest" },
+        "declarations": { "$ref": "#/$defs/digest" }, "policy": { "$ref": "#/$defs/digest" },
+        "run": { "type": "string", "pattern": "^[a-f0-9]{32}$", "not": { "const": "00000000000000000000000000000000" } },
+        "selectionRef": { "type": "string", "pattern": "^v1:[a-f0-9]{64}$" },
+        "reasons": { "type": "array", "maxItems": 1, "items": { "enum": ["unavailable", "busy", "unresolved", "cancelled", "timed-out", "build-failed", "invalid-output", "drift", "infrastructure"] } },
+        "nextActions": { "type": "array", "maxItems": 1, "items": { "enum": ["review-prerequisites", "inspect-run"] } }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["run"] },
+          "then": { "required": ["project", "profile", "framework", "selectionRef", "declarations", "policy"], "properties": { "settlement": { "enum": ["settled", "unknown"] } } },
+          "else": { "properties": { "settlement": { "const": "not-started" }, "operationsStarted": { "const": 0 } } }
+        },
+        {
+          "if": { "properties": { "complete": { "const": true } } },
+          "then": { "required": ["run"], "properties": { "outcome": { "enum": ["built", "failed"] }, "authority": { "const": "local" }, "settlement": { "const": "settled" }, "operationsStarted": { "const": 1 } } },
+          "else": { "properties": { "outcome": { "const": "refused" }, "authority": { "const": "none" }, "settlement": { "not": { "const": "settled" } } } }
+        },
+        {
+          "if": { "properties": { "outcome": { "const": "built" } } },
+          "then": { "required": ["sdk", "outputDigest"], "properties": { "reasons": { "maxItems": 0 }, "nextActions": { "maxItems": 0 } } },
+          "else": { "properties": { "sdk": false, "outputDigest": false, "reasons": { "minItems": 1 }, "nextActions": { "minItems": 1 } } }
+        }
+      ]
+    },
     "audit": {
       "type": "object", "additionalProperties": false,
       "required": ["schemaVersion", "purpose", "strength", "authority", "outcome", "complete", "settlement", "operationsStarted", "elapsedMilliseconds", "reasons", "nextActions"],
@@ -177,11 +215,15 @@
       "type": "object", "additionalProperties": false,
       "if": { "properties": { "name": { "const": "audit" } } },
       "then": { "properties": { "effect": { "const": "audit" } } },
-      "else": { "properties": { "effect": { "const": "static" } } },
+      "else": {
+        "if": { "properties": { "name": { "const": "build" } } },
+        "then": { "properties": { "effect": { "const": "build" } } },
+        "else": { "properties": { "effect": { "const": "static" } } }
+      },
       "required": ["name", "description", "positionals", "options", "effect", "formats", "exclusions"],
       "properties": {
-        "name": { "enum": ["version", "list", "describe", "verify", "doctor", "explain", "completion", "audit"] },
-        "description": { "$ref": "#/$defs/text" }, "effect": { "enum": ["static", "audit"] },
+        "name": { "enum": ["version", "list", "describe", "verify", "doctor", "explain", "completion", "audit", "build"] },
+        "description": { "$ref": "#/$defs/text" }, "effect": { "enum": ["static", "audit", "build"] },
         "positionals": { "type": "array", "items": { "$ref": "#/$defs/text" } },
         "formats": { "const": ["auto", "plain", "json"] },
         "exclusions": { "type": "array", "items": { "$ref": "#/$defs/text" } },

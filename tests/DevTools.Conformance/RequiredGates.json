@@ -131,6 +131,17 @@
         "audit-drift": "ChangedGenerationAndCiHintCannotBorrowLocalApprovalAsync",
         "audit-delivery": "BrokenOutputCannotRewriteOrRepeatTheCheckAsync"
       }
+    },
+    {
+      "Namespace": "DevTools.Tests.Builds",
+      "ClassName": "BuildTests",
+      "Cases": {
+        "build-sharing": "SharedOccurrencesKeepDistinctConfiguredRootsAsync",
+        "build-closure": "BackdatedAndRestoredHelperCannotReuseBindingAsync",
+        "build-extensions": "RuntimeClosureRejectsTestOverridesAndRedirectedFilesAsync",
+        "build-admission": "UnapprovedAndCrossedRequestsCannotStartTheSdkAsync",
+        "build-schema": "BuiltResultRequiresBoundOutputAndCannotClaimTestsAsync"
+      }
     }
   ],
   "FixtureModules": ["DevTools.Alpha", "DevTools.Beta"],
@@ -221,6 +232,10 @@
       {
         "Name": "Shell completions",
         "Run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- shells prepare && bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- shells"
+      },
+      {
+        "Name": "Native contract",
+        "Run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- native"
       },
       {
         "Name": "Required cases",

@@ -4,7 +4,7 @@
 
 ## Required repository check
 
-The [required workflow][required-check] targets each push to `main` on a disposable Linux x64 host. A job checks out without persisted credentials, provisions the pinned SDK and checksum-verified linters, lints the workflow, restores locked dependencies, builds Release and runs `repository`, `producer`, `discovery`, `Shell completions` and `Required cases` serially. Different revisions do not cancel each other. Missing tools, failed isolation and absent checks are failures, not exclusions.
+The [required workflow][required-check] targets each push to `main` on a disposable Linux x64 host. A job checks out without persisted credentials, provisions the pinned SDK and checksum-verified linters, lints the workflow, restores locked dependencies, builds Release and runs `repository`, `producer`, `discovery`, `Shell completions`, `Native contract` and `Required cases` serially. Different revisions do not cancel each other. Missing tools, failed isolation and absent checks are failures, not exclusions.
 
 [required-check]: ../../.github/workflows/_build-test.yml "DevTools / required"
 
@@ -29,6 +29,18 @@ The [Child fixture](../../tests/fixtures/DevTools.Child/Program.cs) is a separat
 Verify actual entry, exit, stream closure, the three sealed record hashes and the caller exit. Exercise contention across two roots, idle and pressured pipes, damaged records, approval drift, real signals with a delayed response, descendant disappearance, `ENOSPC` on the intent flush and `/dev/full` during delivery. An independently supplied checker is not approved by installing this fixture. A protected or delegated worker needs its own qualification.
 
 Keep the damaged-hash control distinct from `audit-reconciliation`. The latter changes a genuine receipt **and updates its digest** in the synthetic seal. Require exit `8`, reason `unresolved`, zero operations, no repeated checker entry and no new run until the original observations agree. Check the positive control with a fresh invocation. Independently check lease contention (`4`), checker failure (`5` despite native `17`) and review drift (`9`).
+
+### Configured build controls
+
+The lab's project evaluation queries use a fresh private `-getResultOutputFile` per project. Read each complete result with the strict 4 MiB native JSON reader. Reject missing or redirected output, duplicate fields, nonzero exit or unexpected diagnostics. Do not truncate the compile inventory to fit the smaller diagnostic stream limit.
+
+Provision the .NET 10 and 11 reference packs before disconnecting. Run [native](../../PROJECTS.md#native-contract) separately from the fast suite. The lab creates its own fixture locks from empty sources, supplies an independent registration and traces actual SDK launches through the built CLI. Require the exact inner framework and moniker, private output, linked resource, copied input and helper bytes. A stale conventional assembly and same-named sibling must remain unused. Change SDK and directory files independently. Check zero launch on input mismatch and a refusal despite compiler success for an escaped output or copied test configuration.
+
+For each successful inner build, verify the run identity and all three sealed record hashes. Independently walk the evaluated target's runtime directory depth first, sorting siblings by ordinal name. For every file append its UTF-8 relative path, one zero byte and the raw SHA-256 of its contents. The lowercase SHA-256 of this sequence must match **both** the receipt's `outputBinding` and the live CLI's `outputDigest`. Do not use the product's binding code or publish paths, file contents or journal records.
+
+After checking the seal, challenge the same comparison with in-memory copies. Remove each digest, substitute a different valid digest and use the other framework's digest. Change the reply alone, the receipt alone and both together. Even matching claims must fail when they disagree with the files.
+
+[BuildTests](../../tests/DevTools.Tests/Builds/BuildTests.cs) use prepared observations and refusal-only requests, never recursive builds. Retain the distinct axes of shared owners, reject changed or redirected runtime files and require a build-only document with an output digest. A successful build does not prove discovery or assertions.
 
 ### Static CLI controls
 

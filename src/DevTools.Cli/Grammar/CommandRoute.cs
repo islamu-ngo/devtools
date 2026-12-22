@@ -6,7 +6,7 @@ using DevTools.Core.Selection;
 
 namespace DevTools.Cli.Grammar;
 
-/// <summary>Bind only the arguments and options registered for this static route.</summary>
+/// <summary>Bind only the arguments and options registered for this route.</summary>
 internal sealed class CommandRoute
 {
     private readonly Argument<string[]> _arguments = new("request") { Arity = ArgumentArity.ZeroOrMore };
@@ -35,6 +35,10 @@ internal sealed class CommandRoute
             ResourceKind.Provider, ResourceKind.Framework, ResourceKind.Runtime];
         foreach (ResourceKind axis in axes)
         {
+            if (purpose == InspectionPurpose.Build && axis is ResourceKind.Profile or ResourceKind.Provider)
+            {
+                continue;
+            }
             var option = new Option<string>("--" + ResourceNames.Singular(axis));
             _filters.Add(axis, option);
             Command.Options.Add(option);
@@ -89,6 +93,12 @@ internal sealed class CommandRoute
         }
 
         var filters = request.Filters;
+        if (Purpose is InspectionPurpose.Build or InspectionPurpose.Audit)
+        {
+            return words is [var name]
+                ? Select(request, Purpose == InspectionPurpose.Build ? OperationKey.Build : OperationKey.Audit, name)
+                : null;
+        }
         if (Purpose is InspectionPurpose.List or InspectionPurpose.Describe)
         {
             ResourceKind? collection = (Purpose, words) switch

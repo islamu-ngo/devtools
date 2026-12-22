@@ -99,13 +99,17 @@ Selection itself stays in memory. `PolicySnapshot.Inspect` reopens the bounded f
 
 ### Public grammar and target binding
 
-[CompositionRoot](../../src/DevTools.Cli/CompositionRoot.cs) wires a single [System.CommandLine model](../../src/DevTools.Cli/Grammar/CommandModel.cs) to static inspection. The grammar produces a typed purpose, subject and constraints. The CLI asks the existing resolver for whole alternatives, then checks the exact resolved plan under policy custody. A projection cannot replace a missing owner or turn a declaration into a passing observation. [Plain text](../../src/DevTools.Cli/Output/PlainText.cs) and [JSON](../../schemas/result.schema.json) share one result. The current CLI has no execution target.
+[CompositionRoot](../../src/DevTools.Cli/CompositionRoot.cs) wires a single [System.CommandLine model](../../src/DevTools.Cli/Grammar/CommandModel.cs) to inspection and admitted execution. The grammar produces a typed purpose, subject and constraints. The CLI asks the existing resolver for whole alternatives, then checks the exact resolved plan under policy custody. A projection cannot replace a missing owner or turn a declaration into a passing observation. Plain text and [JSON](../../schemas/result.schema.json) share the same decision.
 
 For the execution design, Bullseye receives internally selected targets, not a forwarded user argument list. Exposing its own command switches would give callers another way to influence execution.
 
 An invocation-local target collection is derived from one admitted description. Use explicit dependencies for the whole-selection barrier. Never depend on alphabetical order, incidental registration order or the first target that finishes.
 
 ### Native evaluation and outputs
+
+[WorkPlan](../../src/DevTools.Core/Selection/WorkPlan.cs) keeps distinct configured roots separate from occurrence edges. A profile must resolve one approved project row with a framework before the local build route may start. A solution selector constrains membership, never launches a solution build. [InputSnapshot](../../src/DevTools.Execution/Builds/InputSnapshot.cs) materializes only externally bound bytes, including linked assets and helper sources. Neither source discovery by extension nor an ambient fallback is permitted.
+
+[SdkBuild](../../src/DevTools.Execution/Builds/SdkBuild.cs) drives one serial `dotnet msbuild` process. Pass shared properties to restore (`-rp:`) and build (`-p:`) but select `TargetFramework` only for the inner build. Otherwise a single-framework restore can reject a correct multi-target lock. [BuildInspection](../../src/DevTools.Execution/Builds/BuildInspection.cs) compares post-target properties, selected items, locked assets, the `Build` result and copied files. [OutputBinding](../../src/DevTools.Execution/Builds/OutputBinding.cs) binds relative paths and exact bytes, retaining file identity to detect replacement even if contents are restored.
 
 Use the consumer's evaluated SDK configuration rather than reconstructing imports from raw project XML. Bind the configuration, target framework, runtime identifier when relevant, effective properties, workload selection, input boundary and actual build outputs. One project can yield multiple eligible roots. Two projects can share a short assembly name without sharing an identity.
 

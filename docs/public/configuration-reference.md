@@ -51,6 +51,22 @@ In the [synthetic examples](../../tests/DevTools.Tests/SelectionCorpus.json), `b
 
 A complete choice carries a versioned selection reference. Equivalent shorthand and full IDs give the same reference for the same resolved plan. A changed declaration generation, policy, verification strength or evidence binding requires a new comparison. The reference does not grant consent, prove availability or establish that a test ran. This logic is available in Core, not yet as an installed command.
 
+### Configured build profile
+
+For the current Linux contributor build, declare a `build` row with a project, profile, explicit framework and only the `build` effect. The solution and runtime are optional constraints. List the project, helper projects, linked inputs, locks and effective configuration files in `inputs`. Give helpers the `helper` role; do not make them test owners.
+
+The external host owner must independently review the exact source set and SDK imports. In `host.json` replace `auditHost` with [executionHost](../internal/EXECUTION_AND_RECOVERY.md#local-declaration-audit), retaining its private store and isolation settings. Supply `checks` and `builds` arrays, empty for an unused operation. A build registration has:
+
+| Field | Reviewed value |
+|---|---|
+| `configuration` | One configured row ID, also authorized by the external approval and host permissions |
+| `sdkVersion` | Exact installed SDK version matching the root `global.json` with `rollForward: disable` |
+| `frameworkMoniker` | Effective framework identity, e.g. `.NETCoreApp,Version=v11.0`, separate from the declared alias |
+| `outputType` | `Library` or `Exe` |
+| `inputs` | Map from approved relative paths to lowercase SHA-256 digests, including `global.json`, `NuGet.Config`, project files, locks, linked sources, resources and effective directory imports |
+
+Use the reviewed, package-free SDK profile with offline sources only. A registration admits at most 4,096 nonempty files, 1 MiB per file and 32 MiB total. Do not authorize arbitrary tasks, external reads, custom SDK search paths, uncontrolled generators or secrets. An unexpected nearer SDK or directory policy file blocks the request. The built-in trial covers synthetic .NET 10 and .NET 11 targets on a provisioned .NET 11 SDK, not a real consumer, a new workload installation or a protected CI verdict.
+
 ## 2. Human requirements
 
 Name each required behavior, why it is necessary, any prerequisites, the permitted profile and the person or team who can review a change. Describe the expected adverse outcome as carefully as the positive one. A count does not explain why a case matters.

@@ -1,24 +1,24 @@
 using Bullseye;
 using DevTools.Core.Execution;
 
-namespace DevTools.Execution.Audits;
+namespace DevTools.Execution.Operations;
 
-internal static class AuditGraph
+internal static class ExecutionGraph
 {
-    private const string _check = "audit";
+    private const string _check = "execute";
     private const string _accept = "accept";
 
-    internal static async Task<AuditOutcome> ExecuteAsync(Func<Task<AuditOutcome>> run)
+    internal static async Task<ExecutionOutcome> ExecuteAsync(Func<Task<ExecutionOutcome>> run)
     {
         var targets = new Targets();
-        AuditOutcome? observed = null;
+        ExecutionOutcome? observed = null;
         bool accepted = false;
         targets.Add(name: _check, action: async () =>
         {
             observed = await run();
-            if (observed != AuditOutcome.Passed)
+            if (observed != ExecutionOutcome.Passed)
             {
-                throw new InvalidOperationException("Audit did not qualify.");
+                throw new InvalidOperationException("Operation did not qualify.");
             }
         });
         targets.Add(name: _accept, dependsOn: [_check], action: () => { accepted = true; });
@@ -35,9 +35,9 @@ internal static class AuditGraph
         }
         catch (TargetFailedException)
         {
-            return observed is { } refusal && refusal != AuditOutcome.Passed && !accepted
-                ? refusal : AuditOutcome.Unresolved;
+            return observed is { } refusal && refusal != ExecutionOutcome.Passed && !accepted
+                ? refusal : ExecutionOutcome.Unresolved;
         }
-        return accepted && observed == AuditOutcome.Passed ? AuditOutcome.Passed : AuditOutcome.Unresolved;
+        return accepted && observed == ExecutionOutcome.Passed ? ExecutionOutcome.Passed : ExecutionOutcome.Unresolved;
     }
 }

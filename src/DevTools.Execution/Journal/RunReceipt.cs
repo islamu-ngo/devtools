@@ -1,9 +1,10 @@
 using System.Runtime.InteropServices;
 using DevTools.Core.Execution;
+using DevTools.Core.Identity;
 
 namespace DevTools.Execution.Journal;
 
-internal sealed record AuditReceipt
+internal sealed record RunReceipt
 {
     public required int SchemaVersion { get; init; }
     public required string Run { get; init; }
@@ -19,10 +20,20 @@ internal sealed record AuditReceipt
     public required bool AcceptedReply { get; init; }
     public required bool FailedReply { get; init; }
 
-    internal bool SupportsSeal()
+    public string? OutputBinding { get; init; }
+
+    internal bool SupportsSeal(RunIntent intent)
     {
+        bool build = intent.Build is not null;
+        Sha256Digest binding = default;
         if (ElapsedMilliseconds < 0 ||
-            !Enum.TryParse(Completion, out AuditCompletion completion) || completion.ToString() != Completion ||
+            !Enum.TryParse(Completion, out ExecutionCompletion completion) || completion.ToString() != Completion ||
+            (build && (intent.Audit is not null || intent.Checker is not null || AcceptedReply || FailedReply ||
+                completion == ExecutionCompletion.ReviewConfirmed)) ||
+            (!build && (intent.Audit is null || !Sha256Digest.TryParse(intent.Checker, out _) ||
+                completion == ExecutionCompletion.BuildInspected)) ||
+            (OutputBinding is not null && (completion != ExecutionCompletion.BuildInspected || ExitCode != 0 ||
+                Signal is not null || !Sha256Digest.TryParse(OutputBinding, out binding))) ||
             (Signal is not null && !IsLinuxSignal(Signal)))
         {
             return false;
@@ -33,9 +44,10 @@ internal sealed record AuditReceipt
             ExitCode = ExitCode, Signaled = Signal is not null, Contained = Contained,
             StandardOutputClosed = StdoutClosed, StandardErrorClosed = StderrClosed,
             AcceptedReply = AcceptedReply, FailedReply = FailedReply,
+            OutputBinding = binding,
         };
-        AuditOutcome decision = observed.Decide(completion);
-        return decision != AuditOutcome.Unresolved && decision.ToString() == Outcome;
+        ExecutionOutcome decision = observed.Decide(completion);
+        return decision != ExecutionOutcome.Unresolved && decision.ToString() == Outcome;
     }
 
     // The launcher can report a native signal number without a portable enum name.

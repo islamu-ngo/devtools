@@ -7,6 +7,9 @@ namespace DevTools.Execution.Custody;
 [SupportedOSPlatform("linux")]
 internal static partial class LinuxNativeMethods
 {
+    [LibraryImport("libc", EntryPoint = "getegid")]
+    internal static partial uint EffectiveGroup();
+
     [LibraryImport("libc", EntryPoint = "flock", SetLastError = true)]
     internal static partial int Lock(SafeFileHandle file, int operation);
 

@@ -8,7 +8,7 @@ namespace DevTools.Execution.Custody;
 
 /// <summary>Bind the blocked launcher before sending its final mount. A caller token never owns cleanup.</summary>
 [SupportedOSPlatform("linux")]
-internal sealed class OwnedChild(RunStore store, AuditSandbox sandbox, DelegatedGroup? group, TimeProvider clock)
+internal sealed class OwnedChild(RunStore store, LinuxSandbox sandbox, DelegatedGroup? group, TimeProvider clock)
 {
     private static readonly TimeSpan _grace = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan _settlement = TimeSpan.FromSeconds(10);
@@ -47,7 +47,7 @@ internal sealed class OwnedChild(RunStore store, AuditSandbox sandbox, Delegated
             revalidate();
             if (!cancellation.IsCancellationRequested)
             {
-                AuditSandbox.Release(release, store);
+                sandbox.Release(release, store);
             }
             else
             {

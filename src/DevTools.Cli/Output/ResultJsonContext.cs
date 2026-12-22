@@ -12,5 +12,5 @@ namespace DevTools.Cli.Output;
     RespectRequiredConstructorParameters = true,
     MaxDepth = 32)]
 [JsonSerializable(typeof(InspectionResult))]
-[JsonSerializable(typeof(AuditView))]
+[JsonSerializable(typeof(ExecutionView))]
 internal sealed partial class ResultJsonContext : JsonSerializerContext;

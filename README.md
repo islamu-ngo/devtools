@@ -12,7 +12,7 @@ Find the checks a change needs, run them with native .NET tools, and understand 
 
 > 🏛️ **Scope — Open-Source for Trust, Strictly ISLAMU-Internal:** This repository is public and **MIT-licensed** so self-hosters, adopters, and security auditors can inspect every line of ISLAMU's developer tooling (and fork freely under MIT). However, **it is designed, scoped, and maintained exclusively for ISLAMU's own repositories** — we do not build general-purpose build systems or unbounded features outside what ISLAMU projects actually need.
 
-> 🚧 **Contributor build only:** The [CLI](docs/public/cli-reference.md) can inspect declarations, preview a request and run one externally approved read-only audit on a provisioned Linux worker. It cannot build or test consumer projects. There is no package to install yet. The planned tool will restore from a portable folder feed. NuGet.org staging and publication are paused.
+> 🚧 **Contributor build only:** The [CLI](docs/public/cli-reference.md) supports inspection, previews, registered audits and explicitly approved, package-free .NET builds on provisioned Linux. A build does not run tests. There is no package to install yet. The planned tool will restore from a portable folder feed. NuGet.org staging and publication are paused.
 
 [![GitHub License][github-license-shield]][github-license-link]
 [![GitHub Repo Stars][github-stars-shield]][github-stars-link]

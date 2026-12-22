@@ -97,7 +97,8 @@ internal static class LinuxPolicyFiles
         }
     }
 
-    internal static PolicyFile Read(SafeFileHandle directory, string name, PolicyLocation? policy = null)
+    internal static PolicyFile Read(SafeFileHandle directory, string name, PolicyLocation? policy = null,
+        int maximumBytes = PolicyDocument.MaximumBytes)
     {
         const ushort FileType = 0xf000;
         const ushort Regular = 0x8000;
@@ -106,7 +107,7 @@ internal static class LinuxPolicyFiles
             directory: directory, name: name, flags: _noFollow | _closeOnExec | _nonBlocking));
         LinuxFileStatus before = Status(file);
         if ((before.Mode & FileType) != Regular || before.Links != 1 || before.Mount != Status(directory).Mount ||
-            before.Length is 0 or > PolicyDocument.MaximumBytes)
+            maximumBytes <= 0 || before.Length == 0 || before.Length > (ulong)maximumBytes)
         {
             throw new IOException("Invalid declaration file.");
         }

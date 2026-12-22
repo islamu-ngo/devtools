@@ -11,7 +11,7 @@ public readonly record struct Sha256Digest
 
     public static Sha256Digest Compute(ReadOnlySpan<byte> content) => FromHash(SHA256.HashData(content));
 
-    internal static Sha256Digest FromHash(ReadOnlySpan<byte> hash)
+    public static Sha256Digest FromHash(ReadOnlySpan<byte> hash)
     {
         ArgumentOutOfRangeException.ThrowIfNotEqual(hash.Length, SHA256.HashSizeInBytes);
         return new Sha256Digest(Convert.ToHexStringLower(hash));

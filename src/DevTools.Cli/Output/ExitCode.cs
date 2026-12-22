@@ -7,6 +7,7 @@ internal enum ExitCode
     Unavailable = 3,
     Busy = 4,
     CheckFailed = 5,
+    BuildFailed = 6,
     Cancelled = 7,
     Incomplete = 8,
     Drift = 9,

@@ -1,3 +1,4 @@
+using DevTools.Conformance.Builds;
 using DevTools.Conformance.Cases;
 using DevTools.Conformance.Contracts;
 using DevTools.Conformance.Discovery;
@@ -11,9 +12,9 @@ internal static class Program
 {
     public static async Task<int> Main(string[] args)
     {
-        if (args is not (["repository" or "producer" or "cases" or "discovery" or "shells"] or ["cases", "discover"] or ["shells", "prepare"]))
+        if (args is not (["repository" or "producer" or "cases" or "discovery" or "shells" or "native"] or ["cases", "discover"] or ["shells", "prepare"]))
         {
-            Console.Error.WriteLine("Expected: repository, producer, discovery, shells prepare, shells, cases discover or cases");
+            Console.Error.WriteLine("Expected: repository, producer, discovery, shells prepare, shells, native, cases discover or cases");
             return 2;
         }
 
@@ -55,6 +56,14 @@ internal static class Program
                     throw new InvalidDataException("No qualified discovery fixture on this host.");
                 }
                 await DiscoveryTrial.VerifyAsync(layout: layout, baseline: baseline);
+            }
+            else if (args is ["native"])
+            {
+                if (!OperatingSystem.IsLinux())
+                {
+                    throw new InvalidDataException("No qualified native fixture on this host.");
+                }
+                await NativeTrial.VerifyAsync(layout: layout, baseline: baseline);
             }
             else if (args is ["producer"])
             {

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using DevTools.Conformance.Contracts;
+using DevTools.Conformance.Producer;
 using DevTools.Conformance.Sdk;
 
 namespace DevTools.Conformance.Repository;
@@ -10,9 +11,13 @@ internal static class BuildEvaluation
     internal static async Task<BuildProperties> ReadAsync(ProjectContract project, QualificationBaseline baseline)
     {
         var metadata = ConformanceJsonContext.Default.BuildProperties;
+        // Full item metadata grows with the project. It is evidence, not console diagnostics.
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("project-evaluation-");
+        var result = new FileInfo(Path.Combine(directory.FullName, project.Name + ".json"));
         SdkCommand query = SdkCommand.EvaluateRelease(
             project: project.File,
-            properties: metadata.Properties.Select(property => property.Name));
+            properties: metadata.Properties.Select(property => property.Name),
+            result: result);
         string? previous = Environment.GetEnvironmentVariable(BuildProperties.TelemetryCanary);
         SdkObservation observation;
         try
@@ -20,13 +25,20 @@ internal static class BuildEvaluation
             Environment.SetEnvironmentVariable(variable: BuildProperties.TelemetryCanary, value: "https://canary.invalid");
             observation = await Sdk.SdkProbe.ObserveAsync(command: query);
         }
+        catch (InvalidDataException error)
+        {
+            throw new InvalidDataException($"Evaluation of {project.Name}: {error.Message}", error);
+        }
         finally
         {
             Environment.SetEnvironmentVariable(variable: BuildProperties.TelemetryCanary, value: previous);
         }
 
-        using JsonDocument document = JsonDocument.Parse(
-            json: observation.RequireSuccess(), options: new JsonDocumentOptions { AllowDuplicateProperties = false, MaxDepth = 32 });
+        if (observation.RequireSuccess().Length != 0 || observation.StandardError.Length != 0)
+        {
+            throw new InvalidDataException($"Unexpected SDK diagnostics for {project.Name}.");
+        }
+        using JsonDocument document = NativeJson.Read(result);
         VerifyIsolation(items: document.RootElement.GetProperty("Items"), project: project, baseline: baseline);
 
         // MSBuild emits every property as text. Convert only declared switches, never arbitrary strings.

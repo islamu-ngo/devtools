@@ -49,7 +49,7 @@ internal readonly record struct ProcessIncarnation(int Pid, int Parent, ulong St
 
     internal SafePidFdHandle? BindNamespaceLeader()
     {
-        // Bubblewrap --as-pid-1 has one direct child. Do not select among competing descendants.
+        // The supervisor's only child is namespace init. Never select among competing descendants.
         string path = FormattableString.Invariant($"/proc/{Pid}/task/{Pid}/children");
         try
         {

@@ -13,6 +13,7 @@ public sealed class WorkPlan
         Edges = [.. Rows.SelectMany(ExpandEdges)];
         Observations = [.. Edges.Select(edge => edge.Observation).Distinct()];
         Owners = [.. Observations.Select(observation => observation.Module).Distinct()];
+        BuildRoots = [.. ConfiguredRoots().Distinct()];
         Effects = [.. Rows.SelectMany(EffectsFor).Distinct().Order()];
         ExcludedAggregates = catalog.ContainingAggregates(selected.Key);
     }
@@ -22,11 +23,28 @@ public sealed class WorkPlan
     public ImmutableArray<ProofEdge> Edges { get; }
     public ImmutableArray<ObservationKey> Observations { get; }
     public ImmutableArray<ConfiguredModule> Owners { get; }
+    public ImmutableArray<ConfiguredRoot> BuildRoots { get; }
     public ImmutableArray<PlannedEffect> Effects { get; }
     public ImmutableArray<ResourceKey> ExcludedAggregates { get; }
 
     internal static WorkPlan Expand(ResourceCatalog catalog, ConfigurationRow selected) =>
         new(catalog: catalog, selected: selected);
+
+    private IEnumerable<ConfiguredRoot> ConfiguredRoots()
+    {
+        foreach (ConfigurationRow row in Rows)
+        {
+            if (row is { Operation: OperationKey.Build, Project: ResourceKey project, Framework: ResourceKey framework })
+            {
+                yield return new ConfiguredRoot(Project: project, Framework: framework, Profile: row.Profile, Runtime: row.Runtime);
+            }
+        }
+        foreach (ConfiguredModule owner in Owners)
+        {
+            yield return new ConfiguredRoot(Project: owner.Project, Framework: owner.Framework,
+                Profile: owner.Profile, Runtime: owner.Runtime);
+        }
+    }
 
     private static ImmutableArray<ConfigurationRow> ExpandRows(ResourceCatalog catalog, ConfigurationKey selected)
     {

@@ -100,14 +100,19 @@ internal sealed class CompletionQuery(RootCommand root, CommandRoute[] routes, P
         {
             return [];
         }
-        bool firstWord = route.Purpose is not (InspectionPurpose.Plan or InspectionPurpose.Audit) &&
+        bool firstWord = route.Purpose is not (InspectionPurpose.Plan or InspectionPurpose.Audit or InspectionPurpose.Build) &&
             editing is null && !frame.Prefix.StartsWith('-') &&
             (frame.Active == 1 || route.Words(root.Parse(frame.Tokens[..frame.Active], parser)).Length == 0);
         if (route.Purpose is InspectionPurpose.List or InspectionPurpose.Describe)
         {
             return firstWord ? scope.Kinds(request, words, constraints) : Resources(request, words, catalog, constraints, axis);
         }
-        OperationKey operation = route.Purpose == InspectionPurpose.Audit ? OperationKey.Audit : OperationKey.Verify;
+        OperationKey operation = route.Purpose switch
+        {
+            InspectionPurpose.Audit => OperationKey.Audit,
+            InspectionPurpose.Build => OperationKey.Build,
+            _ => OperationKey.Verify,
+        };
         if (route.Purpose is InspectionPurpose.Doctor or InspectionPurpose.Explain)
         {
             if (firstWord)

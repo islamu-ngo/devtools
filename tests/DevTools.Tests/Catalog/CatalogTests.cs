@@ -93,6 +93,14 @@ public sealed class CatalogTests
         await RejectAsync(change: f => f.Rows.RemoveAt(0), expected: CatalogError.InvalidRelationship);
         await RejectAsync(change: f => f.Rows[0] = f.Rows[0] with { Prerequisites = [f.Rows[^1].Key] }, expected: CatalogError.Cycle);
         await RejectAsync(change: f => f.Rows[0] = f.Rows[0] with { Obligations = [] }, expected: CatalogError.MissingObligation);
+        await RejectAsync(change: f => f.Rows[0] = f.Rows[0] with
+        {
+            Obligations = [f.Rows[0].Obligations[0], f.Rows[0].Obligations[0]],
+        }, expected: CatalogError.InvalidRelationship);
+        await RejectAsync(change: f => f.Rows[0] = f.Rows[0] with
+        {
+            Obligations = [.. f.Rows[0].Obligations, f.Rows[0].Obligations[0]],
+        }, expected: CatalogError.InvalidRelationship);
     }
 
     [Test, Property("Case", "evidence-ownership")]

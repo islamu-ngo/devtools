@@ -40,6 +40,9 @@ public sealed class CompletionTests
         await Check("v1 2 0\ndescribe\ncapability\n\n--project\nbeta\n", "access\nbeta.login\n");
         await Check("v1 5 0\nverify\nbeta.login\n--project\nbeta\n--project\n\n", "");
         await Check("v1 1 0\nverify\n\n--help\n", "");
+        await Check("v1 1 0\nbuild\n\n--project\nalpha\n", "unit\n");
+        await Check("v1 1 0\nbuild\n\n--project\nbeta\n", "");
+        await Check("v1 3 0\nbuild\nunit\n--project\n\n", "alpha\n");
 
         async Task Check(string frame, string expected)
         {

@@ -10,26 +10,28 @@ using DevTools.Execution.Policy.Files;
 namespace DevTools.Execution.Policy;
 
 [SupportedOSPlatform("linux")]
-internal sealed record AuditHost
+internal sealed record ExecutionHost
 {
     internal required string Store { get; init; }
     internal required PolicyLocation Location { get; init; }
     internal required Sha256Digest Sandbox { get; init; }
     internal required FrozenDictionary<ResourceKey, AuditRegistration> Checks { get; init; }
+    internal required FrozenDictionary<ConfigurationKey, BuildRegistration> Builds { get; init; }
     internal required bool DelegatedCgroup { get; init; }
 
-    internal static AuditHost? Bind(LocalHostDocument host, PolicyLocation location)
+    internal static ExecutionHost? Bind(LocalHostDocument host, PolicyLocation location)
     {
-        if (host.AuditHost is not AuditHostDocument document)
+        if (host.ExecutionHost is not ExecutionHostDocument document)
         {
             return null;
         }
         string store = document.Store;
         if (!Path.IsPathFullyQualified(store) || Path.TrimEndingDirectorySeparator(Path.GetFullPath(store)) != store ||
             store == "/" || Overlaps(store, host.Root) || Overlaps(store, location.Directory) ||
-            !Sha256Digest.TryParse(document.BubblewrapSha256, out var sandbox) || document.Checks.IsDefaultOrEmpty)
+            !Sha256Digest.TryParse(document.BubblewrapSha256, out var sandbox) ||
+            (document.Checks.IsEmpty && document.Builds.IsEmpty))
         {
-            throw new JsonException("Invalid audit host.");
+            throw new JsonException("Invalid execution host.");
         }
         var keys = new DeclarationKeys(host.Repository);
         var checks = new Dictionary<ResourceKey, AuditRegistration>();
@@ -44,9 +46,18 @@ internal sealed record AuditHost
                 throw new JsonException("Missing or repeated audit binding.");
             }
         }
-        return new AuditHost
+        var builds = new Dictionary<ConfigurationKey, BuildRegistration>();
+        foreach (BuildDocument build in document.Builds)
+        {
+            if (!builds.TryAdd(DeclarationKeys.Configuration(build.Configuration), BuildRegistration.Bind(build)))
+            {
+                throw new JsonException("Duplicate build registration.");
+            }
+        }
+        return new ExecutionHost
         {
             Store = store, Location = location, Sandbox = sandbox, Checks = checks.ToFrozenDictionary(),
+            Builds = builds.ToFrozenDictionary(),
             DelegatedCgroup = document.DelegatedCgroup,
         };
     }

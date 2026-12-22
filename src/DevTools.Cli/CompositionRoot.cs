@@ -1,7 +1,7 @@
 using DevTools.Cli.Grammar;
 using DevTools.Cli.Inspection;
 using DevTools.Cli.Output;
-using DevTools.Execution.Audits;
+using DevTools.Execution.Operations;
 
 namespace DevTools.Cli;
 
@@ -12,7 +12,7 @@ internal static class CompositionRoot
         using Stream output = Console.OpenStandardOutput();
         var writer = new ResultWriter(destination: output, cancellation: cancellation);
         var model = new CommandModel(writer: writer, inspection: new StaticInspection(clock), clock: clock,
-            audit: OperatingSystem.IsLinux() ? new LocalAudit(clock) : null);
+            execution: OperatingSystem.IsLinux() ? new LocalExecution(clock) : null);
         try
         {
             return await model.InvokeAsync(args, cancellation);

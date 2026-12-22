@@ -1,6 +1,6 @@
 # Offline operation and privacy
 
-The [local audit](cli-reference.md#run-a-registered-audit) requires an independently provisioned Linux worker, including a pinned Bubblewrap executable. The package does not supply or download it. Without the required isolation, the check must not run. Keep declaration copies, scratch directories, run records and child diagnostics private. Share only the bounded result; a lost response does not imply the check never started.
+The [local audit](cli-reference.md#run-a-registered-audit) and [configured build](cli-reference.md#build-a-configured-project) require an independently provisioned Linux worker, including a pinned Bubblewrap executable. The package does not supply or download it. Without the required isolation, the operation must not run. Keep source and declaration copies, build artifacts, scratch directories, run records and child diagnostics private. Share only the bounded result; a lost response does not imply the operation never started.
 
 [Public documentation](README.md) · [Security reporting](../../SECURITY.md)
 

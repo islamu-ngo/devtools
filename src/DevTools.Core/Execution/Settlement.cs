@@ -13,23 +13,28 @@ public sealed record Settlement
 
     public bool Settled => ExitCode.HasValue && StandardOutputClosed && StandardErrorClosed && Contained;
 
-    public AuditOutcome Decide(AuditCompletion completion)
+    public ExecutionOutcome Decide(ExecutionCompletion completion)
     {
         if (!Settled || (AcceptedReply && FailedReply) || (Signaled && ExitCode == 0))
         {
-            return AuditOutcome.Unresolved;
+            return ExecutionOutcome.Unresolved;
         }
 
         return completion switch
         {
-            AuditCompletion.CallerCancelled => AuditOutcome.Cancelled,
-            AuditCompletion.DeadlineExpired => AuditOutcome.TimedOut,
-            AuditCompletion.ReviewLost => AuditOutcome.Drift,
-            AuditCompletion.ReviewConfirmed when Signaled => AuditOutcome.Infrastructure,
-            AuditCompletion.ReviewConfirmed when ExitCode != 0 =>
-                FailedReply ? AuditOutcome.CheckerFailed : AuditOutcome.Infrastructure,
-            AuditCompletion.ReviewConfirmed => AcceptedReply ? AuditOutcome.Passed : AuditOutcome.InvalidResponse,
-            _ => AuditOutcome.Unresolved,
+            ExecutionCompletion.CallerCancelled => ExecutionOutcome.Cancelled,
+            ExecutionCompletion.DeadlineExpired => ExecutionOutcome.TimedOut,
+            ExecutionCompletion.ReviewLost => ExecutionOutcome.Drift,
+            ExecutionCompletion.ReviewConfirmed when Signaled => ExecutionOutcome.Infrastructure,
+            ExecutionCompletion.ReviewConfirmed when ExitCode != 0 =>
+                FailedReply ? ExecutionOutcome.CheckerFailed : ExecutionOutcome.Infrastructure,
+            ExecutionCompletion.ReviewConfirmed => AcceptedReply ? ExecutionOutcome.Passed : ExecutionOutcome.InvalidResponse,
+            ExecutionCompletion.BuildInspected when Signaled => ExecutionOutcome.Infrastructure,
+            ExecutionCompletion.BuildInspected when ExitCode != 0 => ExecutionOutcome.BuildFailed,
+            ExecutionCompletion.BuildInspected => OutputBinding.IsValid ? ExecutionOutcome.Passed : ExecutionOutcome.InvalidOutput,
+            _ => ExecutionOutcome.Unresolved,
         };
     }
+
+    public Identity.Sha256Digest OutputBinding { get; init; }
 }

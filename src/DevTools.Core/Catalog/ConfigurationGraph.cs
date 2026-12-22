@@ -5,9 +5,20 @@ internal static class ConfigurationGraph
     // Both prerequisite and aggregate edges participate in one nonrecursive cycle check.
     internal static CatalogError Validate(IReadOnlyDictionary<ConfigurationKey, ConfigurationRow> rows)
     {
+        // A catalog of independent rows has no dependency references or cycles to check.
+        // CatalogValidation has already checked every identity, axis and obligation.
+        if (rows.Values.All(row => row.Members.IsEmpty && row.Prerequisites.IsEmpty))
+        {
+            return CatalogError.None;
+        }
+
         var incoming = rows.Keys.ToDictionary(key => key, _ => 0);
         foreach (ConfigurationRow row in rows.Values)
         {
+            if (row.Members.IsEmpty && row.Prerequisites.IsEmpty)
+            {
+                continue;
+            }
             var targets = new HashSet<ConfigurationKey>();
             foreach (ConfigurationKey dependency in row.Dependencies)
             {

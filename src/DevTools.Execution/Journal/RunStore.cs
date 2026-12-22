@@ -20,11 +20,11 @@ internal sealed class RunStore
     private readonly Sha256Digest _intentDigest;
     private Sha256Digest _launchDigest;
 
-    internal RunStore(string store, RunKey key, AuditIntent intent)
+    internal RunStore(string store, RunKey key, RunIntent intent)
     {
         Key = key;
         _directory = DurableFiles.CreateDirectory(store, key.Value);
-        _intentDigest = DurableFiles.Publish(_directory, _intent, intent, ExecutionJsonContext.Default.AuditIntent);
+        _intentDigest = DurableFiles.Publish(_directory, _intent, intent, ExecutionJsonContext.Default.RunIntent);
         Payload = DurableFiles.CreateDirectory(_directory, "payload");
         Scratch = DurableFiles.CreateDirectory(_directory, "scratch");
     }
@@ -48,20 +48,20 @@ internal sealed class RunStore
 
     private static ReadOnlySpan<byte> FailureNote => """{"schemaVersion":1,"delivery":"failed"}"""u8;
 
-    internal void Finish(AuditReceipt receipt)
+    internal void Finish(RunReceipt receipt)
     {
         if (!_launchDigest.IsValid)
         {
             throw new IOException("Cannot seal without a recorded launch.");
         }
-        Sha256Digest result = DurableFiles.Publish(_directory, _receipt, receipt, ExecutionJsonContext.Default.AuditReceipt);
-        var seal = new AuditSeal(SchemaVersion: 1, Run: Key.Value, Intent: _intentDigest.Hex,
+        Sha256Digest result = DurableFiles.Publish(_directory, _receipt, receipt, ExecutionJsonContext.Default.RunReceipt);
+        var seal = new RunSeal(SchemaVersion: 1, Run: Key.Value, Intent: _intentDigest.Hex,
             Launch: _launchDigest.Hex, Receipt: result.Hex);
         if (!Matches(_directory, seal, sealedRun: false))
         {
             throw new IOException("Unexpected run contents.");
         }
-        DurableFiles.Publish(_directory, _seal, seal, ExecutionJsonContext.Default.AuditSeal);
+        DurableFiles.Publish(_directory, _seal, seal, ExecutionJsonContext.Default.RunSeal);
     }
 
     internal static bool Reconciled(string store)
@@ -92,11 +92,11 @@ internal sealed class RunStore
         {
             return false;
         }
-        AuditSeal seal = Read(LinuxPolicyFiles.Read(directory, _seal).Content, ExecutionJsonContext.Default.AuditSeal);
+        RunSeal seal = Read(LinuxPolicyFiles.Read(directory, _seal).Content, ExecutionJsonContext.Default.RunSeal);
         return seal.SchemaVersion == 1 && seal.Run == key.Value && Matches(path, seal, sealedRun: true);
     }
 
-    private static bool Matches(string path, AuditSeal seal, bool sealedRun)
+    private static bool Matches(string path, RunSeal seal, bool sealedRun)
     {
         HashSet<string> expected = [with(StringComparer.Ordinal), _intent, _launch, _receipt, "payload", "scratch"];
         using var directory = LinuxPolicyFiles.OpenDirectory(path);
@@ -120,13 +120,13 @@ internal sealed class RunStore
         using var scratch = LinuxPolicyFiles.Child(directory, "scratch");
         using var payload = LinuxPolicyFiles.Child(directory, "payload");
         var context = ExecutionJsonContext.Default;
-        AuditIntent intent = Read(Checked(_intent, seal.Intent), context.AuditIntent);
+        RunIntent intent = Read(Checked(_intent, seal.Intent), context.RunIntent);
         LaunchReceipt launch = Read(Checked(_launch, seal.Launch), context.LaunchReceipt);
-        AuditReceipt receipt = Read(Checked(_receipt, seal.Receipt), context.AuditReceipt);
+        RunReceipt receipt = Read(Checked(_receipt, seal.Receipt), context.RunReceipt);
         return intent.SchemaVersion == 1 && launch.SchemaVersion == 1 && receipt.SchemaVersion == 1 &&
             intent.Run == seal.Run && launch.Run == seal.Run && receipt.Run == seal.Run &&
             launch.Pid > 0 && launch.StartTicks > 0 && launch.Boot != Guid.Empty &&
-            SelectionReference.TryParse(intent.Selection, out _) && receipt.SupportsSeal();
+            SelectionReference.TryParse(intent.Selection, out _) && receipt.SupportsSeal(intent);
 
         ReadOnlyMemory<byte> Checked(string name, string digest)
         {

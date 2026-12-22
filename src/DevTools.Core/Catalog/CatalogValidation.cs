@@ -102,8 +102,8 @@ internal sealed class CatalogValidation
         return ValidGroup(descriptor.Projects) && ValidGroup(descriptor.RelatedProjects);
 
         bool ValidGroup(ImmutableArray<ResourceKey> group) =>
-            group.Distinct().Count() == group.Length &&
-            group.All(key => Is(key, ResourceKind.Project) && key != descriptor.Key);
+            group.IsEmpty || (group.Distinct().Count() == group.Length &&
+            group.All(key => Is(key, ResourceKind.Project) && key != descriptor.Key));
     }
 
     private CatalogError IndexRows(IEnumerable<ConfigurationRow> rows)
@@ -150,8 +150,7 @@ internal sealed class CatalogValidation
                 return CatalogError.MissingObligation;
             }
 
-            if (row.Obligations.Distinct().Count() != row.Obligations.Length ||
-                row.Obligations.Any(edge => !IsValidEdge(edge)))
+            if (!ValidObligations(row.Obligations))
             {
                 return CatalogError.InvalidRelationship;
             }
@@ -160,6 +159,30 @@ internal sealed class CatalogValidation
         }
 
         return CatalogError.None;
+    }
+
+    private bool ValidObligations(ImmutableArray<RequiredOccurrence> obligations)
+    {
+        // Small positive/denial pairs need neither a per-row hash table nor a second traversal.
+        if (obligations.Length <= 2)
+        {
+            return obligations switch
+            {
+                [] => true,
+                [var only] => IsValidEdge(only),
+                [var first, var second] => first != second && IsValidEdge(first) && IsValidEdge(second),
+                _ => false,
+            };
+        }
+        var seen = new HashSet<RequiredOccurrence>();
+        foreach (RequiredOccurrence edge in obligations)
+        {
+            if (!IsValidEdge(edge) || !seen.Add(edge))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     private bool IsValidRow(ConfigurationRow row)

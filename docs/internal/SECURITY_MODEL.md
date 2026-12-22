@@ -24,6 +24,12 @@ The [audit boundary](EXECUTION_AND_RECOVERY.md#local-declaration-audit) trusts a
 
 The worker supplies network, PID and mount isolation. The launcher only receives the read-only payload after the policy generation and checker bytes are revalidated. An incomplete journal or lost owner requires investigation, not another launch. The [custody controls](../../tests/DevTools.Tests/Custody/CustodyTests.cs) establish behavior for a synthetic checker, not support for a real consumer or every cgroup arrangement.
 
+## Local SDK build host
+
+The same lease and journal govern the [configured build](EXECUTION_AND_RECOVERY.md#configured-builds). The host owner must inspect the exact projects, locks, imports, helpers, linked inputs and SDK image before approving their hashes. A project can execute code during evaluation or restore. Approval is not automatic: refuse unbounded tasks or uncontrolled reads. The current qualified fixture is package-free. Do not expose a developer's package cache, credential providers, home or checkout to the build. Provision a dedicated trusted SDK tree with the required targeting packs.
+
+Separate the immutable source mount from private writable artifacts. Reconcile all declared input bytes again, the effective SDK and properties, locked restore and runtime closure. Never treat a successful SDK exit or a familiar filename as the verdict. Bound result delivery and leave native output, sensitive paths, assembly bytes and recovery records inside the worker.
+
 ## Data minimization
 
 Keep native reports, HTML, discovery data, screenshots and binary logs private by default. They may contain raw test arguments, identities, paths or source. Redact before formatting or exporting. Do not rely on a filename extension, a hash of a predictable value or a colorized console to protect personal information.

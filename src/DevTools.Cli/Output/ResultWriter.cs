@@ -71,18 +71,20 @@ internal sealed class ResultWriter(Stream destination, CancellationToken cancell
         return Deliver(bytes, result.Exit);
     }
 
-    internal int WriteAudit(AuditView result)
+    internal int WriteExecution(ExecutionView result)
     {
         if (Started)
         {
             return (int)ExitCode.Delivery;
         }
+        string scope = result.Purpose == "audit" ? $"Repository audit {result.Audit ?? "(unavailable)"}"
+            : $"Build {result.Project ?? "(unavailable)"} {result.Framework} {result.Runtime} SDK {result.Sdk ?? "unknown"}";
         byte[] bytes = Machine
-            ? JsonSerializer.SerializeToUtf8Bytes(result, ResultJsonContext.Default.AuditView)
+            ? JsonSerializer.SerializeToUtf8Bytes(result, ResultJsonContext.Default.ExecutionView)
             : System.Text.Encoding.UTF8.GetBytes(
-                $"Repository audit {result.Audit ?? "(unavailable)"}: {result.Outcome} ({result.Settlement}).\n" +
+                $"{scope}: {result.Outcome} ({result.Settlement}).\n" +
                 $"Run: {result.Run ?? "none"}. {string.Join(", ", result.Reasons)} {string.Join(", ", result.NextActions)}\n" +
-                "Local repository check only. No product tests, hosted checks or release approval.");
+                "Local only. No product tests, hosted checks or release approval.");
         return bytes.Length > ResultBuffer.MaximumContent ? (int)ExitCode.Delivery : Deliver(bytes, result.Exit);
     }
 

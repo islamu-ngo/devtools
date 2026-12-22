@@ -14,5 +14,5 @@ internal sealed record LocalHostDocument
     public required int MaximumRevocationSeconds { get; init; }
     public required LimitDocument Limits { get; init; }
     public required ImmutableArray<PermissionDocument> Permissions { get; init; }
-    public AuditHostDocument? AuditHost { get; init; }
+    public ExecutionHostDocument? ExecutionHost { get; init; }
 }

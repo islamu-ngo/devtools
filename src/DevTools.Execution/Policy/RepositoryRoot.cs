@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using System.Text;
 using DevTools.Core.Identity;
+using DevTools.Core.Policy;
 using DevTools.Execution.Policy.Files;
 using Microsoft.Win32.SafeHandles;
 
@@ -24,6 +25,55 @@ public sealed class RepositoryRoot
     }
 
     public Sha256Digest Identity { get; }
+
+    internal void RequireResolutionFiles(string relativeDirectory, IReadOnlySet<string> approved)
+    {
+        string path = Path.Combine(_directory, relativeDirectory);
+        using var directory = LinuxPolicyFiles.OpenDirectory(path);
+        if (LinuxPolicyFiles.Status(directory).Mount != _identity.Mount)
+        {
+            throw new IOException("Build resolution crossed a mount.");
+        }
+        foreach (string name in _resolutionFiles)
+        {
+            if (LinuxPolicyFiles.Exists(directory, name) != approved.Contains(Path.Combine(relativeDirectory, name)))
+            {
+                throw new IOException("Build resolution differs from review.");
+            }
+        }
+    }
+
+    private static readonly string[] _resolutionFiles =
+    [
+        "global.json", "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props",
+        "Directory.Build.rsp", "MSBuild.rsp", "NuGet.Config", "NuGet.config", "nuget.config",
+    ];
+
+    internal PolicyFile ReadInput(RepositoryInput input)
+    {
+        string[] parts = input.Value.Split('/');
+        using SafeFileHandle directory = LinuxPolicyFiles.OpenDirectory(_directory);
+        LinuxFileStatus current = LinuxPolicyFiles.Status(directory);
+        if (!_identity.SameFile(current) || _identity.Mount != current.Mount)
+        {
+            throw new IOException("Build root changed.");
+        }
+        return ReadAt(directory, 0);
+
+        PolicyFile ReadAt(SafeFileHandle parent, int index)
+        {
+            if (index == parts.Length - 1)
+            {
+                return LinuxPolicyFiles.Read(directory: parent, name: parts[index]);
+            }
+            using var next = LinuxPolicyFiles.Child(directory: parent, name: parts[index]);
+            if (LinuxPolicyFiles.Status(next).Mount != current.Mount)
+            {
+                throw new IOException("Build input crossed a mount.");
+            }
+            return ReadAt(next, index + 1);
+        }
+    }
 
     public static RepositoryRoot Bind(IEnumerable<string> provisionedRoots, string invocationDirectory, string? requested = null)
     {

@@ -1,6 +1,6 @@
 namespace DevTools.Execution.Journal;
 
-internal sealed record AuditIntent
+internal sealed record RunIntent
 {
     public required int SchemaVersion { get; init; }
     public required string Run { get; init; }
@@ -11,9 +11,10 @@ internal sealed record AuditIntent
     public required string Declarations { get; init; }
     public required string Policy { get; init; }
     public required string Producer { get; init; }
-    public required string Audit { get; init; }
+    public string? Audit { get; init; }
+    public BuildIntent? Build { get; init; }
     public required string Configuration { get; init; }
     public required string Profile { get; init; }
-    public required string Checker { get; init; }
+    public string? Checker { get; init; }
     public required string Sandbox { get; init; }
 }

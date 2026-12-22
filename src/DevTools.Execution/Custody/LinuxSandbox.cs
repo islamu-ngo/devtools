@@ -3,6 +3,7 @@ using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
+using DevTools.Execution.Builds;
 using DevTools.Core.Identity;
 using DevTools.Execution.Journal;
 using DevTools.Execution.Policy;
@@ -10,9 +11,9 @@ using DevTools.Execution.Policy.Files;
 
 namespace DevTools.Execution.Custody;
 
-/// <summary>Only the separate host profile chooses the checker. The sandbox has no checkout or policy mount.</summary>
+/// <summary>Only mount captured inputs after launch binding. Never expose the checkout or policy.</summary>
 [SupportedOSPlatform("linux")]
-internal sealed class AuditSandbox(AuditHost host)
+internal sealed class LinuxSandbox(ExecutionHost host, SdkBuild? build)
 {
     private const string _launcher = "/usr/bin/bwrap";
 
@@ -43,15 +44,43 @@ internal sealed class AuditSandbox(AuditHost host)
         foreach (string token in new[]
         {
             "--unshare-user", "--unshare-pid", "--unshare-net", "--unshare-uts", "--unshare-ipc",
-            "--disable-userns", "--die-with-parent", "--as-pid-1", "--new-session",
+            "--disable-userns", "--die-with-parent", "--new-session",
             "--ro-bind", "/usr", "/usr", "--ro-bind", "/lib", "/lib", "--ro-bind", "/lib64", "/lib64",
-            "--ro-bind", Path.Combine(root, "dotnet"), "/runtime/dotnet",
-            "--ro-bind", Path.Combine(root, "host"), "/runtime/host",
-            "--ro-bind", runtime.FullName, "/runtime/shared/Microsoft.NETCore.App/" + runtime.Name,
             "--dev", "/dev", "--proc", "/proc", "--bind", store.Scratch, "/tmp",
-            "--args", release.GetClientHandleAsString(), "--remount-ro", "/", "--chdir", "/audit",
-            "--", "/runtime/dotnet", "/audit/checker.dll", "audit-v1",
         })
+        {
+            start.ArgumentList.Add(token);
+        }
+        if (build is null)
+        {
+            start.ArgumentList.Add("--as-pid-1");
+        }
+        else
+        {
+            // MSBuild spawns compilers and needs a separate namespace init. NuGet also
+            // needs a resolvable local account, never the host's real account database.
+            string account = FormattableString.Invariant(
+                $"worker:x:{LinuxPolicyNative.EffectiveUser()}:{LinuxNativeMethods.EffectiveGroup()}::/tmp:/bin/false\n");
+            DurableFiles.Publish(store.Payload, ".worker-passwd", Encoding.UTF8.GetBytes(account));
+            start.ArgumentList.Add("--ro-bind");
+            start.ArgumentList.Add(Path.Combine(store.Payload, ".worker-passwd"));
+            start.ArgumentList.Add("/etc/passwd");
+        }
+        string[] mounts = build is null
+            ? ["--ro-bind", Path.Combine(root, "dotnet"), "/runtime/dotnet",
+               "--ro-bind", Path.Combine(root, "host"), "/runtime/host",
+               "--ro-bind", runtime.FullName, "/runtime/shared/Microsoft.NETCore.App/" + runtime.Name]
+            : ["--ro-bind", root, "/runtime"];
+        foreach (string token in mounts)
+        {
+            start.ArgumentList.Add(token);
+        }
+        foreach (string token in new[] { "--args", release.GetClientHandleAsString(), "--remount-ro", "/",
+            "--chdir", PayloadMount, "--", "/runtime/dotnet" })
+        {
+            start.ArgumentList.Add(token);
+        }
+        foreach (string token in build?.Arguments() ?? ["/audit/checker.dll", "audit-v1"])
         {
             start.ArgumentList.Add(token);
         }
@@ -60,6 +89,9 @@ internal sealed class AuditSandbox(AuditHost host)
         environment["TMPDIR"] = "/tmp";
         environment["LANG"] = "C.UTF-8";
         environment["DOTNET_ROOT"] = "/runtime";
+        environment["DOTNET_CLI_HOME"] = "/tmp";
+        environment["DOTNET_NOLOGO"] = "1";
+        environment["DOTNET_GENERATE_ASPNET_CERTIFICATE"] = "false";
         environment["DOTNET_EnableDiagnostics"] = "0";
         environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
         environment["DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER"] = "1";
@@ -77,10 +109,13 @@ internal sealed class AuditSandbox(AuditHost host)
         return start;
     }
 
-    internal static void Release(AnonymousPipeServerStream release, RunStore store)
+    private string PayloadMount => build is null ? "/audit" : SdkBuild.Source;
+
+    internal void Release(AnonymousPipeServerStream release, RunStore store)
     {
-        // --block-fd alone also unblocks on EOF. Without this final mount, /audit cannot exist.
-        byte[] mount = Encoding.UTF8.GetBytes($"--ro-bind\0{store.Payload}\0/audit\0");
+        // --block-fd alone also unblocks on EOF. Without this mount even chdir must fail.
+        string payload = build is null ? store.Payload : Path.Combine(store.Payload, "source");
+        byte[] mount = Encoding.UTF8.GetBytes($"--ro-bind\0{payload}\0{PayloadMount}\0");
         if (mount.Length > 4096)
         {
             throw new IOException("Unbounded payload mount.");

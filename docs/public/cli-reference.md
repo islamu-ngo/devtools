@@ -2,7 +2,7 @@
 
 [Public documentation](README.md) · [Getting started](getting-started.md) · [Troubleshooting](troubleshooting.md)
 
-**Contributor build, not a release.** `islamu` below stands for the approved local entry. The [built CLI](../../PROJECTS.md#serial-verification) supports static inspection and a provisioned read-only audit on Linux x64. No consumer package is available. Check the [release record](changelog/README.md) before scripting adoption.
+**Contributor build, not a release.** `islamu` below stands for the approved local entry. The [built CLI](../../PROJECTS.md#serial-verification) supports static inspection, registered audits and configured builds on provisioned Linux x64. No consumer package is available. Check the [release record](changelog/README.md) before scripting adoption.
 
 ## Choose an operation
 
@@ -53,6 +53,19 @@ Unlike inspection, `audit` writes private records. The checker sees copies of th
 
 An inconsistent prior run blocks dispatch even when its record hashes match. Ask the owner to reconcile it. Do not rerun just because output was lost.
 
+## Build a configured project
+
+```text
+islamu explain build unit --project alpha --framework net10.0
+islamu build unit --project alpha --framework net10.0 --format json
+```
+
+The first request reads declarations. Only the second can start the SDK. `unit` is a declared profile, not an MSBuild property. Use `--solution`, `--project`, `--framework` and `--runtime` to distinguish whole alternatives. No `--profile`, provider, custom targets, configuration switches or forwarded arguments are accepted. A solution selector never requests a solution-wide build.
+
+An admitted [configured build profile](configuration-reference.md#configured-build-profile) uses a private copy of approved inputs and separate Release outputs. Require exit `0`, `purpose: build`, `strength: build-only`, `authority: local`, `outcome: built`, `complete: true` and `settlement: settled`. Check the expected profile, project, framework, optional solution and runtime, observed `sdk` and `outputDigest`. No tests ran. Do not treat the digest as a reusable artifact location or permission to publish.
+
+Invalid or ambiguous selectors exit `2`; missing approval, inputs or host support exit `3`. Busy is `4`, a failed SDK build `6`, cancellation `7`, inconsistent history, timeout or invalid output `8`, and review drift `9`. Infrastructure and delivery failures use `10` and `11`. An SDK exit of zero alone cannot qualify an output.
+
 ## Future execution and history routes
 
 The following are alternatives, **not** steps to run in order. The current CLI rejects them. A preview never falls through to execution.
@@ -63,7 +76,6 @@ The following are alternatives, **not** steps to run in order. The current CLI r
 | `islamu verify beta.login --profile unit` | Check the complete reviewed behavior against the selected inputs and environment | A different profile passed or the change may merge |
 | `islamu verify beta.login --profile unit --fast` | Use incremental build feedback with the same required behavior | Fresh verification or permission to omit tests |
 | `islamu test editor-pure` | Execute the named, bounded suite | Independent behavior coverage |
-| `islamu build production` | Compile the declared roots for a build profile | Test execution |
 | `islamu status` / `islamu evidence <run-id>` | Inspect local records without starting work | A new observation, or that the original operation passed |
 | `islamu resume <run-id>` | Check exclusive ownership and the exact recorded state before any continuation | Permission to repeat a step whose outcome is unknown |
 

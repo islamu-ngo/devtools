@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using DevTools.Execution.Builds;
 
 namespace DevTools.Execution.Journal;
 
@@ -10,8 +11,10 @@ namespace DevTools.Execution.Journal;
     RespectNullableAnnotations = true,
     RespectRequiredConstructorParameters = true,
     MaxDepth = 32)]
-[JsonSerializable(typeof(AuditIntent))]
+[JsonSerializable(typeof(BuildProperties))]
+[JsonSerializable(typeof(BuildEvaluation))]
+[JsonSerializable(typeof(RunIntent))]
 [JsonSerializable(typeof(LaunchReceipt))]
-[JsonSerializable(typeof(AuditReceipt))]
-[JsonSerializable(typeof(AuditSeal))]
+[JsonSerializable(typeof(RunReceipt))]
+[JsonSerializable(typeof(RunSeal))]
 internal sealed partial class ExecutionJsonContext : JsonSerializerContext;

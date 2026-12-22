@@ -15,6 +15,7 @@ internal sealed record CommandView(string Name, string Description, string[] Pos
         {
             InspectionPurpose.Plan => ["capability"],
             InspectionPurpose.Audit => ["audit"],
+            InspectionPurpose.Build => ["profile"],
             InspectionPurpose.Completion => ["script|query", "shell"],
             InspectionPurpose.Explain => ["operation", "subject"],
             InspectionPurpose.Doctor => ["operation?", "subject?"],
@@ -30,7 +31,7 @@ internal sealed record CommandView(string Name, string Description, string[] Pos
                 new OptionView(Name: option.Name, Type: option is Option<bool> ? "flag" : "string",
                     Required: route.Purpose == InspectionPurpose.Plan && option.Name == "--plan"))])
         {
-            Effect = route.Purpose == InspectionPurpose.Audit ? "audit" : "static",
+            Effect = route.Purpose is InspectionPurpose.Audit or InspectionPurpose.Build ? route.Command.Name : "static",
         };
     }
 }

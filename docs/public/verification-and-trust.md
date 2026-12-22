@@ -4,7 +4,7 @@
 
 **Design contract for v0.1.** A verified result should be a statement about particular inputs and required observations. It is not a general certificate of quality or a permission to deploy.
 
-The [DevTools repository check][required-check] covers the contributor build, synthetic test histories, [static CLI discovery](cli-reference.md#choose-an-operation) and [registered audits](cli-reference.md#run-a-registered-audit) using a synthetic checker. It does not evaluate your application. A local pass cannot establish that the hosted check ran or that a branch is protected.
+The [DevTools repository check][required-check] covers the contributor build, synthetic test histories, [static CLI discovery](cli-reference.md#choose-an-operation), [registered audits](cli-reference.md#run-a-registered-audit) and [configured builds](cli-reference.md#build-a-configured-project) using synthetic fixtures. It does not evaluate your application. A local pass cannot establish that the hosted check ran or that a branch is protected.
 
 [required-check]: ../../.github/workflows/_build-test.yml "DevTools / required"
 
@@ -32,6 +32,8 @@ Check the **behavior**, the **owners that supplied its evidence** and the **envi
 Discovery may initialize a framework or evaluate data sources. “Zero assertions started” is not the same as “nothing ran.” Check the profile before authorizing discovery.
 
 ## What the synthetic trials showed
+
+For each selected framework, the configured build trial checks that the CLI's `outputDigest` matches both the private sealed receipt and an independent digest of the complete runtime directory. The files and receipt stay private. This identifies the output of that local build; it does not mean tests ran or passed.
 
 On the tested Linux setup, a clean assertion and one that passed only after two failures both finished with one pass and a successful exit. The original attempt records distinguished them. A failure changed to a pass by a test hook needed a separate observation of the test body. A summary alone could not answer either question.
 

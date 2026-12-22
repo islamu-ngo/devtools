@@ -6,7 +6,7 @@ System.CommandLine owns public parsing and help. Parse before invoking a handler
 
 The [command model](../../src/DevTools.Cli/Grammar/CommandModel.cs) clears default directives and actions, disables response-file replacement and bundling, and checks parser errors before invocation. An implicit Boolean option result is not an explicit switch. Count occurrences, not just distinct values. Only the presentation hint for a refusal can survive a rejected forwarding delimiter.
 
-Only an admitted `audit` invokes Bullseye. [AuditGraph](../../src/DevTools.Execution/Audits/AuditGraph.cs) selects the internal `accept` target, which depends on `audit`. A failed check prevents `accept` from running. The graph receives typed options and isolated writers, never the public argument array. Inspection, including `explain audit`, does not enter the graph.
+An admitted `audit` or `build` invokes Bullseye. [ExecutionGraph](../../src/DevTools.Execution/Operations/ExecutionGraph.cs) selects the internal `accept` target, which depends on `execute`. A failed operation prevents `accept` from running. The graph receives typed options and isolated writers, never the public argument array. Inspection, including `explain audit` and `explain build`, does not enter the graph.
 
 ## Local inspection profile
 
@@ -36,13 +36,14 @@ One resolver supplies direct requests, help, completion, guided choice and autom
 |---|---|
 | Static catalog queries, `explain`, ordinary `doctor`, `verify … --plan`, completion queries | Bounded reads of permitted declarations. No project evaluation, repository execution, probes, network, writes or automatic refresh. Unknown facts stay unknown. Historical reads inspect records, not live dependencies. |
 | `audit` | One registered check under exclusive custody. Busy exits `4`, explicit checker failure `5`, inconsistent history `8` and review drift `9`. See [audit exits](../public/cli-reference.md#run-a-registered-audit). |
+| `build` | One admitted configured root plus SDK dependencies. [Build-only results](../public/cli-reference.md#build-a-configured-project) cannot satisfy test requirements. |
 | `compare membership` | Separate admission for whole-domain evaluation, builds and discovery. No focus filters, assertions, automatic approval or baseline updates. `explain compare membership` describes this operation without performing it. |
 | `verify`, including explicit `--fast` | Re-evaluate authority, required roots, resources and input identity under custody. Both strengths require the same behavioral obligations and discovery barrier. Never upgrade advisory evidence. |
 | `verify --interactive` | Explicit human entry, reversible choices, ordinary preview and default-No confirmation. Re-resolve before execution. Never prompt to repair an ambiguous unattended request. |
 
 Use the [public example](../public/worked-examples.md#one-solution-three-requests) as a parity check. Start a machine client with no fixture IDs. It must discover candidates, distinguish an ambiguity from a missing prerequisite and obtain a complete selection. Bind each continuation to the same generation, visibility, filters and position. Truncation, mixed generations or a missing final page cannot support a decision.
 
-Execution other than `audit` and interactive selection remain design requirements. `--expect-selection` will check equality with the preview's `selectionRef`; it is not authorization, source freshness or a recovery token. Test both a changed binding and a changed required input with the **same** selection. Keep the first rejection distinct from the second. For Bash, Zsh, Fish and PowerShell, check literal insertion and a safe empty result on timeout. A suggestion must never dispatch a command or edit a user's shell profile.
+Other execution routes and interactive selection remain design requirements. `--expect-selection` will check equality with the preview's `selectionRef`; it is not authorization, source freshness or a recovery token. Test both a changed binding and a changed required input with the **same** selection. Keep the first rejection distinct from the second. For Bash, Zsh, Fish and PowerShell, check literal insertion and a safe empty result on timeout. A suggestion must never dispatch a command or edit a user's shell profile.
 
 ## One result, three presentations
 

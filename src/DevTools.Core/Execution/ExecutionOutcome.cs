@@ -1,6 +1,6 @@
 namespace DevTools.Core.Execution;
 
-public enum AuditOutcome
+public enum ExecutionOutcome
 {
     Unavailable = 1,
     Busy,
@@ -11,5 +11,8 @@ public enum AuditOutcome
     InvalidResponse,
     Drift,
     Infrastructure,
+    BuildFailed,
+    InvalidOutput,
+    InvalidSelection,
     Passed,
 }

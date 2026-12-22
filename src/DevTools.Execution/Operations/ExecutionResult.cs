@@ -3,10 +3,12 @@ using DevTools.Core.Identity;
 using DevTools.Core.Selection;
 using DevTools.Execution.Journal;
 
-namespace DevTools.Execution.Audits;
+namespace DevTools.Execution.Operations;
 
-public sealed record AuditResult(AuditOutcome Outcome)
+public sealed record ExecutionResult(ExecutionOutcome Outcome)
 {
+    public Version? Sdk { get; internal init; }
+    public Sha256Digest Output { get; internal init; }
     public ResolvedRequest? Request { get; internal init; }
     public RunKey? Run { get; internal init; }
     public bool Started { get; internal init; }

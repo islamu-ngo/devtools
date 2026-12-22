@@ -54,6 +54,8 @@ internal sealed class CompletionScope(TimeProvider clock)
                 return !Rows(snapshot, OperationKey.Verify, words, constraints).IsEmpty;
             case InspectionPurpose.Audit:
                 return !Rows(snapshot, OperationKey.Audit, words, constraints).IsEmpty;
+            case InspectionPurpose.Build:
+                return !Rows(snapshot, OperationKey.Build, words, constraints).IsEmpty;
             case InspectionPurpose.Doctor:
             case InspectionPurpose.Explain:
                 return words.Length == 0
