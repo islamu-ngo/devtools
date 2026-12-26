@@ -14,7 +14,7 @@ internal sealed class CandidateDomain
     private readonly PolicySnapshot _policy;
     private readonly ComparisonRegistration _registration;
 
-    internal CandidateDomain(PolicySnapshot policy, ExecutionHost host)
+    internal CandidateDomain(PolicySnapshot policy, ExecutionHost host, WorkPlan? focus)
     {
         _policy = policy;
         _registration = host.Comparison ?? throw new InvalidDataException("Missing comparison boundary.");
@@ -33,10 +33,16 @@ internal sealed class CandidateDomain
         }
         var feed = new ProducerFeed(location: host.Location, registration: _registration);
         var modules = new Dictionary<ConfiguredModule, CandidateModule>();
+        HashSet<ConfiguredModule>? selected = focus?.Owners.ToHashSet();
         long remaining = 128 * 1024 * 1024;
         foreach (var row in catalog.Configurations.Values.OrderBy(item => item.Key.Value, StringComparer.Ordinal))
         {
             if (row.Operation != OperationKey.Build || row.Project is not ResourceKey project || !testProjects.Contains(project))
+            {
+                continue;
+            }
+            if (selected is not null && !selected.Any(owner => owner.Project == project &&
+                owner.Profile == row.Profile && owner.Framework == row.Framework && owner.Runtime == row.Runtime))
             {
                 continue;
             }
@@ -63,8 +69,11 @@ internal sealed class CandidateDomain
                 throw new InvalidDataException("Excessive or duplicate configured owner.");
             }
         }
-        if (!testProjects.SetEquals(modules.Keys.Select(item => item.Project)) ||
-            catalog.Configurations.Values.SelectMany(row => row.Obligations).Any(edge => !modules.ContainsKey(edge.Module)))
+        bool complete = selected is null
+            ? testProjects.SetEquals(modules.Keys.Select(item => item.Project)) &&
+                catalog.Configurations.Values.SelectMany(row => row.Obligations).All(edge => modules.ContainsKey(edge.Module))
+            : selected.Count != 0 && selected.SetEquals(modules.Keys);
+        if (!complete)
         {
             throw new InvalidDataException("Incomplete discovery domain.");
         }

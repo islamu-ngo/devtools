@@ -85,7 +85,7 @@ public sealed class MembershipTests
     public async Task DiscoveryRejectsUnstableUnknownAndRepeatedNativeRowsAsync()
     {
         JsonObject document = Example();
-        NativeBinding binding = Read(document).Single();
+        NativeBinding binding = Read(document).Single().Binding;
         await Assert.That(binding.Method.Method).IsEqualTo("Allow");
         await Assert.That(binding.Observation.Occurrence.Value).IsEqualTo("valid");
         var tests = document["tests"]!.AsArray();
@@ -176,8 +176,8 @@ public sealed class MembershipTests
         {"key":"behavior","value":"alpha.accept"},{"key":"example","value":"valid"}]}]}
         """)!.AsObject();
 
-    private static IReadOnlyList<NativeBinding> Read(JsonObject document) => ReadBytes(Encoding.UTF8.GetBytes(document.ToJsonString()));
+    private static IReadOnlyList<DiscoveredOccurrence> Read(JsonObject document) => ReadBytes(Encoding.UTF8.GetBytes(document.ToJsonString()));
 
-    private static IReadOnlyList<NativeBinding> ReadBytes(byte[] bytes) =>
+    private static IReadOnlyList<DiscoveredOccurrence> ReadBytes(byte[] bytes) =>
         DiscoveryReader.Read(bytes: bytes, owner: Owner(new CatalogExample(), "alpha-unit"), assembly: "Sample", mapping: _mapping);
 }

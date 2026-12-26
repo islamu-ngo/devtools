@@ -81,6 +81,10 @@ internal sealed class ComparisonFixture
     internal string Policy { get; }
     internal string Candidate => Path.Combine(_metadata, "membership.json");
     internal string Reference => Path.Combine(Policy, "membership.json");
+    internal JsonObject Repository => _repository;
+    internal JsonObject Requirements => _requirements;
+    internal JsonObject Host => _host;
+    internal JsonObject Approval => _approval;
 
     internal async Task BindAsync()
     {

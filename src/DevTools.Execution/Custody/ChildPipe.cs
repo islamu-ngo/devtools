@@ -8,6 +8,7 @@ internal sealed class ChildPipe(int capacity = 64 * 1024)
     private bool _excess;
 
     internal bool Empty => _length == 0;
+    internal bool Overflow => _excess;
     internal ReadOnlyMemory<byte> Content => _excess ? default : _buffer.AsMemory(0, _length);
 
     internal bool AcceptedReply => !_excess && _buffer.AsSpan(0, _length).SequenceEqual("audit-v1 pass\n"u8);

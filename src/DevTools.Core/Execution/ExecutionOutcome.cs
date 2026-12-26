@@ -14,5 +14,6 @@ public enum ExecutionOutcome
     BuildFailed,
     InvalidOutput,
     InvalidSelection,
+    AssertionFailed,
     Passed,
 }

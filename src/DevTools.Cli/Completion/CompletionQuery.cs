@@ -104,7 +104,7 @@ internal sealed class CompletionQuery(RootCommand root, CommandRoute[] routes, P
         {
             return [];
         }
-        bool firstWord = route.Purpose is not (InspectionPurpose.Plan or InspectionPurpose.Audit or InspectionPurpose.Build) &&
+        bool firstWord = route.Purpose is not (InspectionPurpose.Plan or InspectionPurpose.Audit or InspectionPurpose.Build or InspectionPurpose.Test) &&
             editing is null && !frame.Prefix.StartsWith('-') &&
             (frame.Active == 1 || route.Words(root.Parse(frame.Tokens[..frame.Active], parser)).Length == 0);
         if (route.Purpose is InspectionPurpose.List or InspectionPurpose.Describe)
@@ -115,6 +115,7 @@ internal sealed class CompletionQuery(RootCommand root, CommandRoute[] routes, P
         {
             InspectionPurpose.Audit => OperationKey.Audit,
             InspectionPurpose.Build => OperationKey.Build,
+            InspectionPurpose.Test => OperationKey.Test,
             _ => OperationKey.Verify,
         };
         if (route.Purpose is InspectionPurpose.Doctor or InspectionPurpose.Explain)

@@ -16,6 +16,7 @@ internal sealed class OwnedChild(RunStore store, LinuxSandbox sandbox, Delegated
 
     internal bool Started { get; private set; }
     internal ReadOnlyMemory<byte> Discovery { get; private set; }
+    internal bool CleanStreams { get; private set; }
     internal System.Runtime.InteropServices.PosixSignal? Signal { get; private set; }
 
     internal async Task<Settlement> RunAsync(Action revalidate, CancellationToken cancellation)
@@ -82,6 +83,7 @@ internal sealed class OwnedChild(RunStore store, LinuxSandbox sandbox, Delegated
                 return new Settlement();
             }
             Signal = observed.Signal;
+            CleanStreams = stderr.Empty && !stdout.Overflow;
             if (sandbox.IsDiscovery && stderr.Empty)
             {
                 Discovery = stdout.Content;

@@ -6,6 +6,7 @@ using DevTools.Core.Identity;
 using DevTools.Core.Policy;
 using DevTools.Core.Selection;
 using DevTools.Execution.Custody;
+using DevTools.Execution.Evidence;
 using DevTools.Execution.Journal;
 using DevTools.Execution.Membership;
 using DevTools.Execution.Policy;
@@ -14,14 +15,15 @@ namespace DevTools.Execution.Operations;
 
 [SupportedOSPlatform("linux")]
 internal sealed class OperationDispatch(PolicySnapshot snapshot, ExecutionHost host, ResolvedRequest request,
-    SdkBuild? build, TimeProvider clock, NativeDiscovery? discovery = null)
+    SdkBuild? build, TimeProvider clock, NativeDiscovery? discovery = null, NativeSuite? suite = null)
 {
-    private readonly LinuxSandbox _sandbox = new(host, build, discovery);
+    private readonly LinuxSandbox _sandbox = new(host, build, discovery, suite);
     private readonly long _start = clock.GetTimestamp();
     private OwnedChild? _child;
     private Settlement? _settlement;
 
     internal ExecutionResult Result { get; private set; } = new(ExecutionOutcome.Unavailable);
+    internal SelectionReference? AuthorizedSuite { get; init; }
     internal Func<bool>? DomainCheck { get; init; }
     internal OutputBinding? Runtime { get; private set; }
     internal string? Entry { get; private set; }
@@ -42,7 +44,8 @@ internal sealed class OperationDispatch(PolicySnapshot snapshot, ExecutionHost h
             throw new IOException("Unable to create run identity.");
         }
         Result = new ExecutionResult(ExecutionOutcome.Unresolved) { Run = run, Request = request };
-        var store = new RunStore(store: host.Store, key: run, intent: Intent(run));
+        RunIntent intent = Intent(run);
+        var store = new RunStore(store: host.Store, key: run, intent: intent);
         if (discovery is not null)
         {
             DurableFiles.Publish(store.Payload, "isolated.json", "{}"u8);
@@ -73,7 +76,16 @@ internal sealed class OperationDispatch(PolicySnapshot snapshot, ExecutionHost h
             if (build is not null)
             {
                 _settlement = _settlement with { AcceptedReply = false, FailedReply = false };
-                if (_settlement is { ExitCode: 0, Signaled: false } && !deadline.IsCancellationRequested)
+                if (_settlement is { Signaled: false, ExitCode: int exit } && suite is not null)
+                {
+                    Sha256Digest binding = InspectAssertions(store, intent.Created, exit);
+                    _settlement = _settlement with
+                    {
+                        OutputBinding = binding,
+                        Assertions = suite.Receipt?.Decision ?? Core.Evidence.EvidenceDecision.Incomplete,
+                    };
+                }
+                else if (_settlement is { ExitCode: 0, Signaled: false } && !deadline.IsCancellationRequested)
                 {
                     _settlement = _settlement with { OutputBinding = InspectOutput(store) };
                 }
@@ -81,9 +93,10 @@ internal sealed class OperationDispatch(PolicySnapshot snapshot, ExecutionHost h
             completion = cancellation.IsCancellationRequested ? ExecutionCompletion.CallerCancelled
                 : timeout.IsCancellationRequested ? ExecutionCompletion.DeadlineExpired
                 : !Reviewed() ? ExecutionCompletion.ReviewLost
+                : suite is not null ? ExecutionCompletion.AssertionsInspected
                 : discovery is not null ? ExecutionCompletion.DiscoveryInspected
                 : build is null ? ExecutionCompletion.ReviewConfirmed : ExecutionCompletion.BuildInspected;
-            if (completion is not (ExecutionCompletion.BuildInspected or ExecutionCompletion.DiscoveryInspected))
+            if (suite is null && completion is not (ExecutionCompletion.BuildInspected or ExecutionCompletion.DiscoveryInspected))
             {
                 _settlement = _settlement with { OutputBinding = default };
             }
@@ -103,7 +116,8 @@ internal sealed class OperationDispatch(PolicySnapshot snapshot, ExecutionHost h
             StdoutClosed = settled.StandardOutputClosed, StderrClosed = settled.StandardErrorClosed,
             AcceptedReply = settled.AcceptedReply, FailedReply = settled.FailedReply,
             OutputBinding = settled.OutputBinding.IsValid ? settled.OutputBinding.Hex : null,
-            Discovery = settled.OutputBinding.IsValid ? discovery?.Receipt : null,
+            Discovery = suite is null && settled.OutputBinding.IsValid ? discovery?.Receipt : null,
+            Assertion = suite?.Receipt,
         });
         Result = Result with
         {
@@ -112,26 +126,41 @@ internal sealed class OperationDispatch(PolicySnapshot snapshot, ExecutionHost h
         };
     }
 
+    private Sha256Digest InspectAssertions(RunStore store, DateTimeOffset started, int exit)
+    {
+        try
+        {
+            return suite!.Inspect(store: store, mapping: snapshot.Declarations.Traits,
+                started: started, finished: clock.GetUtcNow(), exitCode: exit, cleanStreams: _child!.CleanStreams);
+        }
+        catch (Exception error) when (IsInvalidEvidence(error))
+        {
+            return default;
+        }
+    }
+
     private Sha256Digest InspectOutput(RunStore store)
     {
         try
         {
             if (discovery is not null)
             {
-                return discovery.Inspect(bytes: _child!.Discovery, mapping: snapshot.Declarations.Traits, store: store);
+                return discovery.Inspect(bytes: _child!.Discovery, store: store);
             }
             var inspection = new BuildInspection(build ?? throw new InvalidOperationException(), store);
             Runtime = inspection.Inspect();
             Entry = inspection.Entry;
             return Runtime.Unchanged() ? Runtime.Digest : default;
         }
-        catch (Exception error) when (error is JsonException or IOException or InvalidOperationException or
-            InvalidDataException or KeyNotFoundException or ArgumentException or UnauthorizedAccessException or
-            FormatException or BadImageFormatException)
+        catch (Exception error) when (IsInvalidEvidence(error))
         {
             return default;
         }
     }
+
+    private static bool IsInvalidEvidence(Exception error) => error is JsonException or IOException or InvalidOperationException or
+        InvalidDataException or KeyNotFoundException or ArgumentException or UnauthorizedAccessException or
+        FormatException or BadImageFormatException;
 
     private void ValidateBeforeRelease()
     {
@@ -169,11 +198,13 @@ internal sealed class OperationDispatch(PolicySnapshot snapshot, ExecutionHost h
     {
         SchemaVersion = 1, Run = run.Value, Created = clock.GetUtcNow(), Root = snapshot.Root.Identity.Hex,
         Repository = snapshot.Declarations.Catalog.Repository.Id, Selection = request.Reference.ToString(),
+        AuthorizedSuite = AuthorizedSuite?.ToString(),
         Declarations = request.Generation.Declarations.Hex, Policy = request.Generation.Policy.Hex,
         Producer = snapshot.Producer.Value, Configuration = request.Plan.Selected.Key.Value,
         Profile = request.Plan.Selected.Profile.Id, Sandbox = host.Sandbox.Hex,
         Audit = build is null ? request.Plan.Selected.Subject.Id : null, Checker = build is null ? Checker.Hex : null,
-        Discovery = discovery?.Intent,
+        Discovery = suite is null ? discovery?.Intent : null,
+        Assertion = suite?.Intent,
         Build = build is null ? null : new BuildIntent(
             ToolRuntime: Environment.Version.ToString(), ConsumerSdk: build.Registration.Sdk.ToString(),
             WorkingDirectory: SdkBuild.Source, Project: build.Project, Solution: request.Plan.Selected.Solution?.Id,

@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
 using DevTools.Execution.Builds;
+using DevTools.Execution.Evidence;
 using DevTools.Core.Identity;
 using DevTools.Execution.Journal;
 using DevTools.Execution.Membership;
@@ -14,10 +15,10 @@ namespace DevTools.Execution.Custody;
 
 /// <summary>Only mount captured inputs after launch binding. Never expose the checkout or policy.</summary>
 [SupportedOSPlatform("linux")]
-internal sealed class LinuxSandbox(ExecutionHost host, SdkBuild? build, NativeDiscovery? discovery)
+internal sealed class LinuxSandbox(ExecutionHost host, SdkBuild? build, NativeDiscovery? discovery, NativeSuite? suite)
 {
     private const string _launcher = "/usr/bin/bwrap";
-    internal bool IsDiscovery => discovery is not null;
+    internal bool IsDiscovery => discovery is not null && suite is null;
 
     internal void ValidateLauncher()
     {
@@ -82,7 +83,7 @@ internal sealed class LinuxSandbox(ExecutionHost host, SdkBuild? build, NativeDi
         {
             start.ArgumentList.Add(token);
         }
-        foreach (string token in discovery?.Arguments() ?? build?.Arguments() ?? ["/audit/checker.dll", "audit-v1"])
+        foreach (string token in suite?.Arguments() ?? discovery?.Arguments() ?? build?.Arguments() ?? ["/audit/checker.dll", "audit-v1"])
         {
             start.ArgumentList.Add(token);
         }

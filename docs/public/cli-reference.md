@@ -2,7 +2,7 @@
 
 [Public documentation](README.md) · [Getting started](getting-started.md) · [Troubleshooting](troubleshooting.md)
 
-**Contributor build, not a release.** `islamu` below stands for the approved local entry. The [built CLI](../../PROJECTS.md#serial-verification) supports static inspection, registered audits, configured builds and membership comparison on provisioned Linux x64. No consumer package is available. Check the [release record](changelog/README.md) before scripting adoption.
+**Contributor build, not a release.** `islamu` below stands for the approved local entry. The [built CLI](../../PROJECTS.md#serial-verification) supports static inspection, registered audits, configured builds, membership comparison and reviewed suites on provisioned Linux x64. No consumer package is available. Check the [release record](changelog/README.md) before scripting adoption.
 
 ## Choose an operation
 
@@ -88,6 +88,19 @@ Read `purpose: compare-membership`, `strength: comparison-only` and the exit tog
 
 If a previous discovery cannot be linked to a sealed, successful build of the same configured module and runtime digest, the next operation stops before launching any child (`8`, `unresolved`). Preserve the private store for investigation. Do not replace the missing build with a new one or edit the receipts to make them agree.
 
+## Run a reviewed suite
+
+```text
+islamu explain test checks.access
+islamu test checks.access --profile unit --format json
+```
+
+The first request is static. The second runs the selected **suite**, not every test in a project and not a capability. This synthetic Linux profile requires reviewed [membership](configuration-reference.md#3-native-declarations-and-reviewed-membership), matching host permissions and one portable suite configuration. It does not support a provider, a raw test filter, forwarded arguments, `--fast` or `--plan`.
+
+All required modules must finish discovery and agree with the approved membership before any assertion starts. A shared test runs once per configured owner. If a method disappears from the last module, no assertion starts in the first module either. A failed dependency cannot release the next batch.
+
+Read `purpose: test`, `strength: suite-only`, `outcome`, `complete` and `settlement` together. `assertionBatches` counts assertion processes; `operationsStarted` also counts builds and discovery. `passedObservations` counts only clean batches' distinct observations. Exit `0` requires full original coverage. Exit `5` preserves an original failure even if a producer retry passed. Exit `8` indicates insufficient or unresolved evidence; `9` indicates drift. A failure can be settled without complete coverage. Never infer that a broader behavior passed or that another run is safe from an incomplete result.
+
 ## Future execution and history routes
 
 The following are alternatives, **not** steps to run in order. The current CLI rejects them. A preview never falls through to execution.
@@ -96,7 +109,6 @@ The following are alternatives, **not** steps to run in order. The current CLI r
 |---|---|---|
 | `islamu verify beta.login --profile unit` | Check the complete reviewed behavior against the selected inputs and environment | A different profile passed or the change may merge |
 | `islamu verify beta.login --profile unit --fast` | Use incremental build feedback with the same required behavior | Fresh verification or permission to omit tests |
-| `islamu test editor-pure` | Execute the named, bounded suite | Independent behavior coverage |
 | `islamu status` / `islamu evidence <run-id>` | Inspect local records without starting work | A new observation, or that the original operation passed |
 | `islamu resume <run-id>` | Check exclusive ownership and the exact recorded state before any continuation | Permission to repeat a step whose outcome is unknown |
 

@@ -5,10 +5,52 @@
   "oneOf": [
     { "$ref": "#/$defs/inspection" },
     { "$ref": "#/$defs/comparison" },
+    { "$ref": "#/$defs/suite" },
     { "$ref": "#/$defs/build" },
     { "$ref": "#/$defs/audit" }
   ],
   "$defs": {
+    "suite": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "purpose", "strength", "authority", "outcome", "complete", "settlement", "operationsStarted", "assertionBatches", "passedObservations", "elapsedMilliseconds", "reasons", "nextActions"],
+      "properties": {
+        "schemaVersion": { "const": 1 }, "purpose": { "const": "test" }, "strength": { "const": "suite-only" },
+        "authority": { "enum": ["local", "none"] }, "complete": { "type": "boolean" },
+        "settlement": { "enum": ["settled", "unknown", "not-started"] },
+        "operationsStarted": { "type": "integer", "minimum": 0, "maximum": 192 },
+        "assertionBatches": { "type": "integer", "minimum": 0, "maximum": 64 },
+        "passedObservations": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "requiredObservations": { "type": "integer", "minimum": 1, "maximum": 100000 },
+        "elapsedMilliseconds": { "type": "integer", "minimum": 0 },
+        "outcome": { "enum": ["passed", "failed", "incomplete"] },
+        "run": { "type": "string", "pattern": "^[a-f0-9]{32}$", "not": { "const": "00000000000000000000000000000000" } },
+        "declarations": { "$ref": "#/$defs/digest" }, "policy": { "$ref": "#/$defs/digest" },
+        "selectionRef": { "type": "string", "pattern": "^v1:[a-f0-9]{64}$" },
+        "suite": { "$ref": "#/$defs/id" }, "profile": { "$ref": "#/$defs/id" },
+        "reasons": { "type": "array", "maxItems": 1, "items": { "enum": ["assertion-failed", "unavailable", "busy", "unresolved", "cancelled", "timed-out", "invalid-response", "build-failed", "invalid-output", "drift", "infrastructure"] } },
+        "nextActions": { "type": "array", "maxItems": 1, "items": { "enum": ["review-prerequisites", "inspect-run"] } }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "outcome": { "enum": ["passed", "failed"] } } },
+          "then": {
+            "required": ["suite", "profile", "selectionRef", "declarations", "policy", "run", "requiredObservations"],
+            "properties": { "settlement": { "const": "settled" }, "operationsStarted": { "minimum": 3 }, "assertionBatches": { "minimum": 1 } },
+            "if": { "properties": { "outcome": { "const": "passed" } } },
+            "then": { "properties": { "authority": { "const": "local" }, "complete": { "const": true }, "passedObservations": { "minimum": 1 },
+              "operationsStarted": { "multipleOf": 3 }, "reasons": { "maxItems": 0 }, "nextActions": { "maxItems": 0 } } },
+            "else": { "properties": { "authority": { "const": "none" }, "complete": { "const": false },
+              "reasons": { "const": ["assertion-failed"] }, "nextActions": { "const": ["inspect-run"] } } }
+          },
+          "else": { "properties": { "authority": { "const": "none" }, "complete": { "const": false },
+            "reasons": { "minItems": 1 }, "nextActions": { "minItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "settlement": { "const": "not-started" } } },
+          "then": { "properties": { "run": false, "operationsStarted": { "const": 0 }, "assertionBatches": { "const": 0 }, "passedObservations": { "const": 0 } } }
+        }
+      ]
+    },
     "comparison": {
       "type": "object", "additionalProperties": false,
       "required": ["schemaVersion", "purpose", "strength", "authority", "outcome", "complete", "settlement", "operationsStarted", "elapsedMilliseconds", "reasons", "nextActions"],
@@ -263,13 +305,17 @@
         "else": {
           "if": { "properties": { "name": { "const": "compare" } } },
           "then": { "properties": { "effect": { "const": "compare" }, "positionals": { "const": ["membership"] } } },
-          "else": { "properties": { "effect": { "const": "static" } } }
+          "else": {
+            "if": { "properties": { "name": { "const": "test" } } },
+            "then": { "properties": { "effect": { "const": "test" }, "positionals": { "const": ["suite"] } } },
+            "else": { "properties": { "effect": { "const": "static" } } }
+          }
         }
       },
       "required": ["name", "description", "positionals", "options", "effect", "formats", "exclusions"],
       "properties": {
-        "name": { "enum": ["version", "list", "describe", "verify", "doctor", "explain", "completion", "audit", "build", "compare"] },
-        "description": { "$ref": "#/$defs/text" }, "effect": { "enum": ["static", "audit", "build", "compare"] },
+        "name": { "enum": ["version", "list", "describe", "verify", "doctor", "explain", "completion", "audit", "build", "compare", "test"] },
+        "description": { "$ref": "#/$defs/text" }, "effect": { "enum": ["static", "audit", "build", "compare", "test"] },
         "positionals": { "type": "array", "items": { "$ref": "#/$defs/text" } },
         "formats": { "const": ["auto", "plain", "json"] },
         "exclusions": { "type": "array", "items": { "$ref": "#/$defs/text" } },

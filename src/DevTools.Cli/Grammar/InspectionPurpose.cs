@@ -14,4 +14,5 @@ internal enum InspectionPurpose
     Audit,
     Build,
     Compare,
+    Test,
 }

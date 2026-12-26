@@ -47,35 +47,39 @@ internal static class DiscoveryRecovery
             record["outputBinding"] = null;
         });
 
-        async Task ChallengeAsync(string directory, string field, string label, Action<JsonObject> mutate)
+        Task ChallengeAsync(string directory, string field, string label, Action<JsonObject> mutate) =>
+            RequireRejectionAsync(directory, field, label, mutate, requireBlocked);
+    }
+
+    internal static async Task RequireRejectionAsync(string directory, string field, string label, Action<JsonObject> mutate,
+        Func<Task> requireBlocked)
+    {
+        string path = Path.Combine(directory, field + ".json");
+        string sealPath = Path.Combine(directory, "seal.json");
+        byte[] original = File.ReadAllBytes(path);
+        byte[] originalSeal = File.ReadAllBytes(sealPath);
+        JsonObject record = ComparisonFixture.Read(path);
+        JsonObject seal = ComparisonFixture.Read(sealPath);
+        string prior = ComparisonFixture.Digest(path);
+        mutate(record);
+        try
         {
-            string path = Path.Combine(directory, field + ".json");
-            string sealPath = Path.Combine(directory, "seal.json");
-            byte[] original = File.ReadAllBytes(path);
-            byte[] originalSeal = File.ReadAllBytes(sealPath);
-            JsonObject record = ComparisonFixture.Read(path);
-            JsonObject seal = ComparisonFixture.Read(sealPath);
-            string prior = ComparisonFixture.Digest(path);
-            mutate(record);
-            try
+            File.WriteAllText(path, record.ToJsonString());
+            seal[field] = ComparisonFixture.Digest(path);
+            File.WriteAllText(sealPath, seal.ToJsonString());
+            JsonObject observed = ComparisonFixture.Read(sealPath);
+            if (prior == ComparisonFixture.Digest(path) || _sealedRecords.Any(name =>
+                observed[name]!.ToString() != ComparisonFixture.Digest(Path.Combine(directory, name + ".json"))))
             {
-                File.WriteAllText(path, record.ToJsonString());
-                seal[field] = ComparisonFixture.Digest(path);
-                File.WriteAllText(sealPath, seal.ToJsonString());
-                JsonObject observed = ComparisonFixture.Read(sealPath);
-                if (prior == ComparisonFixture.Digest(path) || _sealedRecords.Any(name =>
-                    observed[name]!.ToString() != ComparisonFixture.Digest(Path.Combine(directory, name + ".json"))))
-                {
-                    throw new InvalidDataException("Invalid rehashed recovery control.");
-                }
-                Console.WriteLine($"Checking rehashed {label}.");
-                await requireBlocked();
+                throw new InvalidDataException("Invalid rehashed recovery control.");
             }
-            finally
-            {
-                File.WriteAllBytes(path, original);
-                File.WriteAllBytes(sealPath, originalSeal);
-            }
+            Console.WriteLine($"Checking rehashed {label}.");
+            await requireBlocked();
+        }
+        finally
+        {
+            File.WriteAllBytes(path, original);
+            File.WriteAllBytes(sealPath, originalSeal);
         }
     }
 }

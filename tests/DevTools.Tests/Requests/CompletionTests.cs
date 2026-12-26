@@ -23,6 +23,7 @@ public sealed class CompletionTests
         await Check(frame: "v1 1 0\nexplain\n\nmembership\n", expected: "compare\n");
         await Check(frame: "v1 1 0\ncompare\n\n", expected: "membership\n");
         await Check(frame: "v1 1 0\ncompare\n\n--project\nalpha\n", expected: "");
+        await Check(frame: "v1 1 0\ntest\n\n", expected: "login\n");
         await Check(frame: "v1 1 0\ndescribe\n\nbeta.login\n--project\nbeta\n", expected: "capability\n");
         await Check(frame: "v1 4 0\nexplain\ncompare\nmembership\n--project\n\n", expected: "");
         await Check(frame: "v1 3 0\nverify\nbeta.login\n--format\n\n--project\nalpha\n", expected: "");

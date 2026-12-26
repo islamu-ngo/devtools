@@ -10,6 +10,10 @@ The [DevTools repository check][required-check] covers the contributor build, sy
 
 ## What did the operation prove?
 
+A [reviewed suite](cli-reference.md#run-a-reviewed-suite) answers only whether the selected group's original observations passed. A final green retry is not a clean history. A missing original report cannot be replaced with a summary, and an unresolved result is not permission to repeat work. The current qualification covers synthetic modules on a provisioned Linux worker, not a consumer repository or hosted requirement.
+
+The suite's `selectionRef` identifies the reviewed group, not an individual module. Before starting new work, DevTools checks that each prior assertion belongs to the suite recorded when its module was built and discovered. A reference from another selection cannot replace it, even if the module and test names match. A broken link leaves the journal unresolved: exit `8`, with no new operations started.
+
 Check the **behavior**, the **owners that supplied its evidence** and the **environment actually observed**. A build may include a helper that must never launch as a test application. A test in a different project may be essential. [Compare three requests in one solution](worked-examples.md#one-solution-three-requests).
 
 | Result | Reasonable conclusion | Still unknown |

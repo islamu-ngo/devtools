@@ -1,3 +1,5 @@
+using DevTools.Core.Evidence;
+
 namespace DevTools.Core.Execution;
 
 /// <summary>Exit, EOF on each pipe and containment are separate observations.</summary>
@@ -10,6 +12,7 @@ public sealed record Settlement
     public bool Contained { get; init; }
     public bool AcceptedReply { get; init; }
     public bool FailedReply { get; init; }
+    public EvidenceDecision Assertions { get; init; }
 
     public bool Settled => ExitCode.HasValue && StandardOutputClosed && StandardErrorClosed && Contained;
 
@@ -20,6 +23,10 @@ public sealed record Settlement
             return ExecutionOutcome.Unresolved;
         }
 
+        if (Assertions == EvidenceDecision.OriginalFailure && OutputBinding.IsValid)
+        {
+            return ExecutionOutcome.AssertionFailed;
+        }
         return completion switch
         {
             ExecutionCompletion.CallerCancelled => ExecutionOutcome.Cancelled,
@@ -35,6 +42,8 @@ public sealed record Settlement
             ExecutionCompletion.DiscoveryInspected when Signaled => ExecutionOutcome.Infrastructure,
             ExecutionCompletion.DiscoveryInspected => ExitCode == 0 && OutputBinding.IsValid
                 ? ExecutionOutcome.Passed : ExecutionOutcome.InvalidResponse,
+            ExecutionCompletion.AssertionsInspected => !Signaled && ExitCode == 0 && OutputBinding.IsValid &&
+                Assertions == EvidenceDecision.Clean ? ExecutionOutcome.Passed : ExecutionOutcome.InvalidResponse,
             _ => ExecutionOutcome.Unresolved,
         };
     }

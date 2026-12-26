@@ -153,6 +153,24 @@
         "membership-admission": "MissingComparisonAuthorityStartsNothingAsync",
         "membership-schema": "ProposalCannotPersistNativeIdsOrPromoteIncompleteComparisonAsync"
       }
+    },
+    {
+      "Namespace": "DevTools.Tests.Evidence",
+      "ClassName": "HistoryTests",
+      "Cases": {
+        "history-first": "OriginalFailureSurvivesFinalPassAsync",
+        "history-pairing": "SameIdentifiersWithSwappedObligationsCannotPassAsync",
+        "history-override": "OriginalBodyExceptionOutranksOverriddenPassAsync",
+        "history-contract": "ZeroExitCannotReplaceFreshCompleteEvidenceAsync"
+      }
+    },
+    {
+      "Namespace": "DevTools.Tests.Evidence",
+      "ClassName": "VerificationTests",
+      "Cases": {
+        "suite-barrier": "FinalOwnerSubstitutionPreventsEveryLaunchAsync",
+        "suite-strength": "SuiteCannotClaimCapabilityVerificationAsync"
+      }
     }
   ],
   "FixtureModules": ["DevTools.Alpha", "DevTools.Beta"],

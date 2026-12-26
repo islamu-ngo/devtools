@@ -30,7 +30,7 @@ public sealed class LocalExecution
 
     public async Task<ExecutionResult> CompareAsync(string? repository, CancellationToken cancellation)
     {
-        ComparisonRun? comparison = null;
+        ModuleRun? comparison = null;
         try
         {
             cancellation.ThrowIfCancellationRequested();
@@ -54,7 +54,7 @@ public sealed class LocalExecution
             {
                 return new ExecutionResult(ExecutionOutcome.Unresolved);
             }
-            comparison = new ComparisonRun(snapshot, host, _clock);
+            comparison = new ModuleRun(snapshot, host, _clock);
             return await comparison.RunAsync(cancellation);
         }
         catch (OperationCanceledException)
@@ -79,6 +79,7 @@ public sealed class LocalExecution
     {
         ArgumentNullException.ThrowIfNull(bind);
         OperationDispatch? dispatch = null;
+        ModuleRun? suite = null;
         try
         {
             cancellation.ThrowIfCancellationRequested();
@@ -88,7 +89,7 @@ public sealed class LocalExecution
             }
             var source = new LocalProvisioning(_clock);
             PolicySnapshot snapshot = source.Inspect(invocationDirectory: Environment.CurrentDirectory, requested: repository);
-            if (subject.Operation is not (OperationKey.Build or OperationKey.Audit) ||
+            if (subject.Operation is not (OperationKey.Build or OperationKey.Audit or OperationKey.Test) ||
                 bind(snapshot.Declarations.Catalog) is not SelectionConstraints constraints ||
                 snapshot.Selection.Resolve(new SelectionRequest
                 {
@@ -112,6 +113,17 @@ public sealed class LocalExecution
                 return new ExecutionResult(ExecutionOutcome.Unresolved);
             }
             ConfigurationRow row = request.Plan.Selected;
+            if (row.Operation == OperationKey.Test)
+            {
+                if (host.Comparison is not { Initial: false } ||
+                    !snapshot.Declarations.Effects[row.Key].SetEquals([PlannedEffect.Build, PlannedEffect.Discover, PlannedEffect.Assert]))
+                {
+                    return new ExecutionResult(ExecutionOutcome.Unavailable);
+                }
+                suite = new ModuleRun(snapshot, host, _clock);
+                ExecutionResult result = await suite.RunAsync(cancellation: cancellation, suite: request);
+                return result with { Request = request };
+            }
             SdkBuild? build = null;
             if (row.Operation == OperationKey.Build)
             {
@@ -126,13 +138,14 @@ public sealed class LocalExecution
             await dispatch.ExecuteAsync(cancellation);
             return dispatch.Result;
         }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        catch (OperationCanceledException)
         {
-            return dispatch?.Result.Run is not null ? dispatch.Result : new ExecutionResult(ExecutionOutcome.Cancelled);
+            ExecutionOutcome reason = cancellation.IsCancellationRequested ? ExecutionOutcome.Cancelled : ExecutionOutcome.TimedOut;
+            return suite?.Interrupted(reason) ?? (dispatch?.Result.Run is not null ? dispatch.Result : new ExecutionResult(reason));
         }
         catch (Exception error) when (IsRefusal(error))
         {
-            return dispatch?.Result ?? new ExecutionResult(ExecutionOutcome.Unavailable);
+            return suite?.Interrupted(ExecutionOutcome.Unavailable) ?? dispatch?.Result ?? new ExecutionResult(ExecutionOutcome.Unavailable);
         }
     }
 }

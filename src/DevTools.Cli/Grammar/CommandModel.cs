@@ -27,6 +27,7 @@ internal sealed class CommandModel
         new("verify", InspectionPurpose.Plan, "Preview a capability with --plan. Execution is unavailable."),
         new("audit", InspectionPurpose.Audit, "Run one externally registered read-only repository check."),
         new("build", InspectionPurpose.Build, "Build an approved Release configuration without running tests."),
+        new("test", InspectionPurpose.Test, "Run only the reviewed suite after all its owners reconcile discovery."),
         new("compare", InspectionPurpose.Compare, "Compare membership across all admitted modules without running assertions or approving changes."),
     ];
     private readonly ResultWriter _writer;
@@ -64,7 +65,7 @@ internal sealed class CommandModel
                 route.Command.Subcommands.Add(script);
                 route.Command.SetAction(_ => writer.Invalid());
             }
-            else if (route.Purpose is InspectionPurpose.Audit or InspectionPurpose.Build or InspectionPurpose.Compare)
+            else if (route.Purpose is InspectionPurpose.Audit or InspectionPurpose.Build or InspectionPurpose.Compare or InspectionPurpose.Test)
             {
                 route.Command.SetAction((parsed, token) => ExecuteAsync(route, parsed, execution, token));
             }

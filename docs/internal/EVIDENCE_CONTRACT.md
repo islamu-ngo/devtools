@@ -59,6 +59,16 @@ Keep purpose, requested strength, observed outcome, completeness, settlement, au
 
 The private journal can contain more evidence than the public projection. Do not export raw parameters, private paths or process arguments. Reject malformed or ambiguous data before interpretation: enforce schema, size and nesting limits, duplicate-field policy, sensible counts, expected filenames and valid relationships. Hash exact bytes or a specified canonical representation, never an unspecified reserialization.
 
+### Admitted suite evidence
+
+The local `test` route supports a single approved suite configuration in the qualified portable Linux profile. Select exact configured owners, not just the subject project. Discover their full modules first and compare to approved rows, including unselected rows. An unreviewed same-count substitution prevents **every** assertion start. Collapse shared observations only after checking all edges. The private command is a nonempty `--filter-uid` list, never a property query or an unfiltered fallback. Limit the ASCII UID argument budget to 32 KiB per module. Use a private configuration, a new results directory and one active test at a time.
+
+Retain the original companion in the run payload. Require the precise assembly, runtime and producer, a fresh publication generation, matching invocation window, exact UID list and trait relationships, group and total counters, a closed process and matching trace evidence. A row is not a clean original if a retry, an override over a body exception, suppression, a second publication, a missing body span or an unreported cancellation could account for it. Never use an HTML summary or a consolidated replacement to recover coverage.
+
+Keep two identities separate. The top-level `selection` identifies the configured module throughout the build, discovery and assertion. For a reviewed suite, the build and discovery intents also seal `authorizedSuite` from the parent request before any assertion starts. A membership comparison has no such parent and cannot supply an assertion's authorization.
+
+After the freeze, each assertion intent binds `assertion.selection`, its physical UID batch and the source discovery run and digest. At settlement and recovery, [RecoveredRun](../../src/DevTools.Execution/Journal/RecoveredRun.cs) requires the assertion's suite reference to match the separately sealed discovery and that discovery's parent to match the sealed build. Neither a well-formed replacement nor the module reference suffices. The discovery also identifies the assembly, configured module and trait mapping. [Assertion recovery](../../src/DevTools.Execution/Journal/AssertionRecovery.cs) checks the sealed discovery rows and re-evaluates the exact companion, not a rehashed decision. A missing or contradictory link stops further work; it does not authorize relaunch.
+
 ## 6. Producer changes
 
 Requalify discovery, filters, original attempts, report identity, terminal states and cleanup when relevant producers change. A matching schema number alone is not a qualification record. Where two required histories cannot be distinguished, preserve a minimal synthetic witness and withhold the affected claim. Do not assume the immediate answer is a new observer.

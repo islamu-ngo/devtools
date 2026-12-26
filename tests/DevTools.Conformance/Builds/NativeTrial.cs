@@ -5,6 +5,7 @@ using DevTools.Conformance.Membership;
 using DevTools.Conformance.Producer;
 using DevTools.Conformance.Repository;
 using DevTools.Conformance.Sdk;
+using DevTools.Conformance.Suites;
 
 namespace DevTools.Conformance.Builds;
 
@@ -16,6 +17,7 @@ internal sealed class NativeTrial(BuildFixture fixture, string entry)
         ProjectContract cli = layout.Projects(baseline).Single(project => project.Role == ProjectRole.Cli);
         BuildProperties built = await BuildEvaluation.ReadAsync(project: cli, baseline: baseline);
         RuntimeTrial.Verify(project: cli, build: built, baseline: baseline);
+        await SuiteTrial.VerifyAsync(layout: layout, baseline: baseline, entry: built.TargetPath);
         await ComparisonTrial.VerifyAsync(layout: layout, baseline: baseline, entry: built.TargetPath);
         var fixture = new BuildFixture(layout);
         await fixture.PrepareAsync(baseline.SdkVersion);

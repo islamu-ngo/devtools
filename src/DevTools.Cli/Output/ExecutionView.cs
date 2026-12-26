@@ -17,6 +17,7 @@ internal sealed record ExecutionView
         "audit" => "repository-check",
         "build" => "build-only",
         "compare-membership" => "comparison-only",
+        "test" => "suite-only",
         _ => throw new InvalidOperationException(),
     };
     public string Authority => Complete ? "local" : "none";
@@ -29,6 +30,10 @@ internal sealed record ExecutionView
     internal bool Settled { get; init; }
     public string? Run { get; init; }
     public string? Audit { get; init; }
+    public string? Suite { get; init; }
+    public int? AssertionBatches { get; init; }
+    public int? RequiredObservations { get; init; }
+    public int? PassedObservations { get; init; }
     public string? Project { get; init; }
     public string? Solution { get; init; }
     public string? Framework { get; init; }
@@ -78,7 +83,7 @@ internal sealed record ExecutionView
             ExecutionOutcome.Unresolved or ExecutionOutcome.TimedOut or ExecutionOutcome.InvalidResponse or
                 ExecutionOutcome.InvalidOutput => ExitCode.Incomplete,
             ExecutionOutcome.Drift => ExitCode.Drift,
-            ExecutionOutcome.CheckerFailed => ExitCode.CheckFailed,
+            ExecutionOutcome.CheckerFailed or ExecutionOutcome.AssertionFailed => ExitCode.CheckFailed,
             ExecutionOutcome.BuildFailed => ExitCode.BuildFailed,
             _ => ExitCode.Infrastructure,
         };
@@ -86,6 +91,10 @@ internal sealed record ExecutionView
     internal static ExecutionView From(ExecutionResult result, OperationKey operation)
     {
         ExitCode exit = ProcessExit(result);
+        if (operation == OperationKey.Test)
+        {
+            return SuiteResult(result, exit);
+        }
         var row = result.Request?.Plan.Rows[0];
         return new ExecutionView
         {
@@ -102,6 +111,27 @@ internal sealed record ExecutionView
             ElapsedMilliseconds = result.ElapsedMilliseconds,
             Reasons = exit == ExitCode.Success ? [] : [SafeProjection.Code(result.Outcome)],
             NextActions = exit == ExitCode.Success ? [] : [result.Run is null ? "review-prerequisites" : "inspect-run"],
+        };
+    }
+
+    private static ExecutionView SuiteResult(ExecutionResult result, ExitCode exit)
+    {
+        var suite = result.Request?.Plan.Selected.Operation == OperationKey.Test ? result.Request : null;
+        bool passed = result.Sealed && result.Outcome == ExecutionOutcome.Passed && result.AssertionBatches > 0 &&
+            result.AssertionBatches == suite?.Plan.Owners.Length && result.PassedObservations == suite.Plan.Observations.Length;
+        bool failed = result.Outcome == ExecutionOutcome.AssertionFailed;
+        return new ExecutionView
+        {
+            Purpose = "test", Suite = suite?.Plan.Selected.Subject.Id, Profile = suite?.Plan.Selected.Profile.Id,
+            Exit = !passed && exit == ExitCode.Success ? ExitCode.Incomplete : exit,
+            Outcome = passed ? "passed" : failed ? "failed" : "incomplete",
+            Complete = passed, Settled = result.Sealed, OperationsStarted = result.OperationsStarted,
+            Run = result.Run?.Value, SelectionRef = suite?.Reference.ToString(),
+            Declarations = suite?.Generation.Declarations.Hex, Policy = suite?.Generation.Policy.Hex,
+            AssertionBatches = result.AssertionBatches, RequiredObservations = suite?.Plan.Observations.Length,
+            PassedObservations = result.PassedObservations, ElapsedMilliseconds = result.ElapsedMilliseconds,
+            Reasons = passed ? [] : [SafeProjection.Code(result.Outcome)],
+            NextActions = passed ? [] : [result.Run is null ? "review-prerequisites" : "inspect-run"],
         };
     }
 }

@@ -8,12 +8,14 @@ internal sealed record RunIntent
     public required string Root { get; init; }
     public required string Repository { get; init; }
     public required string Selection { get; init; }
+    public string? AuthorizedSuite { get; init; }
     public required string Declarations { get; init; }
     public required string Policy { get; init; }
     public required string Producer { get; init; }
     public string? Audit { get; init; }
     public BuildIntent? Build { get; init; }
     public DiscoveryIntent? Discovery { get; init; }
+    public AssertionIntent? Assertion { get; init; }
     public required string Configuration { get; init; }
     public required string Profile { get; init; }
     public string? Checker { get; init; }

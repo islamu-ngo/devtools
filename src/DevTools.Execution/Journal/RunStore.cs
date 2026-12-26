@@ -63,34 +63,56 @@ internal sealed class RunStore
         DurableFiles.Publish(_directory, _seal, seal, ExecutionJsonContext.Default.RunSeal);
     }
 
-    internal static bool Reconciled(string store)
+    internal static bool Reconciled(string store, HashSet<Guid>? publications = null)
     {
         try
         {
             int remaining = 10_000;
+            publications ??= [];
             foreach (string path in Directory.EnumerateFileSystemEntries(store))
             {
-                if (--remaining < 0 || !HasSeal(path))
+                if (--remaining < 0 || !HasSeal(path, publications))
                 {
                     return false;
                 }
             }
             return true;
         }
-        catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException or
+            InvalidDataException or ArgumentException or FormatException or InvalidOperationException or KeyNotFoundException)
         {
             // A damaged or unreadable prior run is unresolved work, not an absent prerequisite.
             return false;
         }
     }
 
-    private static bool HasSeal(string path) => ReconcilesSource(path, ReadSealed(path));
+    private static bool HasSeal(string path, HashSet<Guid>? publications = null)
+    {
+        RecoveredRun? run = ReadSealed(path);
+        return ReconcilesSource(path, run) && (publications is null || run?.Receipt.Assertion is not { } batch ||
+            publications.Add(batch.Publication));
+    }
 
     private static bool ReconcilesSource(string path, RecoveredRun? run)
     {
         if (run is null)
         {
             return false;
+        }
+        if (run.Intent.Assertion is { } batch)
+        {
+            if (!RunKey.TryParse(batch.DiscoveryRun, out RunKey parent) || Path.GetDirectoryName(path) is not string root)
+            {
+                return false;
+            }
+            string sourcePath = Path.Combine(root, parent.Value);
+            RecoveredRun? discovery = ReadSealed(sourcePath);
+            if (discovery is null || !discovery.IsDiscoveryFor(run.Intent) ||
+                !AssertionRecovery.Matches(path: path, assertion: run, sourcePath: sourcePath, discovery: discovery))
+            {
+                return false;
+            }
+            run = discovery;
         }
         if (run.Intent.Discovery is not { } link)
         {

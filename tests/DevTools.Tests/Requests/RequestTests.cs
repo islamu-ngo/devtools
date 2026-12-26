@@ -45,6 +45,8 @@ public sealed class RequestTests
             ["verify", "login", "--plan", "--compare-membership"], ["compare"], ["compare", "membership", "extra"],
             ["compare", "membership", "--project", "alpha"], ["compare", "membership", "--profile", "unit"],
             ["compare", "membership", "--fast"], ["compare", "membership", "--plan"], ["compare", "other"],
+            ["test"], ["test", "alpha.login", "--plan"], ["test", "alpha.login", "--fast"],
+            ["test", "alpha.login", "--filter-uid", "arbitrary"], ["test", "alpha.login", "--", "--list-tests"],
             ["verify", "login", "--plan", "--project", "beta", "--project", "beta"],
             ["verify", "login", "--plan", "--", "--filter"], ["explain", "audit", "dependencies", "--project", "alpha"],
             ["list", "profiles", "--profile", "unit"], ["doctor", "--fast"], ["list", "--no-color"],

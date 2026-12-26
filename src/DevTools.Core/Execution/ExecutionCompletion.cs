@@ -9,4 +9,5 @@ public enum ExecutionCompletion
     DeadlineExpired,
     BuildInspected,
     DiscoveryInspected,
+    AssertionsInspected,
 }

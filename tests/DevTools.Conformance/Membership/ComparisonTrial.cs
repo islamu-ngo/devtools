@@ -4,7 +4,6 @@ using System.Text.Json.Nodes;
 using DevTools.Conformance.Contracts;
 using DevTools.Conformance.Producer;
 using DevTools.Conformance.Repository;
-using DevTools.Conformance.Sdk;
 
 namespace DevTools.Conformance.Membership;
 
@@ -166,29 +165,11 @@ internal sealed class ComparisonTrial(ComparisonFixture fixture, string entry)
 
     private async Task<JsonElement> InvokeAsync(int exit, int launches, params string[] arguments)
     {
-        var start = SdkProbe.IsolatedHost(fixture.Checkout);
-        start.Environment["HOME"] = fixture.Home;
-        start.Environment["DOTNET_CLI_HOME"] = fixture.Home;
-        string trace = Path.Combine(fixture.Home, Guid.NewGuid().ToString("N") + ".trace");
-        string host = start.FileName;
-        start.FileName = "/usr/bin/strace";
-        foreach (string token in new[] { "-f", "-s", "4096", "-e", "trace=execve", "-o", trace, "--", host, entry }
-            .Concat(arguments).Append("--format").Append("json"))
+        var invocation = await ObservedInvocation.CaptureAsync(fixture, entry, exit, launches, arguments);
+        string[] lines = invocation.Launches;
+        if (Directory.EnumerateDirectories(fixture.Store).Any(run => File.Exists(Path.Combine(run, "scratch", "body"))))
         {
-            start.ArgumentList.Add(token);
-        }
-        int before = Directory.EnumerateDirectories(fixture.Store).Count();
-        SdkObservation result = await SdkProbe.ObserveProcessAsync(start);
-        string[] lines = [.. File.ReadLines(trace).Where(line => line.Contains("execve(\"/runtime/dotnet\"", StringComparison.Ordinal))];
-        using JsonDocument document = NativeJson.Parse(result.StandardOutput);
-        JsonElement answer = document.RootElement;
-        if (result.ExitCode != exit || result.StandardError.Length != 0 ||
-            answer.GetProperty("operationsStarted").GetInt32() != launches ||
-            Directory.EnumerateDirectories(fixture.Store).Count() != before + launches ||
-            result.StandardOutput.Contains(fixture.Home, StringComparison.Ordinal) ||
-            Directory.EnumerateDirectories(fixture.Store).Any(run => File.Exists(Path.Combine(run, "scratch", "body"))))
-        {
-            throw new InvalidDataException($"Comparison expected exit {exit} with {launches} starts; saw {result.ExitCode} and {lines.Length} runtime entries.");
+            throw new InvalidDataException("A comparison entered a test body.");
         }
         string[] discoveries = [.. lines.Where(line => line.Contains("\"/module/", StringComparison.Ordinal))];
         if (lines.Count(line => line.Contains("\"msbuild\"", StringComparison.Ordinal)) != launches / 2 ||
@@ -203,6 +184,6 @@ internal sealed class ComparisonTrial(ComparisonFixture fixture, string entry)
         {
             throw new InvalidDataException("Discovery missed an owner or started before both builds.");
         }
-        return answer.Clone();
+        return invocation.Answer;
     }
 }

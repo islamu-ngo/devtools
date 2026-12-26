@@ -52,6 +52,14 @@ The same unconditional `native` step runs [ComparisonTrial](../../tests/DevTools
 
 The [prepared tests](../../tests/DevTools.Tests/Membership/MembershipTests.cs) exercise shared relationships, owner swaps, repeated or unsafe labels, unsupported native rows, the boundary at 32 MiB and the comparison-only result schema. Do not qualify a consumer on these synthetic observations.
 
+### Suite evidence controls
+
+Run the same unconditional `native` command. [SuiteTrial](../../tests/DevTools.Conformance/Suites/SuiteTrial.cs) observes process arguments and body files independently. Require two complete discoveries before the first assertion, one shared observation for two edges, one second-owner denial and no sentinel. Substitute a method in the final owner at the same count and require zero assertion processes and zero entries. In a separate fixture history the producer itself retries a failing assertion; require DevTools exit `5` even though the child exits `0`. No DevTools retry is permitted.
+
+Challenge the journal three times, restoring the original bytes between controls. Substitute an excluded UID, promote a failed-first verdict, then replace the clean assertion's suite selection with a different reviewed generation's `selectionRef`. Keep the module selection unchanged. Recompute the altered record's seal entry and check all three record hashes before each request. Require exit `8`, reason `unresolved`, no new run directories and zero runtime launches in the independent process trace.
+
+In a separate invocation, override a first-owner body error to a passing row. Verify the original body span still exposes the error and the second owner's assertion process never starts. [HistoryTests](../../tests/DevTools.Tests/Evidence/HistoryTests.cs) exercise original attempts, overrides, relationship swaps, generation reuse and incomplete evidence. [VerificationTests](../../tests/DevTools.Tests/Evidence/VerificationTests.cs) check the all-owner barrier and suite-only result contract. Do not combine incompatible synthetic histories to claim an observed real run.
+
 ### Static CLI controls
 
 The test project's CLI edge sets both `ReferenceOutputAssembly="false"` and `Private="false"`. The first keeps the CLI out of compilation and the restored test graph. The second keeps the apphost, runtime configuration and dependency manifest out of test output. `repository` checks evaluated metadata, locks, selected assets, analyzer settings and outputs independently. The CLI references Core, Execution and its pinned parser. The laboratory has no product reference.

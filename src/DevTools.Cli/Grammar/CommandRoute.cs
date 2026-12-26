@@ -97,11 +97,15 @@ internal sealed class CommandRoute
         {
             return words is ["membership"] ? request with { Comparison = true } : null;
         }
-        if (Purpose is InspectionPurpose.Build or InspectionPurpose.Audit)
+        if (Purpose is InspectionPurpose.Build or InspectionPurpose.Audit or InspectionPurpose.Test)
         {
-            return words is [var name]
-                ? Select(request, Purpose == InspectionPurpose.Build ? OperationKey.Build : OperationKey.Audit, name)
-                : null;
+            OperationKey operation = Purpose switch
+            {
+                InspectionPurpose.Test => OperationKey.Test,
+                InspectionPurpose.Build => OperationKey.Build,
+                _ => OperationKey.Audit,
+            };
+            return words is [var name] ? Select(request, operation, name) : null;
         }
         if (Purpose is InspectionPurpose.List or InspectionPurpose.Describe)
         {

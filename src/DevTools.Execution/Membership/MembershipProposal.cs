@@ -46,8 +46,11 @@ internal sealed class MembershipProposal
     internal bool Unchanged() => Same(_local, _policy.Root.ReadMembership()) &&
         Same(_reference, _policy.Root.ReadExternal(_location, "membership.json"));
 
-    internal bool Reviewed()
+    internal bool Reviewed() => Reviewed(out _);
+
+    internal bool Reviewed(out IReadOnlyList<NativeBinding> bindings)
     {
+        bindings = [];
         if (_local is null || _approved is null || Digest(_local) != Digest(_reference))
         {
             return false;
@@ -55,8 +58,13 @@ internal sealed class MembershipProposal
         _ = MembershipDocument.Read(_local.Content, _policy.Declarations.Catalog.Repository.Id, out var observations);
         var expected = MembershipDocument.From(_policy.Declarations, _policy.Producer, observations);
         byte[] content = JsonSerializer.SerializeToUtf8Bytes(expected, PolicyJsonContext.Default.MembershipDocument);
-        return observations.Covers(_policy.Declarations.Catalog) && _local.Content.Length == content.Length + 1 &&
-            _local.Content.Span[^1] == '\n' && _local.Content.Span[..^1].SequenceEqual(content) && Unchanged();
+        if (!observations.Covers(_policy.Declarations.Catalog) || _local.Content.Length != content.Length + 1 ||
+            _local.Content.Span[^1] != '\n' || !_local.Content.Span[..^1].SequenceEqual(content) || !Unchanged())
+        {
+            return false;
+        }
+        bindings = [.. observations.Bindings];
+        return true;
     }
 
     internal ComparisonSummary Publish(MembershipComparison observations, string destination)

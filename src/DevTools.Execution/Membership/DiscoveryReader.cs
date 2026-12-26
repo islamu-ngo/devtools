@@ -10,7 +10,7 @@ public static class DiscoveryReader
 {
     public const int MaximumBytes = 32 * 1024 * 1024;
 
-    public static IReadOnlyList<NativeBinding> Read(ReadOnlyMemory<byte> bytes, ConfiguredModule owner,
+    public static IReadOnlyList<DiscoveredOccurrence> Read(ReadOnlyMemory<byte> bytes, ConfiguredModule owner,
         string assembly, TraitMapping mapping)
     {
         if (bytes.Length is 0 or > MaximumBytes)
@@ -24,13 +24,13 @@ public static class DiscoveryReader
         {
             throw new InvalidDataException("Unknown or empty discovery.");
         }
-        var result = new List<NativeBinding>(discovery.Tests.Length);
+        var result = new List<DiscoveredOccurrence>(discovery.Tests.Length);
         var identities = new HashSet<string>(StringComparer.Ordinal);
         foreach (JsonElement row in discovery.Tests)
         {
             RequireFields(row, "uid", "displayName", "type", "traits", "location");
             string uid = Text(row, "uid");
-            _ = Text(row, "displayName");
+            string display = Text(row, "displayName");
             if (row.TryGetProperty("location", out JsonElement location))
             {
                 RequireFields(location, "file", "lineStart", "lineEnd");
@@ -53,8 +53,9 @@ public static class DiscoveryReader
             }
             var method = new MethodIdentity(Namespace: Text(type, "namespace"), Type: Text(type, "typeName"),
                 Method: Text(type, "methodName"));
-            result.Add(NativeBinding.Bind(module: owner, method: method, mapping: mapping,
-                traits: row.GetProperty("traits").EnumerateArray().Select(Trait)));
+            NativeBinding binding = NativeBinding.Bind(module: owner, method: method, mapping: mapping,
+                traits: row.GetProperty("traits").EnumerateArray().Select(Trait));
+            result.Add(new DiscoveredOccurrence(Uid: uid, Display: display, Binding: binding));
         }
         return result;
     }

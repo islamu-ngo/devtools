@@ -83,6 +83,7 @@ internal sealed class ResultWriter(Stream destination, CancellationToken cancell
             "compare-membership" when result.ProposalDigest is not null =>
                 $"Membership (+{result.Added}, -{result.Removed}; obligations match: {result.ObligationsMatch}; local matches: {result.LocalMatches})",
             "compare-membership" => "Membership comparison",
+            "test" => $"Suite {result.Suite ?? "(unavailable)"}: {result.PassedObservations}/{result.RequiredObservations?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "?"} observations passed",
             _ => $"Build {result.Project ?? "(unavailable)"} {result.Framework} {result.Runtime} SDK {result.Sdk ?? "unknown"}",
         };
         byte[] bytes = Machine
