@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Security.Cryptography;
+using DevTools.Core.Identity;
 using Microsoft.Win32.SafeHandles;
 
 namespace DevTools.Execution.Policy.Files;
@@ -72,17 +74,8 @@ internal static class LinuxPolicyFiles
 
     internal static void RequirePrivate(SafeFileHandle handle, uint owner, bool protectedMount)
     {
-        const ushort OtherAccess = 0x3f;
         const ulong ReadOnly = 1;
-        LinuxFileStatus status = Status(handle);
-        if (status.Owner != owner)
-        {
-            throw new PolicyCustodyException(CustodyIssue.OwnerMismatch);
-        }
-        if ((status.Mode & OtherAccess) != 0)
-        {
-            throw new PolicyCustodyException(CustodyIssue.NonPrivatePermissions);
-        }
+        RequirePrivate(Status(handle), owner);
         if (!protectedMount)
         {
             return;
@@ -97,43 +90,108 @@ internal static class LinuxPolicyFiles
         }
     }
 
+    internal static void RequirePrivate(LinuxFileStatus status, uint owner)
+    {
+        const ushort OtherAccess = 0x3f;
+        if (status.Owner != owner)
+        {
+            throw new PolicyCustodyException(CustodyIssue.OwnerMismatch);
+        }
+        if ((status.Mode & OtherAccess) != 0)
+        {
+            throw new PolicyCustodyException(CustodyIssue.NonPrivatePermissions);
+        }
+    }
+
+    internal static ReadOnlyMemory<byte> ReadPrivate(SafeFileHandle directory, string name, int maximumBytes = PolicyDocument.MaximumBytes)
+    {
+        using SafeFileHandle file = OpenFile(directory, name);
+        LinuxFileStatus before = RequireRegular(directory, file, maximumBytes);
+        RequirePrivate(before, LinuxPolicyNative.EffectiveUser());
+        return ReadContent(file, before);
+    }
+
     internal static PolicyFile Read(SafeFileHandle directory, string name, PolicyLocation? policy = null,
         int maximumBytes = PolicyDocument.MaximumBytes)
     {
-        const ushort FileType = 0xf000;
-        const ushort Regular = 0x8000;
-        RequireSegment(name);
-        using SafeFileHandle file = Handle(LinuxPolicyNative.OpenAt(
-            directory: directory, name: name, flags: _noFollow | _closeOnExec | _nonBlocking));
-        LinuxFileStatus before = Status(file);
-        if ((before.Mode & FileType) != Regular || before.Links != 1 || before.Mount != Status(directory).Mount ||
-            maximumBytes <= 0 || before.Length == 0 || before.Length > (ulong)maximumBytes)
-        {
-            throw new IOException("Invalid declaration file.");
-        }
+        using SafeFileHandle file = OpenFile(directory, name);
+        LinuxFileStatus before = RequireRegular(directory, file, maximumBytes);
         if (policy is not null)
         {
             RequirePrivate(handle: file, owner: policy.Owner, protectedMount: policy.IsProtected);
         }
 
+        return new PolicyFile(Content: ReadContent(file, before), Status: before);
+    }
+
+    private static ReadOnlyMemory<byte> ReadContent(SafeFileHandle file, LinuxFileStatus before)
+    {
         byte[] content = new byte[(int)before.Length];
+        ReadExactly(file, content, offset: 0);
+        RequireUnchanged(file, before);
+        return content;
+    }
+
+    // History needs only a digest. Do not retain or repeatedly allocate whole package archives.
+    internal static PolicyFingerprint FingerprintPrivate(SafeFileHandle directory, string name, int maximumBytes, Span<byte> buffer)
+    {
+        using SafeFileHandle file = OpenFile(directory, name);
+        LinuxFileStatus before = RequireRegular(directory, file, maximumBytes);
+        RequirePrivate(before, LinuxPolicyNative.EffectiveUser());
+        ArgumentOutOfRangeException.ThrowIfZero(buffer.Length);
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         int offset = 0;
-        while (offset < content.Length)
+        while (offset < (int)before.Length)
         {
-            int read = RandomAccess.Read(handle: file, buffer: content.AsSpan(offset), fileOffset: offset);
+            Span<byte> slice = buffer[..Math.Min(buffer.Length, (int)before.Length - offset)];
+            ReadExactly(file, slice, offset);
+            hash.AppendData(slice);
+            offset += slice.Length;
+        }
+        RequireUnchanged(file, before);
+        return new PolicyFingerprint(Status: before, Digest: Sha256Digest.FromHash(hash.GetHashAndReset()));
+    }
+
+    private static SafeFileHandle OpenFile(SafeFileHandle directory, string name)
+    {
+        RequireSegment(name);
+        return Handle(LinuxPolicyNative.OpenAt(directory: directory, name: name,
+            flags: _noFollow | _closeOnExec | _nonBlocking));
+    }
+
+    private static LinuxFileStatus RequireRegular(SafeFileHandle directory, SafeFileHandle file, int maximumBytes)
+    {
+        const ushort FileType = 0xf000;
+        const ushort Regular = 0x8000;
+        LinuxFileStatus status = Status(file);
+        if ((status.Mode & FileType) != Regular || status.Links != 1 || status.Mount != Status(directory).Mount ||
+            maximumBytes <= 0 || status.Length == 0 || status.Length > (ulong)maximumBytes)
+        {
+            throw new IOException("Invalid declaration file.");
+        }
+        return status;
+    }
+
+    private static void ReadExactly(SafeFileHandle file, Span<byte> content, int offset)
+    {
+        while (!content.IsEmpty)
+        {
+            int read = RandomAccess.Read(handle: file, buffer: content, fileOffset: offset);
             if (read == 0)
             {
                 throw new EndOfStreamException();
             }
             offset += read;
+            content = content[read..];
         }
+    }
 
+    private static void RequireUnchanged(SafeFileHandle file, LinuxFileStatus before)
+    {
         if (!before.SameVersion(Status(file)))
         {
             throw new IOException("Declaration changed while reading.");
         }
-
-        return new PolicyFile(Content: content, Status: before);
     }
 
     private static void RequireSegment(string name)

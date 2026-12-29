@@ -39,7 +39,11 @@ internal sealed class DiscoveryView(PolicySnapshot snapshot)
 
         ResourceKey[] keys = [.. matches.Where(relations.Includes)];
         var cursor = new DiscoveryCursor(request: request, generation: snapshot.Generation, reviewed: _review is PolicyReviewed);
-        if (!cursor.TryStart(keys.Length, out int start))
+        // A position is one exclusion, or one resource when it has none. This lets a large
+        // list entry continue without changing the position of subsequent resources.
+        int Length(ResourceKey key) => snapshot.Declarations.Requirements.Omissions.TryGetValue(key, out var ids)
+            ? Math.Max(1, ids.Length) : 1;
+        if (!cursor.TryStart(keys.Sum(Length), out int start))
         {
             return result.Refuse(Refusal.InvalidCursor);
         }
@@ -47,12 +51,24 @@ internal sealed class DiscoveryView(PolicySnapshot snapshot)
         result = result with { Collection = ResourceNames.Singular(kind), Ambiguous = request.Name is not null && keys.Length > 1 };
         var page = new List<ResourceView>();
         InspectionResult answer = result with { Resources = [] };
-        for (int index = start; index < keys.Length && page.Count < _maximumPage; index++)
+        int position = 0;
+        for (int index = 0; index < keys.Length && page.Count < _maximumPage; index++)
         {
             ResourceKey key = keys[index];
+            int offset = Math.Max(0, start - position);
+            position += Length(key);
+            if (start >= position)
+            {
+                continue;
+            }
             try
             {
-                page.Add(Describe(key, relations.Rows(key), detailed: request.Purpose == InspectionPurpose.Describe));
+                ResourceView resource = Describe(key, relations.Rows(key), detailed: request.Purpose == InspectionPurpose.Describe);
+                page.Add(offset == 0 ? resource : resource with
+                {
+                    ExclusionOffset = offset, ExclusionTotal = resource.Exclusions.Length,
+                    Exclusions = resource.Exclusions[offset..],
+                });
             }
             catch (ResultLimitException)
             {
@@ -61,15 +77,37 @@ internal sealed class DiscoveryView(PolicySnapshot snapshot)
             InspectionResult candidate = result with
             {
                 Resources = [.. page],
-                NextCursor = index + 1 < keys.Length ? cursor.Encode(index + 1) : null,
+                NextCursor = index + 1 < keys.Length ? cursor.Encode(position) : null,
             };
             if (!ResultWriter.Fits(candidate))
             {
-                return page.Count == 1 ? result.Refuse(Refusal.ResultTooLarge) : answer;
+                return page.Count == 1 ? SplitExclusions(result, page[0], cursor, start) : answer;
             }
             answer = candidate;
         }
         return answer;
+    }
+
+    private static InspectionResult SplitExclusions(InspectionResult result, ResourceView resource,
+        DiscoveryCursor cursor, int start)
+    {
+        int length = resource.Exclusions.Length;
+        while (length > 1)
+        {
+            length /= 2;
+            var slice = resource with
+            {
+                ExclusionOffset = resource.ExclusionOffset ?? 0,
+                ExclusionTotal = resource.ExclusionTotal ?? resource.Exclusions.Length,
+                Exclusions = resource.Exclusions[..length],
+            };
+            var candidate = result with { Resources = [slice], NextCursor = cursor.Encode(start + length) };
+            if (ResultWriter.Fits(candidate))
+            {
+                return candidate;
+            }
+        }
+        return result.Refuse(Refusal.ResultTooLarge);
     }
 
     private ResourceView Describe(ResourceKey key, ConfigurationRow[] rows, bool detailed)

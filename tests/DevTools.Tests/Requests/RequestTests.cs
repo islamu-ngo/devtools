@@ -26,6 +26,10 @@ public sealed class RequestTests
             JsonElement help = await fixture.JsonAsync(0, args);
             await Assert.That(help.GetProperty("purpose").GetString()).IsEqualTo("help");
         }
+        string plain = await fixture.RunAsync(0, "verify", "--help");
+        await Assert.That(plain).Contains("--fast requires --plan");
+        await Assert.That(plain).Contains("--plan excludes --expect-selection");
+        await Assert.That(plain).Contains("--fast excludes --expect-selection");
         foreach (string version in new[] { "version", "--version" })
         {
             JsonElement answer = await fixture.JsonAsync(0, version);
@@ -42,6 +46,12 @@ public sealed class RequestTests
         [
             ["@request.rsp"], ["[suggest]", "list"], ["--bogus", "--help"], ["unknown", "--version"],
             ["verify", "--bogus", "--plan"], ["verify", "login"], ["verify", "login", "--plan", "--plan"],
+            ["verify", "shared.access", "--fast"], ["verify", "shared.access", "--expect-selection", "unbound"],
+            ["verify", "shared.access", "--plan", "--expect-selection", "v1:" + new string('a', 64)],
+            ["verify", "shared.access", "--expect-selection", "v1:" + new string('a', 64), "--expect-selection", "v1:" + new string('a', 64)],
+            ["verify", "shared.access", "--skip-dependencies"], ["verify", "shared.access", "--dry-run"],
+            ["verify", "shared.access", "--parallel"], ["verify", "shared.access", "--clear"],
+            ["verify", "shared.access", "--", "--filter-uid", "arbitrary"],
             ["verify", "login", "--plan", "--compare-membership"], ["compare"], ["compare", "membership", "extra"],
             ["compare", "membership", "--project", "alpha"], ["compare", "membership", "--profile", "unit"],
             ["compare", "membership", "--fast"], ["compare", "membership", "--plan"], ["compare", "other"],
@@ -59,7 +69,8 @@ public sealed class RequestTests
         foreach (string[] args in invalid)
         {
             JsonElement refusal = await fixture.JsonAsync(2, args);
-            await Assert.That(Reason(refusal)).IsEqualTo("invalid-request");
+            string expected = args is ["verify", "login"] ? "ambiguous-resource" : "invalid-request";
+            await Assert.That(Reason(refusal)).IsEqualTo(expected);
         }
     }
 
@@ -67,6 +78,7 @@ public sealed class RequestTests
     public async Task RefusalsAndCompatibleRowsMatchIndependentDecisionVectorsAsync()
     {
         var fixture = new InspectionExample();
+        List<string> differences = [];
         foreach (DecisionExample decision in SelectionCorpus.Load().Decisions)
         {
             List<string> args = ["verify", decision.Input, "--plan"];
@@ -78,6 +90,17 @@ public sealed class RequestTests
             await Assert.That(Reason(refusal)).IsEqualTo(decision.Reason);
             await Assert.That(Ids(refusal, "combinations")).IsEquivalentTo(decision.Rows);
             await Assert.That(refusal.TryGetProperty("selectionRef", out _)).IsFalse();
+            JsonElement direct = await fixture.JsonAsync(2, [.. args.Where(arg => arg != "--plan")]);
+            if (decision.Reason == "would-narrow-claim" && decision.Project == "alpha")
+            {
+                await Assert.That(direct.GetProperty("nextActions").EnumerateArray().Any(action =>
+                    Text(action, "operation") == "describe" && Text(action, "id") == "alpha.login")).IsTrue();
+            }
+            if (Reason(direct) != decision.Reason || !direct.TryGetProperty("combinations", out _) ||
+                !Ids(direct, "combinations").SequenceEqual(Ids(refusal, "combinations")) || direct.TryGetProperty("selectionRef", out _))
+            {
+                differences.Add($"{decision.Input}: expected {decision.Reason}, got {Reason(direct)}");
+            }
 
             void Add(string name, string? value)
             {
@@ -87,6 +110,7 @@ public sealed class RequestTests
                 }
             }
         }
+        await Assert.That(differences).IsEmpty();
     }
 
     [Test, Property("Case", "request-owners")]

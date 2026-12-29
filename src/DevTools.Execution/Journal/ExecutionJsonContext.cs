@@ -14,8 +14,10 @@ namespace DevTools.Execution.Journal;
     RespectRequiredConstructorParameters = true,
     MaxDepth = 32)]
 [JsonSerializable(typeof(BuildProperties))]
-[JsonSerializable(typeof(DiscoveryDocument))]
 [JsonSerializable(typeof(ProducerReport))]
+[JsonSerializable(typeof(ReportCounters))]
+[JsonSerializable(typeof(ReportGroup))]
+[JsonSerializable(typeof(ReportRow))]
 [JsonSerializable(typeof(MembershipDelta))]
 [JsonSerializable(typeof(BuildEvaluation))]
 [JsonSerializable(typeof(RunIntent))]

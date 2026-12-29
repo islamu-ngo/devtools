@@ -1,3 +1,4 @@
+using System.Text.Json;
 using DevTools.Core.Catalog;
 using DevTools.Core.Identity;
 using DevTools.Core.Membership;
@@ -23,15 +24,29 @@ internal sealed record MembershipDocument(
                 Prerequisites: [.. row.Prerequisites.Select(key => key.Value).Order(StringComparer.Ordinal)],
                 Members: [.. row.Members.Select(key => key.Value).Order(StringComparer.Ordinal)],
                 Obligations: Obligations(row, declarations.Requirements)));
-        var members = observations.Bindings
+        return new MembershipDocument(SchemaVersion: 1, Repository: catalog.Repository.Id,
+            Generation: declarations.Digests.Generation.Hex, Producer: producer.Value, Claims: [.. claims],
+            Members: [.. MembersFor(observations.Bindings)]);
+    }
+
+    // Use the reviewed projection, not the producer's transient UID, display text or discovery order.
+    internal static Sha256Digest BindingDigest(IEnumerable<NativeBinding> bindings)
+    {
+        MemberDocument[] rows = [.. MembersFor(bindings).Take(ResourceCatalog.MaximumEntries + 1)];
+        if (rows.Length is 0 or > ResourceCatalog.MaximumEntries)
+        {
+            throw new InvalidDataException("Invalid selected membership size.");
+        }
+        return Sha256Digest.Compute(JsonSerializer.SerializeToUtf8Bytes(rows, PolicyJsonContext.Default.MemberDocumentArray));
+    }
+
+    private static IEnumerable<MemberDocument> MembersFor(IEnumerable<NativeBinding> bindings) =>
+        bindings
             .OrderBy(row => row.Observation.Module.Project.Id, StringComparer.Ordinal)
             .ThenBy(row => row.Observation.Module.Framework.Id, StringComparer.Ordinal)
             .ThenBy(row => row.Observation.Module.Profile.Id, StringComparer.Ordinal)
             .ThenBy(row => row.Observation.Occurrence.Value, StringComparer.Ordinal)
             .SelectMany(Expand);
-        return new MembershipDocument(SchemaVersion: 1, Repository: catalog.Repository.Id,
-            Generation: declarations.Digests.Generation.Hex, Producer: producer.Value, Claims: [.. claims], Members: [.. members]);
-    }
 
     private static ProjectedObligation[] Obligations(ConfigurationRow row, RequirementSet requirements) =>
         [.. row.Obligations.OrderBy(edge => edge.Scenario.Id, StringComparer.Ordinal)

@@ -14,6 +14,7 @@ internal sealed class CommandRoute
     private readonly Option<string> _cursor = new("--cursor");
     private readonly Option<bool> _plan = new("--plan") { Arity = ArgumentArity.Zero };
     private readonly Option<bool> _fast = new("--fast") { Arity = ArgumentArity.Zero };
+    private readonly Option<string> _expect = new("--expect-selection");
     private readonly Dictionary<ResourceKind, Option<string>> _filters = [];
 
     internal CommandRoute(string name, InspectionPurpose purpose, string description)
@@ -47,16 +48,25 @@ internal sealed class CommandRoute
         {
             Command.Options.Add(_cursor);
         }
-        if (purpose == InspectionPurpose.Plan)
+        if (purpose == InspectionPurpose.Verify)
         {
             Command.Options.Add(_plan);
             Command.Options.Add(_fast);
+            Command.Options.Add(_expect);
         }
     }
 
     internal Command Command { get; }
     internal InspectionPurpose Purpose { get; }
     internal IReadOnlyDictionary<ResourceKind, Option<string>> Filters => _filters;
+
+    internal Option<bool>? Requires(Option option) => option == _fast ? _plan : null;
+
+    internal bool Allows(Option option, ParseResult parsed) =>
+        Purpose != InspectionPurpose.Verify ||
+        (Requires(option) is not { } prerequisite || parsed.GetValue(prerequisite)) &&
+        (option != _expect || (!parsed.GetValue(_plan) && !parsed.GetValue(_fast))) &&
+        (option != _plan && option != _fast || parsed.GetResult(_expect) is null);
 
     internal string[] Words(ParseResult parsed) => parsed.GetValue(_arguments) ?? [];
 
@@ -75,8 +85,17 @@ internal sealed class CommandRoute
             }
         }
         string? repository = parsed.GetValue(_repository);
-        return repository is "" || repository?.Any(char.IsControl) == true
-            ? null : new InspectionRequest(Purpose) { Repository = repository, Filters = filters.ToImmutable() };
+        if (repository is "" || repository?.Any(char.IsControl) == true)
+        {
+            return null;
+        }
+        var request = new InspectionRequest(Purpose) { Repository = repository, Filters = filters.ToImmutable() };
+        if (Purpose == InspectionPurpose.Verify && parsed.GetValue(_expect) is string pin)
+        {
+            return Allows(_expect, parsed) && SelectionReference.TryParse(pin, out var expected)
+                ? request with { ExpectedSelection = expected } : null;
+        }
+        return request;
     }
 
     internal InspectionRequest? Bind(ParseResult parsed)
@@ -124,13 +143,19 @@ internal sealed class CommandRoute
                 : null;
         }
 
-        if (Purpose == InspectionPurpose.Plan)
+        if (Purpose == InspectionPurpose.Verify)
         {
-            if (words is not [var subject] || !parsed.GetValue(_plan))
+            bool preview = parsed.GetValue(_plan);
+            bool fast = parsed.GetValue(_fast);
+            if (words is not [var subject] || (fast && !Allows(_fast, parsed)))
             {
                 return null;
             }
-            request = request with { Strength = parsed.GetValue(_fast) ? SelectionStrength.Advisory : SelectionStrength.Verified };
+            request = request with
+            {
+                Purpose = preview ? InspectionPurpose.Plan : InspectionPurpose.Verify,
+                Strength = fast ? SelectionStrength.Advisory : SelectionStrength.Verified,
+            };
             return Select(request, OperationKey.Verify, subject);
         }
         return words switch

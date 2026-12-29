@@ -10,15 +10,21 @@ public sealed record Settlement
     public bool StandardOutputClosed { get; init; }
     public bool StandardErrorClosed { get; init; }
     public bool Contained { get; init; }
-    public bool AcceptedReply { get; init; }
-    public bool FailedReply { get; init; }
+    public CheckerReply Reply { get; init; }
     public EvidenceDecision Assertions { get; init; }
 
-    public bool Settled => ExitCode.HasValue && StandardOutputClosed && StandardErrorClosed && Contained;
+    public bool Drained => ExitCode.HasValue && StandardOutputClosed && StandardErrorClosed;
+    public bool Settled => Drained && Contained;
 
-    public ExecutionOutcome Decide(ExecutionCompletion completion)
+    /// <summary>A journal decision requires settled custody, even when the original test already failed.</summary>
+    public ExecutionOutcome Decide(ExecutionCompletion completion) =>
+        Settled ? ObservedOutcome(completion) : ExecutionOutcome.Unresolved;
+
+    /// <summary>Report an established failure without treating incomplete containment as a settled operation.</summary>
+    public ExecutionOutcome ObservedOutcome(ExecutionCompletion completion)
     {
-        if (!Settled || (AcceptedReply && FailedReply) || (Signaled && ExitCode == 0))
+        if (!Drained || !Enum.IsDefined(Reply) || !Enum.IsDefined(completion) || !Enum.IsDefined(Assertions) ||
+            (Signaled && ExitCode == 0))
         {
             return ExecutionOutcome.Unresolved;
         }
@@ -27,6 +33,10 @@ public sealed record Settlement
         {
             return ExecutionOutcome.AssertionFailed;
         }
+        if (!Contained)
+        {
+            return ExecutionOutcome.Unresolved;
+        }
         return completion switch
         {
             ExecutionCompletion.CallerCancelled => ExecutionOutcome.Cancelled,
@@ -34,8 +44,8 @@ public sealed record Settlement
             ExecutionCompletion.ReviewLost => ExecutionOutcome.Drift,
             ExecutionCompletion.ReviewConfirmed when Signaled => ExecutionOutcome.Infrastructure,
             ExecutionCompletion.ReviewConfirmed when ExitCode != 0 =>
-                FailedReply ? ExecutionOutcome.CheckerFailed : ExecutionOutcome.Infrastructure,
-            ExecutionCompletion.ReviewConfirmed => AcceptedReply ? ExecutionOutcome.Passed : ExecutionOutcome.InvalidResponse,
+                Reply == CheckerReply.Failed ? ExecutionOutcome.CheckerFailed : ExecutionOutcome.Infrastructure,
+            ExecutionCompletion.ReviewConfirmed => Reply == CheckerReply.Accepted ? ExecutionOutcome.Passed : ExecutionOutcome.InvalidResponse,
             ExecutionCompletion.BuildInspected when Signaled => ExecutionOutcome.Infrastructure,
             ExecutionCompletion.BuildInspected when ExitCode != 0 => ExecutionOutcome.BuildFailed,
             ExecutionCompletion.BuildInspected => OutputBinding.IsValid ? ExecutionOutcome.Passed : ExecutionOutcome.InvalidOutput,

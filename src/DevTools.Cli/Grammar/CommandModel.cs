@@ -24,7 +24,7 @@ internal sealed class CommandModel
         new("describe", InspectionPurpose.Describe, "Describe a resource and its valid configurations."),
         new("explain", InspectionPurpose.Explain, "Explain how the request resolves."),
         new("doctor", InspectionPurpose.Doctor, "Report known prerequisites without probing them."),
-        new("verify", InspectionPurpose.Plan, "Preview a capability with --plan. Execution is unavailable."),
+        new("verify", InspectionPurpose.Verify, "Verify a whole capability or preview it without execution using --plan."),
         new("audit", InspectionPurpose.Audit, "Run one externally registered read-only repository check."),
         new("build", InspectionPurpose.Build, "Build an approved Release configuration without running tests."),
         new("test", InspectionPurpose.Test, "Run only the reviewed suite after all its owners reconcile discovery."),
@@ -65,7 +65,7 @@ internal sealed class CommandModel
                 route.Command.Subcommands.Add(script);
                 route.Command.SetAction(_ => writer.Invalid());
             }
-            else if (route.Purpose is InspectionPurpose.Audit or InspectionPurpose.Build or InspectionPurpose.Compare or InspectionPurpose.Test)
+            else if (route.Purpose is InspectionPurpose.Audit or InspectionPurpose.Build or InspectionPurpose.Compare or InspectionPurpose.Test or InspectionPurpose.Verify)
             {
                 route.Command.SetAction((parsed, token) => ExecuteAsync(route, parsed, execution, token));
             }
@@ -83,6 +83,10 @@ internal sealed class CommandModel
         {
             return _writer.Invalid();
         }
+        if (request.Purpose == InspectionPurpose.Plan)
+        {
+            return _writer.Write(_inspection.Inspect(request, Inventory()));
+        }
         ExecutionResult result;
         ExecutionView view;
         if (request.Comparison)
@@ -94,12 +98,26 @@ internal sealed class CommandModel
         }
         else if (request.Subject is SubjectSelector subject)
         {
-            result = OperatingSystem.IsLinux() && execution is not null
-                ? await execution.RunAsync(repository: request.Repository, subject: subject, bind: request.Bind, cancellation: token)
-                : new ExecutionResult(ExecutionOutcome.Unavailable);
+            try
+            {
+                result = OperatingSystem.IsLinux() && execution is not null
+                    ? await execution.RunAsync(repository: request.Repository, subject: subject, bind: request.Bind,
+                        requireVerificationCapacity: ResultWriter.RequireVerificationCapacity,
+                        cancellation: token, expected: request.ExpectedSelection)
+                    : new ExecutionResult(ExecutionOutcome.Unavailable);
+            }
+            catch (ResultLimitException)
+            {
+                return _writer.VerificationTooLarge();
+            }
             if (result.Outcome == ExecutionOutcome.InvalidSelection)
             {
-                return _writer.Invalid();
+                return result.Problem is { } problem
+                    ? _writer.Write(StaticInspection.ProjectSelection(new InspectionResult(InspectionPurpose.Usage)
+                    {
+                        Operation = SafeProjection.Code(subject.Operation), Strength = SafeProjection.Code(request.Strength),
+                    }, problem))
+                    : _writer.Invalid();
             }
             view = ExecutionView.From(result: result, operation: subject.Operation);
         }

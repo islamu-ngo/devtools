@@ -34,6 +34,10 @@ public sealed class CustodyTests
         await Assert.That(receipt["exitCode"]!.GetValue<int>()).IsEqualTo(0);
         await Assert.That(receipt["stdoutClosed"]!.GetValue<bool>()).IsTrue();
         await Assert.That(receipt["stderrClosed"]!.GetValue<bool>()).IsTrue();
+        foreach (string declaration in new[] { "repository.json", "requirements.json" })
+        {
+            await RequirePrivateAsync(example, Path.Combine(example.Run, "payload", declaration));
+        }
     }
 
     [Test, Property("Case", "audit-authority")]
@@ -50,6 +54,22 @@ public sealed class CustodyTests
         File.AppendAllText(Path.Combine(run, "receipt.json"), " ");
         await changed.RequestAsync(exit: 8);
         await Assert.That(changed.Run).IsEqualTo(run);
+
+        var crossed = new AuditExample("fast", timeoutSeconds: 12);
+        await crossed.RequestAsync(exit: 0);
+        string path = Path.Combine(crossed.Run, "intent.json");
+        string sealPath = Path.Combine(crossed.Run, "seal.json");
+        var intent = InspectionExample.ReadObject(path);
+        var other = InspectionExample.ReadObject(Path.Combine(run, "intent.json"));
+        await Assert.That(intent["selection"]!.ToString()).IsNotEqualTo(other["selection"]!.ToString());
+        intent["selection"] = other["selection"]!.DeepClone();
+        File.WriteAllText(path, intent.ToJsonString());
+        var seal = InspectionExample.ReadObject(sealPath);
+        seal["intent"] = AuditExample.Hash(path);
+        File.WriteAllText(sealPath, seal.ToJsonString());
+        var refused = await crossed.RequestAsync(exit: 8);
+        await Assert.That(refused.GetProperty("operationsStarted").GetInt32()).IsEqualTo(0);
+        await Assert.That(Directory.EnumerateDirectories(crossed.Store).Count()).IsEqualTo(1);
     }
 
     [Test, Property("Case", "audit-reconciliation")]
@@ -71,11 +91,14 @@ public sealed class CustodyTests
             await RequireBlockedAsync();
         }
 
-        receipt["outcome"] = "Passed";
         receipt["failedReply"] = true;
+        receipt["outcome"] = "Passed";
+        await RequireBlockedAsync();
+        receipt["outcome"] = "InvalidResponse";
         await RequireBlockedAsync();
 
         // The same store must admit a deliberate new invocation with consistent evidence.
+        receipt["outcome"] = "Passed";
         receipt["failedReply"] = false;
         example.ReplaceReceipt(receipt);
         await example.RequestAsync(exit: 0);
@@ -101,6 +124,7 @@ public sealed class CustodyTests
         await Assert.That(result.GetProperty("reasons")[0].GetString()).IsEqualTo("invalid-response");
         var empty = new AuditExample("empty");
         await empty.RequestAsync(exit: 8);
+        await empty.RequireMissingReplyAsync();
         var failed = new AuditExample("fail");
         JsonElement refusal = await failed.RequestAsync(exit: 5);
         await Assert.That(refusal.GetProperty("outcome").GetString()).IsEqualTo("failed");
@@ -158,6 +182,20 @@ public sealed class CustodyTests
         await Assert.That(File.Exists(Path.Combine(example.Run, "seal.json"))).IsFalse();
         await example.RequestAsync(exit: 8);
         await Assert.That(Directory.EnumerateDirectories(example.Store).Count()).IsEqualTo(1);
+
+        var attached = new AuditExample("fast", interruptLaunch: true);
+        var interrupted = await attached.RequestAsync(exit: 8);
+        string group = "devtools-" + Path.GetFileName(attached.Run);
+        string[] evidence = File.ReadAllLines(attached.Trace);
+        await Assert.That(evidence.Any(line => line.Contains("launch.json.pending", StringComparison.Ordinal) &&
+            line.Contains("ENOSPC", StringComparison.Ordinal) && line.Contains("INJECTED", StringComparison.Ordinal))).IsTrue();
+        await Assert.That(File.Exists(Path.Combine(attached.Delegation!, group, "cgroup.procs"))).IsTrue();
+        await Assert.That(File.Exists(Path.Combine(attached.Run, "seal.json"))).IsFalse();
+        await Assert.That(File.Exists(Path.Combine(attached.Scratch, "entered"))).IsFalse();
+        await Assert.That(interrupted.GetProperty("settlement").GetString()).IsEqualTo("unknown");
+        // No events file: the failed retirement must stay unresolved, not signal another group.
+        await Assert.That(evidence.Any(line => line.Contains("cgroup.kill", StringComparison.Ordinal))).IsFalse();
+        await Assert.That(evidence.Any(line => line.Contains(group + "/cgroup.events", StringComparison.Ordinal))).IsTrue();
     }
 
     [Test, Property("Case", "audit-drift")]
@@ -193,5 +231,39 @@ public sealed class CustodyTests
         await Assert.That(receipt["outcome"]!.GetValue<string>()).IsEqualTo("Passed");
         await Assert.That(seal["receipt"]!.GetValue<string>()).IsEqualTo(AuditExample.Hash(Path.Combine(run, "receipt.json")));
         await Assert.That(File.Exists(Path.Combine(run, "delivery-failed.json"))).IsTrue();
+        await RequirePrivateAsync(example, Path.Combine(run, "delivery-failed.json"));
+        string config = Path.Combine(run, "payload", "checker.runtimeconfig.json");
+        byte[] original = File.ReadAllBytes(config);
+        try
+        {
+            File.WriteAllText(config, "{}");
+            var refused = await example.RequestAsync(exit: 8);
+            await Assert.That(refused.GetProperty("operationsStarted").GetInt32()).IsEqualTo(0);
+        }
+        finally
+        {
+            File.WriteAllBytes(config, original);
+        }
+        await example.RequestAsync(exit: 0);
+        await Assert.That(Directory.EnumerateDirectories(example.Store).Count()).IsEqualTo(2);
+    }
+
+    private static async Task RequirePrivateAsync(AuditExample example, string path)
+    {
+        UnixFileMode mode = File.GetUnixFileMode(path);
+        string original = AuditExample.Hash(path);
+        try
+        {
+            File.SetUnixFileMode(path, mode | UnixFileMode.GroupRead);
+            await Assert.That(AuditExample.Hash(path)).IsEqualTo(original);
+            JsonElement refusal = await example.RequestAsync(exit: 8);
+            await Assert.That(refusal.GetProperty("operationsStarted").GetInt32()).IsEqualTo(0);
+            await Assert.That(refusal.GetProperty("reasons")[0].GetString()).IsEqualTo("unresolved");
+            await Assert.That(Directory.EnumerateDirectories(example.Store).Count()).IsEqualTo(1);
+        }
+        finally
+        {
+            File.SetUnixFileMode(path, mode);
+        }
     }
 }

@@ -23,7 +23,41 @@ internal static class SdkProbe
     internal static Task<SdkObservation> DiscoverAsync(ProcessStartInfo start) =>
         ObserveProcessAsync(start, standardInput: null, discovery: true);
 
-    private static async Task<SdkObservation> ObserveProcessAsync(ProcessStartInfo start, string? standardInput, bool discovery)
+    internal static Task<SdkObservation> ObserveControlledAsync(ProcessStartInfo start, Func<Process, CancellationToken, Task> control) =>
+        ObserveProcessAsync(start, standardInput: null, discovery: false, control: control);
+
+    internal static async Task<(SdkObservation Result, string[] Trace)> TraceLaunchesAsync(ProcessStartInfo start, string trace)
+    {
+        string host = start.FileName;
+        string[] command = [host, .. start.ArgumentList];
+        start.FileName = "/usr/bin/strace";
+        start.ArgumentList.Clear();
+        foreach (string token in new[] { "-f", "--seccomp-bpf", "-s", "4096", "-e", "trace=execve", "-o", trace, "--" }.Concat(command))
+        {
+            start.ArgumentList.Add(token);
+        }
+        SdkObservation result = await ObserveProcessAsync(start);
+        var file = new FileInfo(trace);
+        if (file.LinkTarget is not null || file.Length is <= 0 or > 4 * 1024 * 1024)
+        {
+            throw new InvalidDataException("Missing or oversized native launch witness.");
+        }
+        string[] lines = File.ReadAllLines(trace);
+        // A truncated trace cannot establish that no runtime started.
+        int separator = lines[0].IndexOf(' ');
+        string exit = FormattableString.Invariant($"+++ exited with {result.ExitCode} +++");
+        if (separator <= 0 || !lines[0][..separator].All(char.IsAsciiDigit) ||
+            !lines[0][separator..].TrimStart().StartsWith($"execve(\"{host}\",", StringComparison.Ordinal) ||
+            !lines.Any(line => line.StartsWith(lines[0][..(separator + 1)], StringComparison.Ordinal) &&
+                line[separator..].TrimStart() == exit))
+        {
+            throw new InvalidDataException("Unconfirmed native command entry or exit.");
+        }
+        return (result, lines);
+    }
+
+    private static async Task<SdkObservation> ObserveProcessAsync(ProcessStartInfo start, string? standardInput, bool discovery,
+        Func<Process, CancellationToken, Task>? control = null)
     {
         using Process child = Process.Start(start) ?? throw new InvalidOperationException();
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(45));
@@ -38,6 +72,10 @@ internal static class SdkProbe
                 await child.StandardInput.WriteAsync(standardInput.AsMemory(), limit.Token);
                 child.StandardInput.Close();
             }
+            if (control is not null)
+            {
+                await control(child, limit.Token);
+            }
             await child.WaitForExitAsync(limit.Token);
             await Task.WhenAll(output, errors);
             return new SdkObservation(
@@ -45,7 +83,7 @@ internal static class SdkProbe
                 StandardOutput: await output,
                 StandardError: await errors);
         }
-        catch (OperationCanceledException)
+        finally
         {
             if (!child.HasExited)
             {
@@ -53,8 +91,6 @@ internal static class SdkProbe
                 using var shutdown = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 await child.WaitForExitAsync(shutdown.Token);
             }
-
-            throw;
         }
     }
 

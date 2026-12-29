@@ -37,8 +37,9 @@ internal static class DiscoveryTrial
         }
         JsonElement verify = inventory.GetProperty("commands").EnumerateArray().Single(item => item.Text("name") == "verify");
         var options = verify.GetProperty("options").EnumerateArray().ToDictionary(item => item.Text("name"), StringComparer.Ordinal);
-        if (!options["--plan"].GetProperty("required").GetBoolean() ||
-            !options.ContainsKey("--project") || !options.ContainsKey("--profile") || verify.Text("effect") != "static")
+        if (options["--plan"].GetProperty("required").GetBoolean() || options["--expect-selection"].Text("type") != "string" ||
+            !options["--fast"].TryGetProperty("requires", out var dependency) || dependency.GetString() != "--plan" ||
+            !options.ContainsKey("--project") || !options.ContainsKey("--profile") || verify.Text("effect") != "verify")
         {
             throw new InvalidDataException("Cannot discover a safe preview.");
         }

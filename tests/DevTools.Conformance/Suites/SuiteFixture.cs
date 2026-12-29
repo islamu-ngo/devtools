@@ -74,20 +74,21 @@ internal static class SuiteFixture
         SetBeta(fixture, method: "Denied", retry: false);
     }
 
-    internal static void SetBeta(ComparisonFixture fixture, string method, bool retry)
+    internal static void SetBeta(ComparisonFixture fixture, string method, bool retry, bool wait = false)
     {
         string source = $$"""
             using TUnit.Core;
             using TUnit.Assertions;
             using TUnit.Assertions.Extensions;
             namespace Synthetic;
-            public sealed class Access
+            public sealed partial class Access
             {
                 [Test, {{(retry ? "Retry(1), " : "")}}Property("case.claim", "beta.login"), Property("case.scenario", "beta.accept"),
                  Property("case.occurrence", "valid")]
                 public async Task {{method}}()
                 {
                     File.AppendAllText("/tmp/body", "denial\n");
+                    {{(wait ? """if (!SpinWait.SpinUntil(() => File.Exists("/tmp/release"), TimeSpan.FromSeconds(32))) throw new TimeoutException();""" : "")}}
                     await Assert.That(TestContext.Current!.Execution.CurrentRetryAttempt).IsEqualTo({{(retry ? 1 : 0)}});
                 }
             }
@@ -95,7 +96,7 @@ internal static class SuiteFixture
         SetSource(fixture, "beta", source);
     }
 
-    private static void SetSource(ComparisonFixture fixture, string owner, string content)
+    internal static void SetSource(ComparisonFixture fixture, string owner, string content)
     {
         string path = $"modules/{owner}/Access.cs";
         fixture.Write(path, content);

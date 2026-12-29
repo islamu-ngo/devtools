@@ -1,5 +1,7 @@
 using System.Runtime.Versioning;
+using DevTools.Core.Catalog;
 using DevTools.Core.Identity;
+using DevTools.Core.Membership;
 using DevTools.Execution.Membership;
 using DevTools.Execution.Policy;
 using DevTools.Execution.Policy.Files;
@@ -9,22 +11,38 @@ namespace DevTools.Execution.Journal;
 
 internal sealed record DiscoveryReceipt(string NativeDigest, string? ChangesDigest)
 {
+    internal const string PayloadName = "discovery.json";
     [SupportedOSPlatform("linux")]
-    internal bool Matches(SafeFileHandle payload, DiscoveryIntent intent, string outputBinding)
+    internal IReadOnlyList<DiscoveredOccurrence>? Recover(SafeFileHandle payload, DiscoveryIntent intent,
+        string outputBinding, ConfiguredModule owner)
     {
-        if (!MatchesFile("discovery.json", NativeDigest, DiscoveryReader.MaximumBytes))
+        var bytes = LinuxPolicyFiles.ReadPrivate(directory: payload, name: PayloadName, maximumBytes: DiscoveryReader.MaximumBytes);
+        if (Sha256Digest.Compute(bytes.Span).Hex != NativeDigest)
         {
-            return false;
+            return null;
         }
-        return intent.Final
+        bool matches = intent.Final
             ? ChangesDigest is not null && MatchesFile("changes.json", ChangesDigest, 4 * PolicyDocument.MaximumBytes) &&
                 MatchesFile("membership.json", outputBinding, PolicyDocument.MaximumBytes)
             : ChangesDigest is null && outputBinding == NativeDigest;
+        if (!matches)
+        {
+            return null;
+        }
+
+        // A stopped discovery need not match approved membership. Its own native metadata must still be true.
+        var rows = DiscoveryReader.Read(bytes: bytes, owner: owner, assembly: intent.Assembly, mapping: intent.Mapping);
+        var observations = new MembershipComparison();
+        foreach (DiscoveredOccurrence row in rows)
+        {
+            observations.Add(row.Binding);
+        }
+        return rows;
 
         bool MatchesFile(string name, string expected, int maximumBytes)
         {
-            PolicyFile file = LinuxPolicyFiles.Read(directory: payload, name: name, maximumBytes: maximumBytes);
-            return Sha256Digest.Compute(file.Content.Span).Hex == expected;
+            var content = LinuxPolicyFiles.ReadPrivate(directory: payload, name: name, maximumBytes: maximumBytes);
+            return Sha256Digest.Compute(content.Span).Hex == expected;
         }
     }
 }

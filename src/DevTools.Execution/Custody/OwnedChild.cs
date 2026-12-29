@@ -14,7 +14,11 @@ internal sealed class OwnedChild(RunStore store, LinuxSandbox sandbox, Delegated
     private static readonly TimeSpan _grace = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan _settlement = TimeSpan.FromSeconds(10);
 
-    internal bool Started { get; private set; }
+    private enum Launch { None, Started, Recorded, Released }
+    private Launch _launch;
+    internal Core.Identity.RunKey Run => store.Key;
+    internal bool Started => _launch != Launch.None;
+    internal bool Released => _launch == Launch.Released;
     internal ReadOnlyMemory<byte> Discovery { get; private set; }
     internal bool CleanStreams { get; private set; }
     internal System.Runtime.InteropServices.PosixSignal? Signal { get; private set; }
@@ -24,9 +28,9 @@ internal sealed class OwnedChild(RunStore store, LinuxSandbox sandbox, Delegated
         cancellation.ThrowIfCancellationRequested();
         using var release = new AnonymousPipeServerStream(PipeDirection.Out, HandleInheritability.None);
         using Process child = Process.Start(sandbox.Prepare(store, release)) ?? throw new IOException("No launcher.");
+        _launch = Launch.Started;
         release.DisposeLocalCopyOfClientHandle();
         child.StandardInput.Close();
-        Started = true;
         using var drainage = new CancellationTokenSource();
         var stdout = sandbox.IsDiscovery ? new ChildPipe(DiscoveryReader.MaximumBytes) : new ChildPipe();
         var stderr = new ChildPipe();
@@ -47,18 +51,33 @@ internal sealed class OwnedChild(RunStore store, LinuxSandbox sandbox, Delegated
             store.RecordLaunch(new LaunchReceipt(SchemaVersion: 1, Run: store.Key.Value,
                 Boot: Guid.Parse(File.ReadAllText("/proc/sys/kernel/random/boot_id").Trim()),
                 Pid: identity.Pid, StartTicks: identity.StartTicks));
+            _launch = Launch.Recorded;
             revalidate();
             if (!cancellation.IsCancellationRequested)
             {
                 sandbox.Release(release, store);
+                _launch = Launch.Released;
             }
             else
             {
+                // EOF without mount arguments cannot run the payload. Let the blocked launcher exit
+                // normally rather than racing namespace discovery against its shutdown.
                 release.Close();
+                try
+                {
+                    await exit.WaitAsync(_grace, clock, CancellationToken.None);
+                }
+                catch (TimeoutException)
+                {
+                    pid.Terminate(force: true);
+                }
             }
             try
             {
-                await exit.WaitAsync(cancellation);
+                if (Released)
+                {
+                    await exit.WaitAsync(cancellation);
+                }
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
@@ -94,8 +113,7 @@ internal sealed class OwnedChild(RunStore store, LinuxSandbox sandbox, Delegated
                 StandardOutputClosed = output.IsCompletedSuccessfully,
                 StandardErrorClosed = errors.IsCompletedSuccessfully,
                 Contained = group?.Retire() ?? true,
-                AcceptedReply = stdout.AcceptedReply,
-                FailedReply = stdout.FailedReply,
+                Reply = sandbox.IsAudit ? stdout.Reply : CheckerReply.None,
             };
         }
         finally

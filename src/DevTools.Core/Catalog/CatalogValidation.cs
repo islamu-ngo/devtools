@@ -38,7 +38,7 @@ internal sealed class CatalogValidation
 
     private CatalogError IndexResources(IEnumerable<ResourceDescriptor> declarations)
     {
-        var aliases = new Dictionary<ResourceKind, HashSet<string>>();
+        var spellings = new ResourceSpellings();
         foreach (ResourceDescriptor descriptor in declarations)
         {
             if (Resources.Count == ResourceCatalog.MaximumEntries)
@@ -52,13 +52,7 @@ internal sealed class CatalogValidation
             }
 
             ResourceKey key = descriptor.Key;
-            if (!aliases.TryGetValue(key.Kind, out var names))
-            {
-                names = [with(StringComparer.OrdinalIgnoreCase)];
-                aliases.Add(key.Kind, names);
-            }
-
-            if (!names.Add(key.Id) || !Resources.TryAdd(key, descriptor))
+            if (!spellings.Accept(key) || !Resources.TryAdd(key, descriptor))
             {
                 return CatalogError.DuplicateIdentity;
             }

@@ -6,6 +6,7 @@ using DevTools.Core.Membership;
 using DevTools.Core.Policy;
 using DevTools.Execution.Builds;
 using DevTools.Execution.Journal;
+using DevTools.Execution.Policy.Files;
 
 namespace DevTools.Execution.Membership;
 
@@ -17,13 +18,15 @@ internal sealed class NativeDiscovery(string entry, OutputBinding output, Config
     internal RunKey Run { get; private set; }
     internal required TraitMapping Mapping { get; init; }
     internal DiscoveryIntent Intent => new(BuildRun: BuildRun.Value, RuntimeDigest: output.Digest.Hex,
-        Final: FinalProposal is not null, Module: owner.Project.Id, Assembly: _identity.FullName, Mapping: Mapping);
+        PriorDiscoveries: FinalProposal is null ? null : [.. Publications],
+        Module: owner.Project.Id, Assembly: _identity.FullName, Mapping: Mapping);
     private readonly AssemblyName _identity = AssemblyName.GetAssemblyName(entry);
     internal DiscoveryReceipt? Receipt { get; private set; }
     internal bool Unchanged() => output.Unchanged();
     internal ComparisonSummary? Summary { get; private set; }
     internal required MembershipComparison Observations { get; init; }
-    internal MembershipProposal? FinalProposal { get; init; }
+    internal required List<FrozenDiscovery> Publications { get; init; }
+    internal (MembershipProposal Proposal, ComparisonScope Scope)? FinalProposal { get; init; }
     internal IReadOnlyList<DiscoveredOccurrence> Tests { get; private set; } = [];
     internal string Entry => "/module/" + Path.GetFileName(entry);
     internal string Assembly => _identity.Name ?? throw new InvalidDataException("Missing assembly identity.");
@@ -34,8 +37,8 @@ internal sealed class NativeDiscovery(string entry, OutputBinding output, Config
 
     internal Sha256Digest Inspect(ReadOnlyMemory<byte> bytes, RunStore store)
     {
-        var results = new DirectoryInfo(Path.Combine(store.Scratch, "results"));
-        if (results.LinkTarget is not null || results.EnumerateFileSystemInfos().Any())
+        using var scratch = LinuxPolicyFiles.OpenDirectory(store.Scratch);
+        if (!RunInventory.MatchesDiscoveryResults(scratch))
         {
             throw new InvalidDataException("Discovery emitted an unexpected result artifact.");
         }
@@ -44,10 +47,14 @@ internal sealed class NativeDiscovery(string entry, OutputBinding output, Config
         {
             Observations.Add(test.Binding);
         }
-        DurableFiles.Publish(store.Payload, "discovery.json", bytes.Span);
+        DurableFiles.Publish(store.Payload, DiscoveryReceipt.PayloadName, bytes.Span);
         Run = store.Key;
-        Summary = FinalProposal?.Publish(observations: Observations, destination: store.Payload);
         Sha256Digest digest = Sha256Digest.Compute(bytes.Span);
+        Publications.Add(new FrozenDiscovery(Run: Run.Value, Digest: digest.Hex, RuntimeDigest: output.Digest.Hex));
+        if (FinalProposal is { } final)
+        {
+            Summary = final.Proposal.Publish(Observations, final.Scope, store.Payload);
+        }
         Receipt = new DiscoveryReceipt(NativeDigest: digest.Hex, ChangesDigest: Summary?.Changes.Hex);
         return Summary?.Proposal ?? digest;
     }

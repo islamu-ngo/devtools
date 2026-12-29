@@ -12,9 +12,10 @@ internal static class Program
 {
     public static async Task<int> Main(string[] args)
     {
-        if (args is not (["repository" or "producer" or "cases" or "discovery" or "shells" or "native"] or ["cases", "discover"] or ["shells", "prepare"]))
+        if (args is not (["repository" or "producer" or "cases" or "discovery" or "shells" or "native"] or
+            ["cases", "discover"] or ["shells", "prepare"] or ["native", "verification" or "interruptions" or "publications"]))
         {
-            Console.Error.WriteLine("Expected: repository, producer, discovery, shells prepare, shells, native, cases discover or cases");
+            Console.Error.WriteLine("Expected: repository, producer, discovery, shells prepare, shells, native [verification|interruptions|publications], cases discover or cases");
             return 2;
         }
 
@@ -57,13 +58,13 @@ internal static class Program
                 }
                 await DiscoveryTrial.VerifyAsync(layout: layout, baseline: baseline);
             }
-            else if (args is ["native"])
+            else if (args is ["native", ..])
             {
                 if (!OperatingSystem.IsLinux())
                 {
                     throw new InvalidDataException("No qualified native fixture on this host.");
                 }
-                await NativeTrial.VerifyAsync(layout: layout, baseline: baseline);
+                await NativeTrial.VerifyAsync(layout: layout, baseline: baseline, slice: args.Length == 2 ? args[1] : null);
             }
             else if (args is ["producer"])
             {

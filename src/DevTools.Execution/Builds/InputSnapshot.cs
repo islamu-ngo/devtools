@@ -13,23 +13,25 @@ namespace DevTools.Execution.Builds;
 [SupportedOSPlatform("linux")]
 internal sealed class InputSnapshot
 {
+    internal const int MaximumBytes = 32 * 1024 * 1024;
     private readonly RepositoryRoot _root;
     private readonly Dictionary<RepositoryInput, PolicyFile> _files = [];
     private readonly HashSet<string> _resolutionDirectories = new(StringComparer.Ordinal);
 
+    internal static bool Supports(RepositoryPolicy declarations, BuildRegistration registration)
+    {
+        var declared = declarations.Inputs.ToFrozenSet();
+        return registration.Inputs.Keys.Any(path => path.Value == "global.json") &&
+            registration.Inputs.Keys.Any(path => path.Value == "NuGet.Config") &&
+            registration.Inputs.Keys.All(path => declared.Contains(path) && BuildIntent.SupportsInput(path));
+    }
+
     internal InputSnapshot(PolicySnapshot policy, BuildRegistration registration)
     {
         _root = policy.Root;
-        var declared = policy.Declarations.Inputs.ToFrozenSet();
-        long remaining = 32 * 1024 * 1024;
+        long remaining = MaximumBytes;
         foreach (var (path, approved) in registration.Inputs)
         {
-            if (!declared.Contains(path) || path.Value.Length > 1024 || path.Value.Count(c => c == '/') > 32 ||
-                path.Value.EndsWith(".rsp", StringComparison.OrdinalIgnoreCase) ||
-                path.Value.EndsWith("/global.json", StringComparison.OrdinalIgnoreCase))
-            {
-                throw new IOException("Unapproved input or SDK override.");
-            }
             PolicyFile file = _root.ReadInput(path);
             remaining -= file.Content.Length;
             Size += file.Content.Length;
@@ -50,19 +52,22 @@ internal sealed class InputSnapshot
             }
         }
         if (!Paths.Contains("NuGet.Config") || !RepositoryInput.TryCreate("global.json", out var global) ||
-            !_files.TryGetValue(global, out var pin))
+            !_files.TryGetValue(global, out var pin) || !MatchesSdk(pin.Content, registration.Sdk.ToString()))
         {
-            throw new IOException("Missing SDK or source policy.");
+            throw new IOException("Missing or inconsistent SDK or source policy.");
         }
-        using JsonDocument document = JsonDocument.Parse(pin.Content,
+    }
+
+    internal static bool MatchesSdk(ReadOnlyMemory<byte> content, string expected)
+    {
+        using JsonDocument document = JsonDocument.Parse(content,
             new JsonDocumentOptions { AllowDuplicateProperties = false, MaxDepth = 32 });
-        if (!document.RootElement.TryGetProperty("sdk", out var sdk) ||
-            !sdk.TryGetProperty("version", out var version) || version.GetString() != registration.Sdk.ToString() ||
-            !sdk.TryGetProperty("rollForward", out var roll) || roll.GetString() != "disable" ||
-            sdk.TryGetProperty("paths", out _))
-        {
-            throw new IOException("Inconsistent SDK resolution.");
-        }
+        return document.RootElement.ValueKind == JsonValueKind.Object &&
+            document.RootElement.TryGetProperty("sdk", out var sdk) && sdk.ValueKind == JsonValueKind.Object &&
+            sdk.TryGetProperty("version", out var version) && version.ValueKind == JsonValueKind.String &&
+            version.ValueEquals(expected) &&
+            sdk.TryGetProperty("rollForward", out var roll) && roll.ValueKind == JsonValueKind.String &&
+            roll.ValueEquals("disable") && !sdk.TryGetProperty("paths", out _);
     }
 
     internal FrozenSet<string> Paths { get; }
@@ -86,7 +91,8 @@ internal sealed class InputSnapshot
         foreach (var (input, file) in _files)
         {
             string path = Path.Combine(payload, input.Value);
-            string directory = Directory.CreateDirectory(Path.GetDirectoryName(path)!).FullName;
+            const UnixFileMode Private = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+            string directory = Directory.CreateDirectory(Path.GetDirectoryName(path)!, Private).FullName;
             DurableFiles.Publish(directory: directory, name: Path.GetFileName(path), content: file.Content.Span);
         }
     }

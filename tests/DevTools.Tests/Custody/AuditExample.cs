@@ -15,7 +15,7 @@ internal sealed class AuditExample
     private static readonly string _root = Path.GetFullPath("../../../../..", AppContext.BaseDirectory);
     private readonly InspectionExample _sample = new();
 
-    internal AuditExample(string scenario, string? sharedStore = null, int timeoutSeconds = 10)
+    internal AuditExample(string scenario, string? sharedStore = null, int timeoutSeconds = 10, bool interruptLaunch = false)
     {
         Store = sharedStore ?? Directory.CreateTempSubdirectory("audit-store-").FullName;
         var host = InspectionExample.ReadObject(Path.Combine(_sample.PolicyDirectory, "host.json"));
@@ -27,7 +27,7 @@ internal sealed class AuditExample
         File.SetUnixFileMode(Checker, UnixFileMode.UserRead | UnixFileMode.UserWrite);
         host["executionHost"] = new JsonObject
         {
-            ["store"] = Store, ["bubblewrapSha256"] = Hash("/usr/bin/bwrap"), ["delegatedCgroup"] = false,
+            ["store"] = Store, ["bubblewrapSha256"] = Hash("/usr/bin/bwrap"), ["delegatedCgroup"] = interruptLaunch,
             ["builds"] = new JsonArray(),
             ["checks"] = new JsonArray(new JsonObject
             {
@@ -45,6 +45,10 @@ internal sealed class AuditExample
         repository["resources"]!.AsArray().Single(row => row!["kind"]!.GetValue<string>() == "audit")!["display"] = scenario;
         File.WriteAllText(_sample.Repository, repository.ToJsonString());
         _sample.Approve("audit-deps");
+        if (interruptLaunch)
+        {
+            Delegation = Directory.CreateTempSubdirectory("delegation-").FullName;
+        }
     }
 
     internal string Store { get; }
@@ -54,6 +58,7 @@ internal sealed class AuditExample
     internal string Repository => _sample.Repository;
 
     internal string Trace => Path.Combine(_sample.Home, "files.trace");
+    internal string? Delegation { get; }
 
     internal void ReplaceReceipt(JsonObject receipt)
     {
@@ -63,6 +68,44 @@ internal sealed class AuditExample
         File.WriteAllText(path, receipt.ToJsonString());
         seal["receipt"] = Hash(path);
         File.WriteAllText(sealPath, seal.ToJsonString());
+    }
+
+    internal async Task RequireMissingReplyAsync()
+    {
+        var receipt = InspectionExample.ReadObject(Path.Combine(Run, "receipt.json"));
+        if (receipt["outcome"]!.ToString() != "InvalidResponse" || receipt["exitCode"]!.GetValue<int>() != 0 ||
+            receipt["acceptedReply"]!.GetValue<bool>() || receipt["failedReply"]!.GetValue<bool>())
+        {
+            throw new InvalidDataException("Expected a sealed audit with neither reply.");
+        }
+        await new AuditExample("fast", sharedStore: Store).RequestAsync(exit: 0);
+
+        // A missing reply and nonzero exit are consistent with infrastructure failure.
+        // A signal must also explain that exit; the exit by itself cannot imply a signal.
+        await RequireTerminationAsync(255, "SIGINT", null);
+        await RequireTerminationAsync(143, "SIGINT", "SIGTERM");
+        await RequireTerminationAsync(137, "SIGINT", "9");
+        await RequireTerminationAsync(147, "19", null); // SIGSTOP cannot terminate the launcher.
+
+        static async Task RequireTerminationAsync(int exit, string contradictory, string? valid)
+        {
+            var example = new AuditExample("empty");
+            await example.RequestAsync(exit: 8);
+            var record = InspectionExample.ReadObject(Path.Combine(example.Run, "receipt.json"));
+            record["outcome"] = "Infrastructure";
+            record["exitCode"] = exit;
+            record["signal"] = contradictory;
+            example.ReplaceReceipt(record);
+            var refused = await example.RequestAsync(exit: 8);
+            if (refused.GetProperty("operationsStarted").GetInt32() != 0 ||
+                refused.GetProperty("reasons")[0].GetString() != "unresolved")
+            {
+                throw new InvalidDataException($"Accepted signal {contradictory} with exit {exit}.");
+            }
+            record["signal"] = valid;
+            example.ReplaceReceipt(record);
+            await new AuditExample("fast", sharedStore: example.Store).RequestAsync(exit: 0);
+        }
     }
 
     internal async Task<int> FailDeliveryAsync()
@@ -114,7 +157,26 @@ internal sealed class AuditExample
         {
             start.Environment["GITHUB_ACTIONS"] = "true";
         }
-        if (failIntent)
+        if (Delegation is not null)
+        {
+            // Overlay only a private directory. No writable host cgroup and no real delegation required.
+            string entry = File.ReadLines("/proc/self/cgroup").Single(line => line.StartsWith("0::/", StringComparison.Ordinal));
+            string group = "/sys/fs/cgroup" + entry[3..];
+            foreach (string name in new[] { "memory.max", "memory.current" })
+            {
+                File.WriteAllText(Path.Combine(Delegation, name), File.ReadAllText(Path.Combine(group, name)));
+            }
+            start.FileName = "/usr/bin/bwrap";
+            foreach (string part in new[] { "--unshare-user", "--unshare-pid", "--unshare-net", "--die-with-parent",
+                "--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev", "--bind", Path.GetTempPath(), Path.GetTempPath(),
+                "--bind", Delegation, group, "--chdir", _sample.Checkout, "--", "/usr/bin/strace", "-f", "-y",
+                "-e", "trace=fsync,openat,execve", "-e", "inject=fsync:error=ENOSPC:when=14", "-o", Trace,
+                "--", Path.Combine(runtime, "dotnet") })
+            {
+                start.ArgumentList.Add(part);
+            }
+        }
+        else if (failIntent)
         {
             start.FileName = "/usr/bin/strace";
             foreach (string part in new[] { "-f", "-y", "-e", "trace=fsync,execve", "-e",

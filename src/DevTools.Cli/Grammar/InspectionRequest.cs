@@ -12,6 +12,7 @@ internal sealed record InspectionRequest(InspectionPurpose Purpose)
     internal string? Cursor { get; init; }
     internal bool Comparison { get; init; }
     internal SubjectSelector? Subject { get; init; }
+    internal SelectionReference? ExpectedSelection { get; init; }
     internal SelectionStrength Strength { get; init; } = SelectionStrength.Verified;
     internal ImmutableDictionary<ResourceKind, string> Filters { get; init; } = ImmutableDictionary<ResourceKind, string>.Empty;
 

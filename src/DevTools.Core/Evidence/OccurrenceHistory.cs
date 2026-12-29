@@ -4,7 +4,7 @@ namespace DevTools.Core.Evidence;
 
 /// <summary>Terminal presentation cannot erase a failed attempt or an independently observed body failure.</summary>
 public sealed record OccurrenceHistory(ImmutableArray<AttemptOutcome> Attempts, AttemptOutcome Terminal,
-    int RetryCount, bool BodyFailed, bool TraceComplete)
+    int? RetryCount, bool BodyFailed, bool TraceComplete)
 {
     public EvidenceDecision Decision
     {

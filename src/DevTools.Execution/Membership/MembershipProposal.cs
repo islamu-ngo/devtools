@@ -67,30 +67,19 @@ internal sealed class MembershipProposal
         return true;
     }
 
-    internal ComparisonSummary Publish(MembershipComparison observations, string destination)
+    internal ComparisonScope Begin(int owners) =>
+        new(Invocation: Guid.NewGuid(), OwnerCount: owners, Reference: Digest(_reference)?.Hex, Local: Digest(_local)?.Hex);
+
+    internal ComparisonSummary Publish(MembershipComparison observations, ComparisonScope scope, string destination)
     {
-        var proposed = MembershipDocument.From(_policy.Declarations, _policy.Producer, observations);
-        byte[] content = JsonSerializer.SerializeToUtf8Bytes(proposed, PolicyJsonContext.Default.MembershipDocument);
-        if (content.Length >= PolicyDocument.MaximumBytes)
+        var publication = ComparisonPublication.Create(_policy.Declarations, _policy.Producer, observations, scope, _approved);
+        if (_reference is not null)
         {
-            throw new InvalidDataException("Oversized membership proposal.");
+            DurableFiles.Publish(destination, "reference.json", _reference.Content.Span);
         }
-        byte[] bytes = [.. content, (byte)'\n'];
-        Sha256Digest digest = Sha256Digest.Compute(bytes);
-        bool covers = observations.Covers(_policy.Declarations.Catalog);
-        bool localMatches = Digest(_local) == digest;
-        ComparisonState state = _approved is null ? ComparisonState.Initial
-            : covers && localMatches && Digest(_reference) == digest ? ComparisonState.Unchanged : ComparisonState.Changed;
-        MemberDocument[] original = _approved?.Members ?? [];
-        var delta = new MembershipDelta(
-            SchemaVersion: 1, State: JsonNamingPolicy.CamelCase.ConvertName(state.ToString()), Proposal: digest.Hex,
-            Reference: Digest(_reference)?.Hex, Local: Digest(_local)?.Hex, ObligationsMatch: covers, LocalMatches: localMatches,
-            Added: [.. proposed.Members.Except(original)], Removed: [.. original.Except(proposed.Members)],
-            PreviousClaims: _approved?.Claims ?? [], CurrentClaims: proposed.Claims);
-        DurableFiles.Publish(destination, "membership.json", bytes);
-        Sha256Digest changes = DurableFiles.Publish(destination, "changes.json", delta, ExecutionJsonContext.Default.MembershipDelta);
-        return new ComparisonSummary(State: state, Proposal: digest, Added: delta.Added.Length,
-            Removed: delta.Removed.Length, ObligationsMatch: covers, LocalMatches: localMatches) { Changes = changes };
+        DurableFiles.Publish(destination, "membership.json", publication.Membership);
+        DurableFiles.Publish(destination, "changes.json", publication.Changes);
+        return publication.Summary;
     }
 
     private static Sha256Digest? Digest(PolicyFile? file) => file is null ? null : Sha256Digest.Compute(file.Content.Span);

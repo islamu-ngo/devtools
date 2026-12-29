@@ -27,6 +27,16 @@ public sealed class WorkPlan
     public ImmutableArray<PlannedEffect> Effects { get; }
     public ImmutableArray<ResourceKey> ExcludedAggregates { get; }
 
+    // A single suite row may still require several physical owners.
+    public bool SupportsLocalExecution => SupportsLocalRows(Selected.Operation, Rows.Length);
+
+    internal static bool SupportsLocalRows(OperationKey operation, int count) => operation switch
+    {
+        OperationKey.Verify => count > 0,
+        OperationKey.Test or OperationKey.Audit or OperationKey.Build => count == 1,
+        _ => false,
+    };
+
     internal static WorkPlan Expand(ResourceCatalog catalog, ConfigurationRow selected) =>
         new(catalog: catalog, selected: selected);
 

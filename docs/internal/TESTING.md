@@ -32,6 +32,8 @@ Verify actual entry, exit, stream closure, the three sealed record hashes and th
 
 Keep the damaged-hash control distinct from `audit-reconciliation`. The latter changes a genuine receipt **and updates its digest** in the synthetic seal. Require exit `8`, reason `unresolved`, zero operations, no repeated checker entry and no new run until the original observations agree. Check the positive control with a fresh invocation. Independently check lease contention (`4`), checker failure (`5` despite native `17`) and review drift (`9`).
 
+Set both checker reply flags under `Passed` and separately under `InvalidResponse`. Both must block admission. A genuine empty reply with neither flag and `InvalidResponse` must allow a new request. Contrast normal high exits and matching signal exits with a mismatched signal and a stop signal. In [VerificationReceipts](../../tests/DevTools.Conformance/Verification/VerificationReceipts.cs), reseal a failed assertion with only its exit changed to `-1` or `256`. Neither may start new work.
+
 ### Configured build controls
 
 The lab's project evaluation queries use a fresh private `-getResultOutputFile` per project. Read each complete result with the strict 4 MiB native JSON reader. Reject missing or redirected output, duplicate fields, nonzero exit or unexpected diagnostics. Do not truncate the compile inventory to fit the smaller diagnostic stream limit.
@@ -46,6 +48,8 @@ After checking the seal, challenge the same comparison with in-memory copies. Re
 
 ### Membership controls
 
+[PublicationTrial](../../tests/DevTools.Conformance/Membership/PublicationTrial.cs) checks a missing UID in live discovery and in rehashed final discovery. Require exit `8` in both cases, with three starts live (two builds and discovery) and zero on reread. Change only group readability on each comparison publication and a retained assertion report; require zero new launches. The audit cases also challenge the captured declarations and delivery note without changing their bytes.
+
 The same unconditional `native` step runs [ComparisonTrial](../../tests/DevTools.Conformance/Membership/ComparisonTrial.cs). Provision an independent reference with a prior denial and one owner. Compare two current owners with a matching local projection but no denial. Require both the lost and added edges, changes in omission, ambiguity and default, exact canonical bytes and zero body entries. Count builds and discoveries separately through the process trace. Reject a missing reference, unauthorized extra project and each independently modified sealed document without a launch.
 
 [DiscoveryRecovery](../../tests/DevTools.Conformance/Membership/DiscoveryRecovery.cs) changes a synthetic journal record and recomputes its seal before each request. Require refusal for a missing build, a different owner's build **with that owner's correct digest**, a substituted runtime alone, a changed project under the original selection, and a sealed failed build. Verify the three record hashes before each challenge, exit `8` with `unresolved`, no new run directory and zero launches. Restore the original fixture bytes between challenges. These controls are separate from the three payload tamper refusals above.
@@ -59,6 +63,113 @@ Run the same unconditional `native` command. [SuiteTrial](../../tests/DevTools.C
 Challenge the journal three times, restoring the original bytes between controls. Substitute an excluded UID, promote a failed-first verdict, then replace the clean assertion's suite selection with a different reviewed generation's `selectionRef`. Keep the module selection unchanged. Recompute the altered record's seal entry and check all three record hashes before each request. Require exit `8`, reason `unresolved`, no new run directories and zero runtime launches in the independent process trace.
 
 In a separate invocation, override a first-owner body error to a passing row. Verify the original body span still exposes the error and the second owner's assertion process never starts. [HistoryTests](../../tests/DevTools.Tests/Evidence/HistoryTests.cs) exercise original attempts, overrides, relationship swaps, generation reuse and incomplete evidence. [VerificationTests](../../tests/DevTools.Tests/Evidence/VerificationTests.cs) check the all-owner barrier and suite-only result contract. Do not combine incompatible synthetic histories to claim an observed real run.
+
+### Capability verification controls
+
+Keep the combined input-map and file mismatches. Separately, [MaterializedPeer](../../tests/DevTools.Conformance/Verification/MaterializedPeer.cs) supplies matching source and package bytes for each altered map in a stopped invocation. Verify the complete physical path set and file hashes before requesting admission. Otherwise an inventory mismatch could hide a missing peer check. For cancellation before publication, change the assembly identity separately from the trait keys and compare with a valid cancelled prefix.
+
+The [admission fixture](../../tests/DevTools.Conformance/Verification/VerificationAdmission.cs) checks missing registration together with initial-only membership. Compare the blocked plan, scoped doctor and direct reply before provisioning the positive neighbour. [VerificationHistory](../../tests/DevTools.Conformance/Verification/VerificationHistory.cs) compares source and feed bytes to external registration and adds one pending sibling at a time beside the SDK pin, nested source and package archive. Require `8` with no new launch. Separately move only the final discovery finish past the first assertion start, verify the predecessor seal is still correct, and challenge the missing predecessor alone.
+
+`history-first`, `history-pairing` and `history-override` own named reader subcases, including unrelated hook damage and a repeated primary trace with a wrong span. `verification-settlement` checks the outcome independently of each EOF and containment. `verification-pin` covers member substitution and approval drift; `static-boundary` owns the exact answer budget and exclusion pagination. Subcases are not additional independently discovered cases.
+
+The second aggregate request also checks a valid predecessor history with distinct launcher PIDs and equal start ticks. Change only the last launch tick in the disposable prior invocation, recompute its seal, and restore both files afterward. A rule requiring strictly increasing ticks would reject this valid neighbour. In the reader, contrast a damaged timestamp on a linked exception event with a missing event and a mismatched session filter.
+
+`Native contract` has [four mandatory serial commands](../../PROJECTS.md#native-contract) in the same worker. Each has its own bounded lifetime. Stop on the first failed command.
+
+The native launch observers use `strace -f --seccomp-bpf` with `trace=execve` so unrelated SDK system calls need not stop the child. Keep the full process tree and private trace. Count actual runtime entries, not commands requested by the coordinator. Compare them with new run directories, body markers and the CLI result. A missing trace is not proof of zero starts. The broader static effects witness uses its own filters.
+
+| Command | Evidence |
+|---|---|
+| `native` | Configured builds, membership, suites, prerequisite refusals and independent owner passes, journal and public result size limits |
+| `native verification` | Malformed host registrations, comparison launch chronology, fresh reviewed membership, member and aggregate runs, execution pins, drift and cross-invocation history |
+| `native interruptions` | Isolated cancellations, captured SDK policy, discovery mapping, missing inputs or prior originals, signals and deadline expiry |
+| `native publications` | Private discovery and assertion files, delivery failures, receipt and payload collisions, malformed reports and damaged attempt traces |
+
+The [verification trial](../../tests/DevTools.Conformance/Verification/VerificationTrial.cs) chooses an aggregate by its declared structure, then identifies the cross-owner member from the preview's edges and required configuration rows. A member must not borrow the aggregate's pin. Independently match each selected scenario and configured owner to the private journal, native starts and body markers. Expect two observations for the focused request and three for the aggregate, including both denials and a shared test that entered once. The sentinel must never enter.
+
+Run the same aggregate twice. Even when selection references and discovery bytes agree, replacing a discovery link with its counterpart from another invocation must fail. Reseal the substituted record and challenge a frozen peer separately. Both require an unresolved result with zero subsequent starts. Change only the approved generation after a preview and require a drift refusal before any child. Change the last owner's method at equal count and require zero assertions after discovery.
+
+Keep the combined cross-invocation challenges. [VerificationProvenance](../../tests/DevTools.Conformance/Verification/VerificationProvenance.cs) also removes the earlier consumer and later successor from a disposable history, verifies that the two intact prefixes permit comparison, then substitutes the earlier, unused discovery set. The native and runtime digests agree and every donor discovery precedes the retained assertion. In the cancelled prefix, independently rehash every parent record after changing the selected row or disconnecting a member.
+
+[DamagedPublication](../../tests/DevTools.Conformance/Verification/DamagedPublication.cs) retains the untouched synthetic producer report outside the results directory and publishes a copy with one damaged hook. Require `5` with unknown settlement for an independently attributable override or failed retry, but `8` for an ambiguous override body. [VerificationDelivery](../../tests/DevTools.Conformance/Verification/VerificationDelivery.cs) directs verifier output to `/dev/full` after a clean assertion, an original failure and incomplete evidence from an extra artifact. Require delivery exit `11`, an unchanged original and matching seal, and exactly one separate note for the affected assertion.
+
+Remove or substitute the clean original without altering its sealed copy. Separately, with the extra result file still present, promote only the decision, transport flag and outcome and rehash the receipt. Expect `8` without a new launch for each contradiction. Restore the truthful incomplete receipt and require a fresh comparison to complete with four starts.
+
+In the stopped discovery prefix, switch all three authorizations to an internally consistent multi-row `test`, contradict a leaf's owner profile, or change just the aggregate profile's case. Separately commit an impossible default on the last build, with and without a matching extra field. Each contradiction must stop execution before launch. The restored prefix must still permit comparison.
+
+Use two successful comparisons with identical inputs and different build runs. Add a result beside the first discovery, then restore the empty directory. Separately rebind the later discovery to the first build and refresh the intent seal. Neither contradiction may permit another runtime start.
+
+After the first owner fails, replace the unstarted peer's discovery with a same-count native method substitution. Separately change its claim or add a secondary scenario. Rehash the payload, receipt and sole consuming freeze, including both seals. Require `8` and zero launches for each, while the original failed history and a drift-only prefix remain admissible. In the reader, vary the exception type on the body, event and passing result without changing the passing case. Contrast named cancellation, conflicting types, an intact assertion and a prior independently failed attempt.
+
+Withhold the last comparison discovery. Give the last build a case alias of its peer's project, profile or framework, one at a time. Recompute the module selection and intent seal. Separately substitute a different valid digest for the sandbox and reseal only the changed intent. Each contradiction must produce `8` with no starts. Both the original prefix and a distinct profile must permit a new comparison.
+
+In the reader, remove the last status slot after a first assertion error and a final cancellation. Then test a cancellation followed by an overridden cancellation with extra unreadable padding. In both trace orientations, require failure only in the first case and no settlement in either. Contrast intact histories and a final assertion after cancellation. Repeat an unrelated diagnostic key on a session, case, body or exception event, varying value order. Require the publication identity to survive, but never a seal.
+
+Repeat the truncated cancellation with a missing final body, missing body ID, wrong parent, competing body or colliding hook. The final case still identifies the cancelled retry. Check these against a competing final case, with and without the final status, and a cancellation instead of the earlier assertion. None may seal.
+
+Give two distinct retry cases the same position in both primary layouts. Contrast a direct failure with an assertion error, including a missing earlier body or event. Only the direct failure survives the collision. In the publication lane, use one owner and a cancelled final comparison without publications. Require a fresh initial comparison (`3`, two launches), then reseal just the discovery intent with a different valid occurrence key. Require `8` with zero launches.
+
+For the same cancellation, add an unused profile to the captured catalog. Recompute the declaration generation, both module selections and both intent seals. This must admit a fresh comparison. Assign the unused profile to a verification obligation without adding its build, or add a project input without a project declaration. Each must block dispatch.
+
+With two owners, cancel the last discovery without publication. The intact history must admit a fresh initial comparison (`3`, four launches). Change the earlier owner's profile or configuration in its build and discovery together, refreshing both selections and seals. Separately omit or duplicate the preceding discovery in the last intent, or substitute one of its native and runtime digests. Require `8` and zero launches for each.
+
+In `native verification`, rehash a wrong proposal reference, an unknown change schema, a conflicting current claim and a method substitution in each owner. For method substitutions, update both documents consistently. Refuse each with `8` and zero starts. Put the final discovery on its source build's tick while leaving the intervening discovery later. This must fail even though the source precedes or ties its own discovery. Putting both discoveries on the last build's tick with distinct launchers must succeed. Contrast an empty account file with a same-length substitution.
+
+In `native publications`, remove only the final discovery's UID. Update its receipt's `nativeDigest` and reseal it. Require `8` with zero starts, then repeat the same reformatting and digest update with the UID intact and require a fresh initial comparison.
+
+In `native`, cross only the selection references of two package-free framework builds. In the custody cases, substitute another audit selection or change the checker runtime configuration after failed delivery. Require refusal before dispatch. Compare clean and overridden passing rows with null, empty and malformed attempt histories: neither may settle, but the uniquely bound body failure must survive.
+
+[Reseal the negative fixtures](../../tests/DevTools.Conformance/Verification/VerificationChallenges.cs) one contradiction at a time. Promote a member using the aggregate's actual commitment while retaining the member's obligations. Substitute a configured module, change an unstarted peer's discovery bytes and receipt digest together, or change only that peer's assembly identity. Remove a failed assertion's receipt binding while retaining its original file. Each must produce exit `8` without a new runtime entry.
+
+Also exchange whole assertion parents between repeated runs, cross the configured selection throughout an owner chain, substitute an undefined completion, and truncate a failed publication's receipt window. Recompute every affected seal. On successful requests check local authority, purpose, strength, scope, both generations, exact selection, outcome, settlement, required IDs, observation counts and started batches against the preview.
+
+[Hold Alpha at a body marker](../../tests/DevTools.Conformance/Verification/VerificationInterruption.cs) in two separate requests. Signal the first CLI and require cancellation, no companion and settled custody. In the second, independently match Beta's evaluated runtime digest, change that private runtime and release Alpha. Inspect the original passing Alpha report independently. Require drift, both stream closures, containment and no Beta assertion. Neither result authorizes a retry.
+
+Reseal a discovery created after its own finish, an earlier batch that timed out despite clean test rows, and a complete owner chain whose project is absent from its input map. Require exit `8` and zero runtime entries for each. Check a one-way transfer separately: a later Beta cannot use an unconsumed discovery from a cancelled invocation with identical inputs.
+
+Also place the last build finish inside the first discovery. Repair every affected successor's seal reference for each semantic challenge. Otherwise a stale digest can hide the intended discrepancy. Signal the CLI on the first host-policy read after releasing the last held body; require cancellation despite clean original rows. Verify that late drift in plain mode names completed discoveries and zero released batches.
+
+On the executable fixture, retain the exact host and declarations while renewing only approval. Require a changed policy generation, a changed preview reference and zero traced runtime entries for the old pin. Independently trace each rejected target switch. Check the `--fast` prerequisite in inventory and completion, and verify a valid execution document and missing-field refusals against the schema.
+
+The [admission controls](../../tests/DevTools.Conformance/Verification/VerificationAdmission.cs) omit Beta's verification approval, build approval and host build registration separately. Require doctor and preview to identify the blocked configuration. Require both plain and machine execution refusals to name it and start nothing, then verify Alpha independently. Compare direct selection errors to the independent preview vectors. Challenge the build/discovery boundary on the drift-only history as well as a complete one. Signal during the first assertion's freeze check: expect exit `7`, four sealed operations and no assertion intent. Keep this control last so a stranded run is never replayed.
+
+Substitute Alpha's runtime digest into both Beta's build receipt and discovery intent, reseal both and leave the assertion freeze intact. Require exit `8` with no starts. In the reader, check malformed groups in both orders, a failed attempt followed by an unknown status and inconsistent session counts. In a separate store, have Alpha publish malformed JSON content instead of a valid companion. Require unknown settlement, no seal and no new runtime launch on later admission. Keep cancellation with no publication as the positive control for settled custody.
+
+Use isolated stores for each interruption. Move a declared input while the failing body waits, obstruct receipt publication, then obstruct original payload publication instead. All three require exit `5`, a real failed report, the original parent scope and one released assertion batch. Only the first may seal. Never run another request on an obstructed store.
+
+Keep the registration but change Beta's executable to a library. Require a named `unsupported-build` refusal while Alpha remains usable. Separately copy Alpha's launcher incarnation into Beta's record, retain Beta's run ID and repair its seal. Require `8` without a launch. Exercise missing and duplicate tags on a real-shaped failed-first retry and contradictory counters at both summary levels.
+
+Give the selected builds conflicting registered digests for a shared input. Require a named refusal before opening that input; Alpha alone must remain usable. Add a nested SDK pin or response file to both Beta intents, repair both seals and require `8` with no launches.
+
+Reseal case aliases both within one input map and between owners. Require `8` with zero starts, even if both digests agree. Exchange retry indices on a cancellation followed by a pass and require incomplete evidence, not an assertion failure.
+
+Give the [cancelled discovery prefix](../../tests/DevTools.Conformance/Verification/VerificationPrefix.cs) two builds of projects in one solution. Change only the second build's solution spelling and recompute its module reference and seal. Separately put that spelling on the aggregate row and refresh the parent commitment and all affected seals. Require `8` and zero starts in each case. Require a successful fresh comparison when the aggregate uses the exact spelling and again with the original solution-free aggregate after cancellation without publication.
+
+Measure a blocked aggregate at exactly 256 KiB including LF, then add a single ASCII byte. Require a bounded refusal for the larger result. In an approved fixture, require zero new runtime entries for an oversized verification. Exercise a near-limit private intent and then grow the escaped input map beyond 1 MiB while every source document still fits. Require no new run directory or launch.
+
+Follow the oversized refusal's suggested inspection through the final cursor. Compare each zero-based exclusion offset, the total and the concatenated IDs with the declaration. Remove only local membership on an approved non-initial host and require blocked doctor and preview without launches. Exercise an independently linked assertion error with missing primary identifiers and a contradictory single cancellation case.
+
+Exercise the same failed-first retry with each attempt as the primary trace. Both must bind and preserve the failure. Exchange only the retry indices and require the binding to fail. Distinguish an earlier cancellation exception from an assertion exception under the same terminal pass. Duplicate retry tags on a single overridden case must invalidate settlement without hiding the linked body failure.
+
+Use the real `SuiteTrial` application exception as a positive override control. Compare it with the same exception on an explicit `error` row, which is not an assertion. Vary only the exception names on an overridden pass to distinguish application errors from operation cancellation, task cancellation and timeout.
+
+On an overridden pass, declare one retry but omit the attempt history. Require incomplete evidence without a seal whether the case index is absent, zero or one. A terminal failure must remain observable without that history.
+
+In [RetryEvidence](../../tests/DevTools.Tests/Evidence/RetryEvidence.cs), put one unreadable slot before and after the only pass and repeat the primary trace. Changing only the primary span must distinguish a proven override from incomplete evidence. A lone contradictory slot must not turn a cancellation into an assertion. Conversely, an indexed assertion on a genuine retry must survive a broken primary span and damage to either the retry count or the later status.
+
+Keep the terminal assertion and failing primary pair intact, then add a single `error` slot. Missing, null, blank and numeric exception types must preserve the failure without a seal. Contrast an explicit cancellation. Also check that an unreadable type cannot establish a terminal assertion or an indexed retry failure.
+
+For a failed first attempt followed by an `error`, vary the primary trace without changing attempt order. Match the terminal and final indexed exception names, then change or omit just one name. Include different non-assertion exceptions. The first failure must survive every variation; only the matching pairs can bind.
+
+The `audit-intent` control also interrupts a launch-record flush after attachment. A private directory stands in for the delegated group inside a separate mount namespace. Observe the attempted cleanup of that group, no signal to another group, no checker entry and no seal. This verifies exceptional control flow, not writable kernel cgroup delegation.
+
+Exercise an omitted host SDK input separately from an absent build row. Only the latter changes the declaration generation: check that an independent focus refuses stale membership before restoring the row. Remove a later attempt status, exchange valid retry indices, substitute an unsupported case status and set a body duration negative. Reseal a stopped discovery as never released without removing its payload. In a separate store, [signal the synthetic launcher](../../tests/DevTools.Conformance/Verification/VerificationSignal.cs) after checking its identity and published failure. Require `5`, one released batch, no successor, unknown settlement and no seal. Do not repeat the operation.
+
+Let the invocation deadline expire without a caller signal: require `8` and `timed-out`. Cancel a blocked launcher before release: require five starts but zero assertion batches. Move Alpha's sealed report while Beta waits in its body: require `8`, unknown settlement and no authority despite both test processes finishing cleanly.
+
+In another isolated store, signal the caller on publication of the first discovery after both builds. Require exit `7`, three sealed operations, a cancelled discovery bound to the exact published bytes, no authority and no assertion intent or body.
+
+Then [substitute the first owner for the second](../../tests/DevTools.Conformance/Verification/VerificationPrefix.cs) while retaining the second configuration ID. Recompute the module selection and intent digest. Require exit `8` without a new launch even though no assertion freeze exists.
 
 ### Static CLI controls
 

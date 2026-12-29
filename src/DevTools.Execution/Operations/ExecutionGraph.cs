@@ -1,27 +1,43 @@
 using Bullseye;
+using System.Runtime.ExceptionServices;
 using DevTools.Core.Execution;
 
 namespace DevTools.Execution.Operations;
 
-internal static class ExecutionGraph
+/// <summary>One private dependency graph per admitted invocation. A refusal stops every successor.</summary>
+internal sealed class ExecutionGraph(CancellationToken cancellation, CancellationToken deadline = default)
 {
-    private const string _check = "execute";
-    private const string _accept = "accept";
+    private readonly Targets _targets = new();
+    private ExceptionDispatchInfo? _failure;
+    private ExecutionOutcome _outcome = ExecutionOutcome.Unresolved;
+    private string? _completed;
 
-    internal static async Task<ExecutionOutcome> ExecuteAsync(Func<Task<ExecutionOutcome>> run)
+    internal void Add(string name, string[] dependsOn, Func<Task<ExecutionOutcome>> run)
     {
-        var targets = new Targets();
-        ExecutionOutcome? observed = null;
-        bool accepted = false;
-        targets.Add(name: _check, action: async () =>
+        _targets.Add(name: name, dependsOn: dependsOn, action: async () =>
         {
-            observed = await run();
-            if (observed != ExecutionOutcome.Passed)
+            try
+            {
+                cancellation.ThrowIfCancellationRequested();
+                deadline.ThrowIfCancellationRequested();
+                _outcome = await run();
+            }
+            catch (Exception error)
+            {
+                // Bullseye wraps target failures. Preserve the actual cause for the operation owner.
+                _failure = ExceptionDispatchInfo.Capture(error);
+                throw;
+            }
+            if (_outcome != ExecutionOutcome.Passed)
             {
                 throw new InvalidOperationException("Operation did not qualify.");
             }
+            _completed = name;
         });
-        targets.Add(name: _accept, dependsOn: [_check], action: () => { accepted = true; });
+    }
+
+    internal async Task<ExecutionOutcome> RunAsync(string target)
+    {
         var options = new Options
         {
             Host = Host.Console, Parallel = false, DryRun = false, Clear = false,
@@ -29,15 +45,15 @@ internal static class ExecutionGraph
         };
         try
         {
-            await targets.RunWithoutExitingAsync(targets: [_accept], options: options, unknownOptions: null,
+            await _targets.RunWithoutExitingAsync(targets: [target], options: options, unknownOptions: null,
                 showHelp: false, messageOnly: _ => true, getMessagePrefix: () => string.Empty,
                 outputWriter: TextWriter.Null, diagnosticsWriter: TextWriter.Null);
         }
         catch (TargetFailedException)
         {
-            return observed is { } refusal && refusal != ExecutionOutcome.Passed && !accepted
-                ? refusal : ExecutionOutcome.Unresolved;
+            _failure?.Throw();
+            return _outcome == ExecutionOutcome.Passed ? ExecutionOutcome.Unresolved : _outcome;
         }
-        return accepted && observed == ExecutionOutcome.Passed ? ExecutionOutcome.Passed : ExecutionOutcome.Unresolved;
+        return _completed == target ? _outcome : ExecutionOutcome.Unresolved;
     }
 }

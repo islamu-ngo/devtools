@@ -19,6 +19,10 @@ internal sealed class LinuxSandbox(ExecutionHost host, SdkBuild? build, NativeDi
 {
     private const string _launcher = "/usr/bin/bwrap";
     internal bool IsDiscovery => discovery is not null && suite is null;
+    internal bool IsAudit => build is null;
+
+    internal static byte[] WorkerAccount() => Encoding.UTF8.GetBytes(FormattableString.Invariant(
+        $"worker:x:{LinuxPolicyNative.EffectiveUser()}:{LinuxNativeMethods.EffectiveGroup()}::/tmp:/bin/false\n"));
 
     internal void ValidateLauncher()
     {
@@ -62,9 +66,7 @@ internal sealed class LinuxSandbox(ExecutionHost host, SdkBuild? build, NativeDi
         {
             // MSBuild spawns compilers and needs a separate namespace init. NuGet also
             // needs a resolvable local account, never the host's real account database.
-            string account = FormattableString.Invariant(
-                $"worker:x:{LinuxPolicyNative.EffectiveUser()}:{LinuxNativeMethods.EffectiveGroup()}::/tmp:/bin/false\n");
-            DurableFiles.Publish(store.Payload, ".worker-passwd", Encoding.UTF8.GetBytes(account));
+            DurableFiles.Publish(store.Payload, ".worker-passwd", WorkerAccount());
             start.ArgumentList.Add("--ro-bind");
             start.ArgumentList.Add(Path.Combine(store.Payload, ".worker-passwd"));
             start.ArgumentList.Add("/etc/passwd");

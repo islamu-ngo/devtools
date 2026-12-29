@@ -1,8 +1,6 @@
 using System.Runtime.InteropServices;
 using DevTools.Core.Execution;
 using DevTools.Core.Identity;
-using DevTools.Core.Selection;
-using DevTools.Execution.Evidence;
 
 namespace DevTools.Execution.Journal;
 
@@ -19,6 +17,7 @@ internal sealed record RunReceipt
     public required bool StdoutClosed { get; init; }
     public required bool StderrClosed { get; init; }
     public required bool Contained { get; init; }
+    public required bool PayloadReleased { get; init; }
     public required bool AcceptedReply { get; init; }
     public required bool FailedReply { get; init; }
 
@@ -26,54 +25,94 @@ internal sealed record RunReceipt
     public DiscoveryReceipt? Discovery { get; init; }
     public AssertionReceipt? Assertion { get; init; }
 
-    internal bool SupportsSeal(RunIntent intent)
+    internal (ExecutionCompletion Completion, ExecutionOutcome Outcome, Sha256Digest Output)? SupportsSeal(RunIntent intent)
     {
-        bool build = intent.Build is not null;
-        bool discovery = intent.Discovery is not null;
-        bool assertion = intent.Assertion is not null;
-        Sha256Digest binding = default;
-        if (ElapsedMilliseconds < 0 ||
-            !Enum.TryParse(Completion, out ExecutionCompletion completion) || completion.ToString() != Completion ||
-            (build && (intent.Audit is not null || intent.Checker is not null || AcceptedReply || FailedReply ||
-                completion == ExecutionCompletion.ReviewConfirmed)) ||
-            (intent.AuthorizedSuite is { } suite && (!build || assertion || intent.Discovery is { Final: true } ||
-                !SelectionReference.TryParse(suite, out _) || suite == intent.Selection)) ||
-            (intent.Discovery is { } source && (!build || !Sha256Digest.TryParse(source.RuntimeDigest, out _) ||
-                !RunKey.TryParse(source.BuildRun, out _) || source.BuildRun == Run ||
-                completion == ExecutionCompletion.BuildInspected)) ||
-            ((discovery && OutputBinding is not null) != (Discovery is not null)) ||
-            (!discovery && completion == ExecutionCompletion.DiscoveryInspected) ||
-            (intent.Assertion is { } batch && (!build || discovery || !RunKey.TryParse(batch.DiscoveryRun, out _) ||
-                batch.DiscoveryRun == Run || !Sha256Digest.TryParse(batch.DiscoveryDigest, out _) ||
-                !SelectionReference.TryParse(batch.Selection, out _) || batch.Uids.Length == 0 ||
-                !batch.Uids.All(value => NativeUid.TryParse(value, out _)) || batch.Uids.Distinct(StringComparer.Ordinal).Count() != batch.Uids.Length ||
-                completion == ExecutionCompletion.BuildInspected)) ||
-            ((assertion && OutputBinding is not null) != (Assertion is not null)) ||
-            (Assertion is not null && (Assertion.Publication == Guid.Empty || !Enum.IsDefined(Assertion.Decision) || Signal is not null)) ||
-            (!assertion && completion == ExecutionCompletion.AssertionsInspected) ||
-            (!build && (intent.Audit is null || !Sha256Digest.TryParse(intent.Checker, out _) ||
-                completion == ExecutionCompletion.BuildInspected)) ||
-            (OutputBinding is not null && (!Sha256Digest.TryParse(OutputBinding, out binding) || Signal is not null ||
-                (!assertion && (completion is not (ExecutionCompletion.BuildInspected or ExecutionCompletion.DiscoveryInspected) || ExitCode != 0)))) ||
-            (Signal is not null && !IsLinuxSignal(Signal)))
+        CheckerReply? reply = (AcceptedReply, FailedReply) switch
         {
-            return false;
+            (false, false) => CheckerReply.None,
+            (true, false) => CheckerReply.Accepted,
+            (false, true) => CheckerReply.Failed,
+            (true, true) => null,
+        };
+        if (reply is null || (reply != CheckerReply.None && (!PayloadReleased || intent.Build is not null)))
+        {
+            return null;
+        }
+        Sha256Digest binding = default;
+        if (ElapsedMilliseconds < 0 || intent.Created == default || Finished < intent.Created ||
+            !Enum.TryParse(Completion, out ExecutionCompletion completion) || !Enum.IsDefined(completion) ||
+            completion.ToString() != Completion || !MatchesCompletion(intent, completion) ||
+            !HasLinuxExit() ||
+            (OutputBinding is not null && !Sha256Digest.TryParse(OutputBinding, out binding)))
+        {
+            return null;
         }
 
         var observed = new Settlement
         {
             ExitCode = ExitCode, Signaled = Signal is not null, Contained = Contained,
             StandardOutputClosed = StdoutClosed, StandardErrorClosed = StderrClosed,
-            AcceptedReply = AcceptedReply, FailedReply = FailedReply,
+            Reply = reply.Value,
             OutputBinding = binding,
             Assertions = Assertion?.Decision ?? Core.Evidence.EvidenceDecision.Incomplete,
         };
         ExecutionOutcome decision = observed.Decide(completion);
-        return decision != ExecutionOutcome.Unresolved && decision.ToString() == Outcome;
+        return decision != ExecutionOutcome.Unresolved && decision.ToString() == Outcome
+            ? (completion, decision, binding) : null;
     }
 
-    // The launcher can report a native signal number without a portable enum name.
-    private static bool IsLinuxSignal(string value) =>
-        Enum.TryParse(value, out PosixSignal signal) && signal.ToString() == value &&
-        (Enum.IsDefined(signal) || (int)signal is >= 1 and <= 64);
+    private bool MatchesCompletion(RunIntent intent, ExecutionCompletion completion)
+    {
+        bool interrupted = completion is ExecutionCompletion.CallerCancelled or ExecutionCompletion.DeadlineExpired;
+        if (!interrupted && completion != ExecutionCompletion.ReviewLost && completion != intent.InspectedCompletion)
+        {
+            return false;
+        }
+        if (!PayloadReleased && (!interrupted || OutputBinding is not null))
+        {
+            return false;
+        }
+        if (OutputBinding is null)
+        {
+            return Discovery is null && Assertion is null;
+        }
+        if (Signal is not null)
+        {
+            return false;
+        }
+        return intent.InspectedCompletion switch
+        {
+            ExecutionCompletion.AssertionsInspected => Discovery is null && Assertion is { } report &&
+                report.Publication != Guid.Empty && Enum.IsDefined(report.Decision),
+            ExecutionCompletion.DiscoveryInspected => ExitCode == 0 && Discovery is not null && Assertion is null,
+            ExecutionCompletion.BuildInspected => ExitCode == 0 && completion == ExecutionCompletion.BuildInspected &&
+                Discovery is null && Assertion is null,
+            _ => false,
+        };
+    }
+
+    private bool HasLinuxExit()
+    {
+        if (Signal is null)
+        {
+            return ExitCode is >= 0 and <= byte.MaxValue;
+        }
+        if (!Enum.TryParse(Signal, out PosixSignal signal) || signal.ToString() != Signal)
+        {
+            return false;
+        }
+        // ProcessExitStatus uses 128 + the native number. Portable enum names have
+        // negative values; unnamed signals such as SIGKILL retain their native number.
+        int number = signal switch
+        {
+            PosixSignal.SIGHUP => 1,
+            PosixSignal.SIGINT => 2,
+            PosixSignal.SIGQUIT => 3,
+            PosixSignal.SIGTERM => 15,
+            _ => (int)signal,
+        };
+        // On Linux x64 signals 17–23 and 28 notify, stop or resume, not terminate.
+        return number is (>= 1 and <= 16) or (>= 24 and <= 27) or (>= 29 and <= 64) &&
+            ExitCode == 128 + number;
+    }
 }

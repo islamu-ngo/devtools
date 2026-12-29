@@ -18,9 +18,11 @@ internal sealed record ExecutionView
         "build" => "build-only",
         "compare-membership" => "comparison-only",
         "test" => "suite-only",
+        "verify" => "verified",
         _ => throw new InvalidOperationException(),
     };
     public string Authority => Complete ? "local" : "none";
+    internal int DiscoveriesCompleted { get; init; }
     public required string Outcome { get; init; }
     public required string[] Reasons { get; init; }
     public required string[] NextActions { get; init; }
@@ -31,6 +33,10 @@ internal sealed record ExecutionView
     public string? Run { get; init; }
     public string? Audit { get; init; }
     public string? Suite { get; init; }
+    public string? Scope { get; init; }
+    public string? BlockedConfiguration { get; init; }
+    public string[]? Exclusions { get; init; }
+    public string[]? RequiredRows { get; init; }
     public int? AssertionBatches { get; init; }
     public int? RequiredObservations { get; init; }
     public int? PassedObservations { get; init; }
@@ -91,9 +97,9 @@ internal sealed record ExecutionView
     internal static ExecutionView From(ExecutionResult result, OperationKey operation)
     {
         ExitCode exit = ProcessExit(result);
-        if (operation == OperationKey.Test)
+        if (operation is OperationKey.Test or OperationKey.Verify)
         {
-            return SuiteResult(result, exit);
+            return AssertionResult(result, operation, exit);
         }
         var row = result.Request?.Plan.Rows[0];
         return new ExecutionView
@@ -114,24 +120,34 @@ internal sealed record ExecutionView
         };
     }
 
-    private static ExecutionView SuiteResult(ExecutionResult result, ExitCode exit)
+    private static ExecutionView AssertionResult(ExecutionResult result, OperationKey operation, ExitCode exit)
     {
-        var suite = result.Request?.Plan.Selected.Operation == OperationKey.Test ? result.Request : null;
-        bool passed = result.Sealed && result.Outcome == ExecutionOutcome.Passed && result.AssertionBatches > 0 &&
-            result.AssertionBatches == suite?.Plan.Owners.Length && result.PassedObservations == suite.Plan.Observations.Length;
+        var request = result.Request?.Plan.Selected.Operation == operation ? result.Request : null;
+        var plan = request?.Plan;
+        bool verification = operation == OperationKey.Verify;
+        bool passed = result.Sealed && result.Started && result.Outcome == ExecutionOutcome.Passed && result.AssertionBatches > 0 &&
+            result.AssertionBatches == plan?.Owners.Length && result.PassedObservations == plan.Observations.Length &&
+            result.OperationsStarted == plan.Owners.Length * 3 && result.Requirements is not null;
         bool failed = result.Outcome == ExecutionOutcome.AssertionFailed;
         return new ExecutionView
         {
-            Purpose = "test", Suite = suite?.Plan.Selected.Subject.Id, Profile = suite?.Plan.Selected.Profile.Id,
+            Purpose = SafeProjection.Code(operation), Profile = plan?.Selected.Profile.Id,
+            DiscoveriesCompleted = result.DiscoveriesCompleted,
+            Suite = verification ? null : plan?.Selected.Subject.Id,
+            Scope = verification ? plan?.Selected.Subject.Id : null,
+            RequiredRows = verification && plan is not null ? [.. plan.Rows.Select(row => row.Key.Value)] : null,
+            Exclusions = verification && plan is not null && result.Requirements is { } requirements
+                ? SafeProjection.Exclusions(plan, requirements) : null,
             Exit = !passed && exit == ExitCode.Success ? ExitCode.Incomplete : exit,
             Outcome = passed ? "passed" : failed ? "failed" : "incomplete",
             Complete = passed, Settled = result.Sealed, OperationsStarted = result.OperationsStarted,
-            Run = result.Run?.Value, SelectionRef = suite?.Reference.ToString(),
-            Declarations = suite?.Generation.Declarations.Hex, Policy = suite?.Generation.Policy.Hex,
-            AssertionBatches = result.AssertionBatches, RequiredObservations = suite?.Plan.Observations.Length,
+            Run = result.Run?.Value, SelectionRef = request?.Reference.ToString(),
+            Declarations = request?.Generation.Declarations.Hex, Policy = request?.Generation.Policy.Hex,
+            AssertionBatches = result.AssertionBatches, RequiredObservations = plan?.Observations.Length,
             PassedObservations = result.PassedObservations, ElapsedMilliseconds = result.ElapsedMilliseconds,
-            Reasons = passed ? [] : [SafeProjection.Code(result.Outcome)],
-            NextActions = passed ? [] : [result.Run is null ? "review-prerequisites" : "inspect-run"],
+            BlockedConfiguration = result.Blocked?.Configuration?.Value,
+            Reasons = passed ? [] : [result.Blocked is { } blocked ? SafeProjection.Code(blocked.Reason) : SafeProjection.Code(result.Outcome)],
+            NextActions = passed ? [] : [result.Blocked is not null ? "review-policy" : result.Run is null ? "review-prerequisites" : "inspect-run"],
         };
     }
 }

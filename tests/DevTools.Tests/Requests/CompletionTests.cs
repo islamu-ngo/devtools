@@ -36,6 +36,11 @@ public sealed class CompletionTests
         await Check("v1 3 0\nverify\nlogin\n--provider\n\n--project\nbeta\n", "");
         await Check("v1 1 0\nverify\n\n--profile\nintegration\n", "alpha.login\n");
         await Check("v1 2 3\nverify\nbeta.login\n--p\n--project\nbeta\n", "--plan\n--profile\n");
+        await Check("v1 2 3\nverify\nbeta.login\n--e\n", "--expect-selection\n");
+        await Check("v1 2 4\nverify\nbeta.login\n--fa\n", "");
+        await Check("v1 3 4\nverify\nbeta.login\n--plan\n--fa\n", "--fast\n");
+        await Check("v1 3 3\nverify\nbeta.login\n--plan\n--e\n", "");
+        await Check("v1 3 0\nverify\nbeta.login\n--expect-selection\n\n", "");
         await Check("v1 1 0\nverify\n\n", "access\nalpha.login\nbeta.login\nconfiguration-validation\n");
         await Check("v1 4 4\nverify\nbeta.login\n--format\njson\n--no\n", "");
         await Check("v1 4 0\nverify\nbeta.login\n--no-color\n--format\n\n", "auto\nplain\n");

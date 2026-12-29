@@ -169,6 +169,8 @@
       "ClassName": "VerificationTests",
       "Cases": {
         "suite-barrier": "FinalOwnerSubstitutionPreventsEveryLaunchAsync",
+        "verification-pin": "PinnedVerificationRejectsMemberAndChangedPolicyAsync",
+        "verification-settlement": "OriginalFailureDoesNotImplySuccessfulCleanupAsync",
         "suite-strength": "SuiteCannotClaimCapabilityVerificationAsync"
       }
     }
@@ -264,7 +266,7 @@
       },
       {
         "Name": "Native contract",
-        "Run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- native"
+        "Run": "bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- native && bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- native verification && bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- native interruptions && bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- native publications"
       },
       {
         "Name": "Required cases",

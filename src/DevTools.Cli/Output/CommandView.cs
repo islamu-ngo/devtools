@@ -7,13 +7,15 @@ internal sealed record CommandView(string Name, string Description, string[] Pos
 {
     public string Effect { get; init; } = "static";
     public string[] Formats => ["auto", "plain", "json"];
-    public string[] Exclusions => ["json:no-color", "json:no-motion"];
+    public string[] Exclusions => Name == "verify"
+        ? ["json:no-color", "json:no-motion", "plan:expect-selection", "fast:expect-selection"]
+        : ["json:no-color", "json:no-motion"];
 
     internal static CommandView From(CommandRoute route, IEnumerable<Option> common)
     {
         string[] positions = route.Purpose switch
         {
-            InspectionPurpose.Plan => ["capability"],
+            InspectionPurpose.Verify => ["capability"],
             InspectionPurpose.Audit => ["audit"],
             InspectionPurpose.Build => ["profile"],
             InspectionPurpose.Test => ["suite"],
@@ -31,9 +33,9 @@ internal sealed record CommandView(string Name, string Description, string[] Pos
             Positionals: positions,
             Options: [.. common.Concat(route.Command.Options).Select(option =>
                 new OptionView(Name: option.Name, Type: option is Option<bool> ? "flag" : "string",
-                    Required: route.Purpose == InspectionPurpose.Plan && option.Name == "--plan"))])
+                    Required: false) { Requires = route.Requires(option)?.Name })])
         {
-            Effect = route.Purpose is InspectionPurpose.Audit or InspectionPurpose.Build or InspectionPurpose.Compare or InspectionPurpose.Test
+            Effect = route.Purpose is InspectionPurpose.Audit or InspectionPurpose.Build or InspectionPurpose.Compare or InspectionPurpose.Test or InspectionPurpose.Verify
                 ? route.Command.Name : "static",
         };
     }

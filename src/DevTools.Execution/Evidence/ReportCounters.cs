@@ -1,23 +1,28 @@
+using DevTools.Core.Evidence;
+
 namespace DevTools.Execution.Evidence;
 
 internal sealed record ReportCounters(int Total, int Passed, int Failed, int Skipped, int Cancelled, int TimedOut, int Flaky)
 {
-    internal bool Matches(IEnumerable<ReportRow> rows)
+    // Counters can disqualify a publication, but they never identify a test or its original attempt.
+    internal bool Matches(IEnumerable<ObservedRow> rows)
     {
         int passed = 0, failed = 0, skipped = 0, cancelled = 0, flaky = 0;
-        foreach (ReportRow row in rows)
+        foreach (ObservedRow row in rows)
         {
-            switch (row.Status)
+            switch (row.Terminal.Outcome)
             {
-                case "passed": passed++; break;
-                case "failed" or "error": failed++; break;
-                case "skipped": skipped++; break;
-                case "cancelled": cancelled++; break;
+                case AttemptOutcome.Passed:
+                    passed++;
+                    if (row.RetryCount > 0)
+                    {
+                        flaky++;
+                    }
+                    break;
+                case AttemptOutcome.Failed or AttemptOutcome.Error: failed++; break;
+                case AttemptOutcome.Skipped: skipped++; break;
+                case AttemptOutcome.Cancelled: cancelled++; break;
                 default: return false;
-            }
-            if (row.RetryAttempt > 0 && row.Status == "passed")
-            {
-                flaky++;
             }
         }
         return Total > 0 && Total == passed + failed + skipped + cancelled && TimedOut == 0 &&

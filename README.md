@@ -12,7 +12,7 @@ Find the checks a change needs, run them with native .NET tools, and understand 
 
 > 🏛️ **Scope — Open-Source for Trust, Strictly ISLAMU-Internal:** This repository is public and **MIT-licensed** so self-hosters, adopters, and security auditors can inspect every line of ISLAMU's developer tooling (and fork freely under MIT). However, **it is designed, scoped, and maintained exclusively for ISLAMU's own repositories** — we do not build general-purpose build systems or unbounded features outside what ISLAMU projects actually need.
 
-> 🚧 **Contributor build only:** The [CLI](docs/public/cli-reference.md) supports inspection, previews, registered audits, package-free builds, [membership comparison](docs/public/cli-reference.md#compare-test-membership) and [reviewed suites](docs/public/cli-reference.md#run-a-reviewed-suite) on provisioned Linux. Only the suite route requests assertions. A suite pass is not capability verification. There is no package to install yet. NuGet.org staging and publication are paused.
+> 🚧 **Contributor build only:** The [CLI](docs/public/cli-reference.md) supports inspection, previews, registered audits, package-free builds, [membership comparison](docs/public/cli-reference.md#compare-test-membership), [reviewed suites](docs/public/cli-reference.md#run-a-reviewed-suite) and [capability verification](docs/public/cli-reference.md#verify-a-capability) on provisioned Linux. Use `verify … --plan` for a preview; without `--plan`, verification can run tests. A suite pass cannot verify a capability. There is no package to install yet. NuGet.org staging and publication are paused.
 
 [![GitHub License][github-license-shield]][github-license-link]
 [![GitHub Repo Stars][github-stars-shield]][github-stars-link]

@@ -50,7 +50,7 @@ internal sealed class CompletionScope(TimeProvider clock)
                 }
                 return ResourceNames.Match(words[0], plural) is ResourceKind kind &&
                     Includes(request, kind, words[1..], constraints);
-            case InspectionPurpose.Plan:
+            case InspectionPurpose.Verify:
                 return !Rows(snapshot, OperationKey.Verify, words, constraints).IsEmpty;
             case InspectionPurpose.Audit:
                 return !Rows(snapshot, OperationKey.Audit, words, constraints).IsEmpty;

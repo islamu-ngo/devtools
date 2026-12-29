@@ -19,159 +19,196 @@ internal sealed class OperationDispatch(PolicySnapshot snapshot, ExecutionHost h
 {
     private readonly LinuxSandbox _sandbox = new(host, build, discovery, suite);
     private readonly long _start = clock.GetTimestamp();
-    private OwnedChild? _child;
-    private Settlement? _settlement;
+    private readonly OperationInputs _inputs = new(snapshot, host, request, build, discovery, suite);
 
     internal ExecutionResult Result { get; private set; } = new(ExecutionOutcome.Unavailable);
-    internal SelectionReference? AuthorizedSuite { get; init; }
+    internal SelectionAuthorization? Authorization { get; init; }
+    internal ComparisonScope? Comparison { get; init; }
+    internal PriorAssertion? Previous { get; init; }
+    internal RequiredLabel[]? Obligations { get; init; }
     internal Func<bool>? DomainCheck { get; init; }
     internal OutputBinding? Runtime { get; private set; }
     internal string? Entry { get; private set; }
-    private Sha256Digest Checker => host.Checks[request.Plan.Selected.Subject].Checker;
 
-    internal async Task ExecuteAsync(CancellationToken cancellation)
+    internal async Task ExecuteAsync(CancellationToken cancellation, CancellationToken invocationDeadline = default)
     {
+        cancellation.ThrowIfCancellationRequested();
+        invocationDeadline.ThrowIfCancellationRequested();
         _sandbox.ValidateLauncher();
-        ReadOnlyMemory<byte> checker = build is null ? host.ReadChecker(Checker) : default;
-        if (!Reviewed())
+        ReadOnlyMemory<byte> checker = build is null ? host.ReadChecker(_inputs.Checker) : default;
+        bool reviewedInputs = Reviewed();
+        cancellation.ThrowIfCancellationRequested();
+        invocationDeadline.ThrowIfCancellationRequested();
+        if (!reviewedInputs)
         {
             Result = new ExecutionResult(ExecutionOutcome.Drift);
             return;
         }
-        cancellation.ThrowIfCancellationRequested();
         if (!RunKey.TryParse(Guid.NewGuid().ToString("N"), out RunKey run))
         {
             throw new IOException("Unable to create run identity.");
         }
+        RunIntent intent = _inputs.Describe(run, clock.GetUtcNow(), Previous) with
+        {
+            Authorization = Authorization, Comparison = Comparison, Obligations = Obligations,
+        };
+        ReadOnlyMemory<byte> encoded = RunStore.EncodeIntent(intent);
+        bool admitted = suite is null || VerifiedHistory.MatchesFreeze(host.Store, intent);
+        cancellation.ThrowIfCancellationRequested();
+        invocationDeadline.ThrowIfCancellationRequested();
+        if (!admitted)
+        {
+            Result = new ExecutionResult(ExecutionOutcome.Unresolved);
+            return;
+        }
         Result = new ExecutionResult(ExecutionOutcome.Unresolved) { Run = run, Request = request };
-        RunIntent intent = Intent(run);
-        var store = new RunStore(store: host.Store, key: run, intent: intent);
-        if (discovery is not null)
-        {
-            DurableFiles.Publish(store.Payload, "isolated.json", "{}"u8);
-        }
-        else if (build is null)
-        {
-            PrepareAudit(store, checker);
-        }
-        else
-        {
-            string source = DurableFiles.CreateDirectory(store.Payload, "source");
-            build.Snapshot.Materialize(source);
-            build.Feed?.Materialize(source);
-        }
+        var store = new RunStore(store: host.Store, key: run, intent: encoded);
+        _inputs.Materialize(store, checker, intent);
         ResourceLimits limits = snapshot.Declarations.Limits;
-        var group = host.DelegatedCgroup ? new DelegatedGroup(run, limits.MemoryMiB) : null;
-        _child = new OwnedChild(store: store, sandbox: _sandbox, group: group, clock: clock);
+        using var group = host.DelegatedCgroup ? new DelegatedGroup(run, limits.MemoryMiB) : null;
+        var child = new OwnedChild(store: store, sandbox: _sandbox, group: group, clock: clock);
         using var timeout = new CancellationTokenSource(limits.Timeout, clock);
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellation);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, invocationDeadline, cancellation);
+        Settlement? observed = null;
         ExecutionCompletion completion = default;
-        ExecutionOutcome outcome = await ExecutionGraph.ExecuteAsync(async () =>
+        ExecutionOutcome outcome;
+        try
         {
-            _settlement = await _child.RunAsync(revalidate: ValidateBeforeRelease, cancellation: deadline.Token);
-            if (!_settlement.Settled)
+            outcome = await LaunchAsync();
+        }
+        finally
+        {
+            Result = Result with
             {
-                return ExecutionOutcome.Unresolved;
-            }
-            if (build is not null)
-            {
-                _settlement = _settlement with { AcceptedReply = false, FailedReply = false };
-                if (_settlement is { Signaled: false, ExitCode: int exit } && suite is not null)
-                {
-                    Sha256Digest binding = InspectAssertions(store, intent.Created, exit);
-                    _settlement = _settlement with
-                    {
-                        OutputBinding = binding,
-                        Assertions = suite.Receipt?.Decision ?? Core.Evidence.EvidenceDecision.Incomplete,
-                    };
-                }
-                else if (_settlement is { ExitCode: 0, Signaled: false } && !deadline.IsCancellationRequested)
-                {
-                    _settlement = _settlement with { OutputBinding = InspectOutput(store) };
-                }
-            }
-            completion = cancellation.IsCancellationRequested ? ExecutionCompletion.CallerCancelled
-                : timeout.IsCancellationRequested ? ExecutionCompletion.DeadlineExpired
-                : !Reviewed() ? ExecutionCompletion.ReviewLost
-                : suite is not null ? ExecutionCompletion.AssertionsInspected
-                : discovery is not null ? ExecutionCompletion.DiscoveryInspected
-                : build is null ? ExecutionCompletion.ReviewConfirmed : ExecutionCompletion.BuildInspected;
-            if (suite is null && completion is not (ExecutionCompletion.BuildInspected or ExecutionCompletion.DiscoveryInspected))
-            {
-                _settlement = _settlement with { OutputBinding = default };
-            }
-            return _settlement.Decide(completion);
-        });
-        long elapsed = (long)clock.GetElapsedTime(_start).TotalMilliseconds;
-        Result = Result with { Started = _child.Started, OperationsStarted = _child.Started ? 1 : 0, ElapsedMilliseconds = elapsed };
-        if (_settlement is not { Settled: true } settled || outcome == ExecutionOutcome.Unresolved)
+                Started = child.Started, OperationsStarted = child.Started ? 1 : 0,
+                ElapsedMilliseconds = (long)clock.GetElapsedTime(_start).TotalMilliseconds,
+                AssertionBatches = suite is not null && child.Released ? 1 : 0,
+            };
+        }
+        if (observed is not { Drained: true } settled || (outcome == ExecutionOutcome.Unresolved && settled.Contained))
         {
             return;
         }
-        store.Finish(new RunReceipt
+        Publish(store, Receipt(child, settled, completion, outcome), settled.OutputBinding, outcome);
+
+        async Task<ExecutionOutcome> LaunchAsync()
         {
-            SchemaVersion = 1, Run = run.Value, Completion = completion.ToString(), Outcome = outcome.ToString(),
-            Finished = clock.GetUtcNow(), ElapsedMilliseconds = elapsed,
-            ExitCode = settled.ExitCode, Signal = _child.Signal?.ToString(), Contained = settled.Contained,
-            StdoutClosed = settled.StandardOutputClosed, StderrClosed = settled.StandardErrorClosed,
-            AcceptedReply = settled.AcceptedReply, FailedReply = settled.FailedReply,
-            OutputBinding = settled.OutputBinding.IsValid ? settled.OutputBinding.Hex : null,
-            Discovery = suite is null && settled.OutputBinding.IsValid ? discovery?.Receipt : null,
-            Assertion = suite?.Receipt,
-        });
+            var process = await child.RunAsync(revalidate: () => ValidateBeforeRelease(intent), cancellation: deadline.Token);
+            if (!process.Drained || (!process.Contained && suite is null))
+            {
+                return ExecutionOutcome.Unresolved;
+            }
+            observed = Inspect(process, child, store, intent.Created, deadline.Token);
+            // Policy and runtime review can take longer than the remaining budget.
+            bool reviewed = !deadline.IsCancellationRequested && ReviewStillHolds();
+            completion = cancellation.IsCancellationRequested ? ExecutionCompletion.CallerCancelled
+                : timeout.IsCancellationRequested || invocationDeadline.IsCancellationRequested ? ExecutionCompletion.DeadlineExpired
+                : reviewed ? intent.InspectedCompletion : ExecutionCompletion.ReviewLost;
+            if (discovery is null && completion != ExecutionCompletion.BuildInspected)
+            {
+                observed = observed with { OutputBinding = default };
+            }
+            return observed.ObservedOutcome(completion);
+        }
+    }
+
+    private void Publish(RunStore store, RunReceipt receipt, Sha256Digest binding, ExecutionOutcome outcome)
+    {
+        if (outcome == ExecutionOutcome.AssertionFailed)
+        {
+            Result = Result with { Outcome = outcome };
+        }
+        // A storage fault is not a malformed test response. Keep the observed outcome, but never seal it.
+        if (suite?.Receipt is not null)
+        {
+            DurableFiles.Publish(store.Payload, AssertionReceipt.PayloadName, suite.Original.Span);
+            if (!suite.RowsBound || receipt.Signal is not null)
+            {
+                return;
+            }
+        }
+        bool sealedRun = store.Finish(receipt);
         Result = Result with
         {
-            Outcome = outcome, Sealed = true, Evidence = store, Output = settled.OutputBinding,
-            Sdk = settled.OutputBinding.IsValid ? build?.Registration.Sdk : null,
+            Outcome = outcome, Sealed = sealedRun, Evidence = store, Output = binding,
+            Sdk = binding.IsValid ? build?.Registration.Sdk : null,
         };
     }
 
-    private Sha256Digest InspectAssertions(RunStore store, DateTimeOffset started, int exit)
+    private RunReceipt Receipt(OwnedChild child, Settlement settled, ExecutionCompletion completion, ExecutionOutcome outcome) => new()
     {
-        try
-        {
-            return suite!.Inspect(store: store, mapping: snapshot.Declarations.Traits,
-                started: started, finished: clock.GetUtcNow(), exitCode: exit, cleanStreams: _child!.CleanStreams);
-        }
-        catch (Exception error) when (IsInvalidEvidence(error))
-        {
-            return default;
-        }
-    }
+        SchemaVersion = 1, Run = child.Run.Value, Completion = completion.ToString(), Outcome = outcome.ToString(),
+        Finished = clock.GetUtcNow(), ElapsedMilliseconds = Result.ElapsedMilliseconds,
+        ExitCode = settled.ExitCode, Signal = child.Signal?.ToString(), Contained = settled.Contained,
+        PayloadReleased = child.Released, StdoutClosed = settled.StandardOutputClosed, StderrClosed = settled.StandardErrorClosed,
+        AcceptedReply = settled.Reply == CheckerReply.Accepted, FailedReply = settled.Reply == CheckerReply.Failed,
+        OutputBinding = settled.OutputBinding.IsValid ? settled.OutputBinding.Hex : null,
+        Discovery = suite is null && settled.OutputBinding.IsValid ? discovery?.Receipt : null,
+        Assertion = suite?.Receipt,
+    };
 
-    private Sha256Digest InspectOutput(RunStore store)
+    private Settlement Inspect(Settlement process, OwnedChild child, RunStore store, DateTimeOffset started, CancellationToken deadline)
     {
+        if (build is null || !child.Released)
+        {
+            return process;
+        }
+        // A drained launcher may have published a failure before a signal or lost containment.
+        if (suite is not null && process.ExitCode is int exit)
+        {
+            Sha256Digest binding = suite.Inspect(store: store, mapping: snapshot.Declarations.Traits,
+                started: started, finished: clock.GetUtcNow(), exitCode: exit, cleanStreams: child.CleanStreams);
+            return process with
+            {
+                OutputBinding = binding,
+                Assertions = suite.Receipt?.Decision ?? Core.Evidence.EvidenceDecision.Incomplete,
+            };
+        }
+        if (process is not { ExitCode: 0, Signaled: false } || deadline.IsCancellationRequested)
+        {
+            return process;
+        }
+        if (discovery is not null)
+        {
+            return process with { OutputBinding = discovery.Inspect(bytes: child.Discovery, store: store) };
+        }
         try
         {
-            if (discovery is not null)
-            {
-                return discovery.Inspect(bytes: _child!.Discovery, store: store);
-            }
-            var inspection = new BuildInspection(build ?? throw new InvalidOperationException(), store);
+            var inspection = new BuildInspection(build, store);
             Runtime = inspection.Inspect();
             Entry = inspection.Entry;
-            return Runtime.Unchanged() ? Runtime.Digest : default;
+            return process with { OutputBinding = Runtime.Unchanged() ? Runtime.Digest : default };
         }
-        catch (Exception error) when (IsInvalidEvidence(error))
+        catch (Exception error) when (error is JsonException or IOException or InvalidDataException or
+            FormatException or BadImageFormatException or KeyNotFoundException)
         {
-            return default;
+            return process;
         }
     }
 
-    private static bool IsInvalidEvidence(Exception error) => error is JsonException or IOException or InvalidOperationException or
-        InvalidDataException or KeyNotFoundException or ArgumentException or UnauthorizedAccessException or
-        FormatException or BadImageFormatException;
-
-    private void ValidateBeforeRelease()
+    private void ValidateBeforeRelease(RunIntent intent)
     {
         _sandbox.ValidateLauncher();
         if (build is null)
         {
-            _ = host.ReadChecker(Checker);
+            _ = host.ReadChecker(_inputs.Checker);
         }
-        if (!Reviewed())
+        if (!Reviewed() || (intent.Assertion is not null && !VerifiedHistory.MatchesFreeze(host.Store, intent)))
         {
             throw new IOException("Selection drift.");
+        }
+    }
+
+    private bool ReviewStillHolds()
+    {
+        try
+        {
+            return Reviewed();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
+        {
+            // A disappearing input invalidates the review, not the failed observation already captured.
+            return false;
         }
     }
 
@@ -179,37 +216,4 @@ internal sealed class OperationDispatch(PolicySnapshot snapshot, ExecutionHost h
         (DomainCheck?.Invoke() ?? true) && (build is null || build.Snapshot.Unchanged()) &&
         (discovery is null || discovery.Unchanged());
 
-    private void PrepareAudit(RunStore store, ReadOnlyMemory<byte> checker)
-    {
-        var files = snapshot.Root.Capture();
-        if (Sha256Digest.Compute(files.Repository.Content.Span) != snapshot.Declarations.Digests.Repository ||
-            Sha256Digest.Compute(files.Requirements.Content.Span) != snapshot.Declarations.Digests.Requirements)
-        {
-            throw new IOException("Declaration drift.");
-        }
-        DurableFiles.Publish(store.Payload, "repository.json", files.Repository.Content.Span);
-        DurableFiles.Publish(store.Payload, "requirements.json", files.Requirements.Content.Span);
-        DurableFiles.Publish(store.Payload, "checker.dll", checker.Span);
-        DurableFiles.Publish(store.Payload, "checker.runtimeconfig.json",
-            """{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.1"}}}"""u8);
-    }
-
-    private RunIntent Intent(RunKey run) => new()
-    {
-        SchemaVersion = 1, Run = run.Value, Created = clock.GetUtcNow(), Root = snapshot.Root.Identity.Hex,
-        Repository = snapshot.Declarations.Catalog.Repository.Id, Selection = request.Reference.ToString(),
-        AuthorizedSuite = AuthorizedSuite?.ToString(),
-        Declarations = request.Generation.Declarations.Hex, Policy = request.Generation.Policy.Hex,
-        Producer = snapshot.Producer.Value, Configuration = request.Plan.Selected.Key.Value,
-        Profile = request.Plan.Selected.Profile.Id, Sandbox = host.Sandbox.Hex,
-        Audit = build is null ? request.Plan.Selected.Subject.Id : null, Checker = build is null ? Checker.Hex : null,
-        Discovery = suite is null ? discovery?.Intent : null,
-        Assertion = suite?.Intent,
-        Build = build is null ? null : new BuildIntent(
-            ToolRuntime: Environment.Version.ToString(), ConsumerSdk: build.Registration.Sdk.ToString(),
-            WorkingDirectory: SdkBuild.Source, Project: build.Project, Solution: request.Plan.Selected.Solution?.Id,
-            Framework: build.Root.Framework.Id, Moniker: build.Registration.Framework.FullName,
-            Runtime: build.Root.Runtime?.Id, OutputType: build.Registration.OutputType,
-            Inputs: build.Registration.Inputs.ToDictionary(pair => pair.Key.Value, pair => pair.Value.Hex, StringComparer.Ordinal)),
-    };
 }

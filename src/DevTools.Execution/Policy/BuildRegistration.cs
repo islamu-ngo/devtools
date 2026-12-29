@@ -22,11 +22,19 @@ internal sealed record BuildRegistration(Version Sdk, FrameworkName Framework, s
             }
         }
 
-        var framework = new FrameworkName(document.FrameworkMoniker);
+        FrameworkName framework;
+        try
+        {
+            framework = new FrameworkName(document.FrameworkMoniker);
+        }
+        catch (ArgumentException error)
+        {
+            throw new JsonException("Invalid framework moniker.", error);
+        }
         if (inputs.Count is 0 or > 4096 || framework.Identifier != ".NETCoreApp" ||
             framework.FullName != document.FrameworkMoniker || framework.Profile.Length != 0 ||
             document.OutputType is not ("Exe" or "Library") ||
-            !Version.TryParse(document.SdkVersion, out var sdk) || sdk.ToString(3) != document.SdkVersion)
+            !Version.TryParse(document.SdkVersion, out var sdk) || sdk.Build < 0 || sdk.ToString(3) != document.SdkVersion)
         {
             throw new JsonException("Unsupported build profile.");
         }

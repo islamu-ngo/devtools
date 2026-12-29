@@ -13,4 +13,8 @@ public enum PolicyIssue
     UnapprovedConfiguration,
     UnregisteredAudit,
     EffectDenied,
+    UnregisteredBuild,
+    UnsupportedBuild,
+    MissingBuild,
+    MembershipUnavailable,
 }

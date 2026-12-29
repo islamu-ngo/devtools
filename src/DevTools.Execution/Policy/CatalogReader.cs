@@ -48,7 +48,7 @@ internal sealed class CatalogReader
         var limits = new ResourceLimits(
             MemoryMiB: repository.Limits.MemoryMiB,
             Timeout: TimeSpan.FromSeconds(repository.Limits.TimeoutSeconds));
-        if (!traits.IsValid || !limits.IsValid)
+        if (!traits.HasValidKeys() || !limits.IsValid)
         {
             throw new JsonException("Invalid traits or limits.");
         }

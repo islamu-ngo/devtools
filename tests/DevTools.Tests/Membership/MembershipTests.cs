@@ -88,6 +88,24 @@ public sealed class MembershipTests
         NativeBinding binding = Read(document).Single().Binding;
         await Assert.That(binding.Method.Method).IsEqualTo("Allow");
         await Assert.That(binding.Observation.Occurrence.Value).IsEqualTo("valid");
+        Action<JsonObject>[] damage =
+        [
+            row => row.Remove("uid"),
+            row => row["uid"] = 1,
+            row => row["type"] = null,
+            row => row["type"]!["methodArity"] = long.MaxValue,
+            row => row["type"]!["parameterTypeFullNames"] = false,
+            row => row["traits"] = "invalid",
+            row => row["traits"]![0] = null,
+            row => row["location"] = new JsonObject { ["file"] = "code.cs" },
+        ];
+        foreach (var mutate in damage)
+        {
+            JsonObject malformed = Example();
+            mutate(malformed["tests"]![0]!.AsObject());
+            await Assert.That(() => Read(malformed)).Throws<InvalidDataException>();
+        }
+        await Assert.That(() => ReadBytes("""{"schemaVersion":1}"""u8.ToArray())).Throws<InvalidDataException>();
         var tests = document["tests"]!.AsArray();
         tests.Add(tests[0]!.DeepClone());
         await Assert.That(() => Read(document)).Throws<InvalidDataException>();

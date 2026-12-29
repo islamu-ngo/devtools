@@ -114,13 +114,11 @@ internal sealed class ConfigurationReader(DeclarationKeys keys)
 
     private RequiredOccurrence Obligation(ConfigurationRow row, ObligationDocument edge) => new(
         Scenario: keys.Resource(kind: ResourceKind.Scenario, id: edge.Scenario),
-        Module: new ConfiguredModule(
-            Project: keys.Resource(kind: ResourceKind.Project, id: edge.Module),
-            Framework: keys.Optional(kind: ResourceKind.Framework, id: edge.Framework) ?? row.Framework
+        Module: row.Owner(
+            project: keys.Resource(kind: ResourceKind.Project, id: edge.Module),
+            framework: keys.Optional(kind: ResourceKind.Framework, id: edge.Framework) ?? row.Framework
                 ?? throw new JsonException("Missing owner framework."),
-            Profile: row.Profile,
-            Provider: row.Provider,
-            Runtime: keys.Optional(kind: ResourceKind.Runtime, id: edge.Runtime) ?? row.Runtime),
+            runtime: keys.Optional(kind: ResourceKind.Runtime, id: edge.Runtime)),
         Occurrence: DeclarationKeys.Occurrence(edge.Occurrence));
 
     internal static PlannedEffect Effect(string name) => name switch

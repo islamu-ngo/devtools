@@ -2,7 +2,7 @@
 
 [Public documentation](README.md) · [Getting started](getting-started.md) · [Troubleshooting](troubleshooting.md)
 
-**Contributor build, not a release.** `islamu` below stands for the approved local entry. The [built CLI](../../PROJECTS.md#serial-verification) supports static inspection, registered audits, configured builds, membership comparison and reviewed suites on provisioned Linux x64. No consumer package is available. Check the [release record](changelog/README.md) before scripting adoption.
+**Contributor build, not a release.** `islamu` below stands for the approved local entry. The [built CLI](../../PROJECTS.md#serial-verification) supports static inspection, registered audits, configured builds, membership comparison, reviewed suites and capability verification on provisioned Linux x64. No consumer package is available. Check the [release record](changelog/README.md) before scripting adoption.
 
 ## Choose an operation
 
@@ -19,7 +19,7 @@ islamu doctor verify beta.login --profile unit
 islamu verify beta.login --profile unit --plan
 ```
 
-Help and version need no repository. `list` reports the command inventory. List `solutions`, `projects`, `capabilities`, `suites`, `profiles`, `providers`, `frameworks`, `runtimes`, `scenarios` or `audits`. Use `describe repository` or `describe <singular-kind> <id>` for detail. `explain` describes the intended work and `doctor` reports known prerequisites. `--plan` is mandatory for `verify`; `--fast` previews advisory strength. To inspect a full comparison without starting it, use `explain compare membership`.
+Help and version need no repository. `list` reports the command inventory. List `solutions`, `projects`, `capabilities`, `suites`, `profiles`, `providers`, `frameworks`, `runtimes`, `scenarios` or `audits`. Use `describe repository` or `describe <singular-kind> <id>` for detail. `explain` describes the intended work and `doctor` reports known prerequisites. **Keep `--plan` for inspection.** Without it, `verify` requests execution. `--fast` is available only for advisory previews. To inspect a full comparison without starting it, use `explain compare membership`.
 
 The [local host profile](../internal/CLI_AND_ACCESSIBILITY.md#local-inspection-profile) determines which root can be inspected. `--repository <directory>` selects that exact root; it never chooses the policy directory. Use `--solution`, `--project`, `--profile`, `--framework`, `--runtime` and `--provider` only when applicable. A list can filter by related dimensions, not its own. For example, `list providers --profile integration` is valid; `list providers --provider sqlite` is not.
 
@@ -88,6 +88,8 @@ Read `purpose: compare-membership`, `strength: comparison-only` and the exit tog
 
 If a previous discovery cannot be linked to a sealed, successful build of the same configured module and runtime digest, the next operation stops before launching any child (`8`, `unresolved`). Preserve the private store for investigation. Do not replace the missing build with a new one or edit the receipts to make them agree.
 
+Malformed native discovery also returns `8`. If it happens during a comparison, `operationsStarted` includes the builds and discovery already launched. If DevTools finds the damage in a previous record, it starts nothing.
+
 ## Run a reviewed suite
 
 ```text
@@ -99,7 +101,38 @@ The first request is static. The second runs the selected **suite**, not every t
 
 All required modules must finish discovery and agree with the approved membership before any assertion starts. A shared test runs once per configured owner. If a method disappears from the last module, no assertion starts in the first module either. A failed dependency cannot release the next batch.
 
-Read `purpose: test`, `strength: suite-only`, `outcome`, `complete` and `settlement` together. `assertionBatches` counts assertion processes; `operationsStarted` also counts builds and discovery. `passedObservations` counts only clean batches' distinct observations. Exit `0` requires full original coverage. Exit `5` preserves an original failure even if a producer retry passed. Exit `8` indicates insufficient or unresolved evidence; `9` indicates drift. A failure can be settled without complete coverage. Never infer that a broader behavior passed or that another run is safe from an incomplete result.
+Read `purpose: test`, `strength: suite-only`, `outcome`, `complete` and `settlement` together. For both `test` and `verify`, `operationsStarted` counts sandbox launches for builds, discovery and assertions. `assertionBatches` counts only assertion launches released to run the test payload. Cancelling a blocked launcher can increase the first count without increasing the second. Release alone does not prove a test body ran. `passedObservations` counts only clean batches' distinct observations.
+
+Exit `0` requires full original coverage. Exit `5` preserves an original failure even if a producer retry passed. Exit `8` indicates insufficient or unresolved evidence; `9` indicates drift. A failure can be settled without complete coverage. Never infer that a broader behavior passed or that another run is safe from an incomplete result.
+
+Plain output also shows completed discoveries. For example, four operations started, two discoveries completed and zero assertion batches released means the two modules were built and inspected, but no tests were released to run.
+
+## Verify a capability
+
+```bash
+islamu verify shared.access --plan --format json
+islamu verify shared.access --expect-selection "$selection" --format json
+```
+
+The first request is static. For the second, set `selection` to the exact `selectionRef` from the reviewed preview. Check the preview's `scope`, `requiredRows`, `edges`, `owners`, `effects` and `exclusions` before authorizing it. A fresh direct request such as `islamu verify beta.login --profile unit` does not require a pin. Do not mix `--expect-selection` with `--plan` or `--fast`.
+
+The supported worker runs only locally approved portable modules without external providers. A focused claim can require another project's tests. An aggregate cannot be filtered down to one member. All selected owners must agree with reviewed membership before **any** assertion starts. A changed selection returns `9` without launching work; an invalid option or malformed reference returns `2`. A matching pin never bypasses resource, policy or runtime checks.
+
+If a required verification or build configuration lacks approval or permission for an effect, verification returns `3` without starting work. Look for `blockedConfiguration` and `unapproved-configuration` or `effect-denied`. If the host has no registration for a required build, the reason is `unregistered-build`. If the registration cannot produce a supported test executable, the reason is `unsupported-build`. Scoped doctor and preview identify the same blocked build without running it. The result keeps the requested `scope` and all `requiredRows`. A blocked build can be a prerequisite outside that list of verification rows. Review the policy rather than dropping the blocked owner.
+
+For `unsupported-build`, check that the host lists the project, `global.json` and `NuGet.Config` among the approved inputs. If multiple selected builds share a file, their registered digests must agree. Check both registrations, not just the build where the conflict was detected. For `missing-build`, no build configuration matches the required owner, so `blockedConfiguration` names the verification row that needs it. Changing repository declarations also invalidates the previously reviewed membership, even for an otherwise unaffected claim.
+
+An ambiguous name or incompatible filter returns `2` with the same reason and choices as the preview. For example, `would-narrow-claim` means your filter would remove part of the aggregate. Inspect `nextActions` for a separately declared member. Choosing that member requires another request and cannot verify the aggregate.
+
+To check approval without starting work, use `doctor verify` with the same subject and filters. A known missing build approval blocks the scoped doctor (`3`) and appears as `readiness: blocked` in a successful static plan (`0`). Neither evaluates projects or proves runtime readiness.
+
+If the host registration itself is malformed, there is no reliable plan. For example, an incomplete SDK version or invalid framework moniker causes preview, doctor and execution to return `3` without starting work. Correct the registration before requesting a new preview.
+
+For automation, require exit `0`, `purpose: verify`, `strength: verified`, `authority: local`, `outcome: passed`, `complete: true` and `settlement: settled`. Match `scope`, `selectionRef`, declaration and policy generations, required configuration IDs and exclusions to the intended preview. Confirm the required and passed observation counts agree with the preview. Neither a member's result nor a suite's result covers the aggregate. Failure `5` retains an original failure, `7` indicates cancellation and `8` indicates insufficient or unresolved evidence. Do not retry uncertain work.
+
+Compare preview `generation` and `policyGeneration` to execution `declarations` and `policy`, respectively. A deadline without a caller signal returns `8` with reason `timed-out`. If an original failure was observed but the final receipt could not be published, the failure still names the requested scope and counts the started batch. `settlement: unknown` means the journal is not confirmed, even when the failed test is known.
+
+Exit `11` means DevTools could not deliver the answer. It does not tell you whether the assertions passed, failed or produced incomplete evidence. A failed delivery does not change a sealed decision or grant permission to run again.
 
 ## Future execution and history routes
 
@@ -107,7 +140,6 @@ The following are alternatives, **not** steps to run in order. The current CLI r
 
 | Proposed invocation | What it may do | What success does not prove |
 |---|---|---|
-| `islamu verify beta.login --profile unit` | Check the complete reviewed behavior against the selected inputs and environment | A different profile passed or the change may merge |
 | `islamu verify beta.login --profile unit --fast` | Use incremental build feedback with the same required behavior | Fresh verification or permission to omit tests |
 | `islamu status` / `islamu evidence <run-id>` | Inspect local records without starting work | A new observation, or that the original operation passed |
 | `islamu resume <run-id>` | Check exclusive ownership and the exact recorded state before any continuation | Permission to repeat a step whose outcome is unknown |
@@ -136,8 +168,22 @@ The following are alternatives, **not** steps to run in order. The current CLI r
 
 For static inspection, exit `0` means the inspection succeeded, **not** that the work is approved. A preview may report `readiness: blocked` or `unknown`. Exit `2` means usage or selection failed; `3` means unavailable inputs, a blocked diagnosis or an answer too large to deliver. Cancellation, infrastructure and delivery failures use `7`, `10` and `11`. A failed delivery may leave no usable document.
 
-A preview's `selectionRef` identifies the selected intent. It is not consent, an access grant or proof that source bytes are unchanged. The future execution option `--expect-selection` is unavailable. Never turn displayed text into a command.
+Direct `verify` reserves room for the entire decision, including exclusions, the run ID and final counters, before launching work. If it cannot fit, both plain and JSON requests return `3` with `result-too-large` and zero starts. Use `list capabilities` to inspect the available claims. A smaller claim does not satisfy the original one. DevTools never truncates the exclusions or verifies only part of the selection.
 
-For a resolved verification or suite request, `owners` cannot be empty. Check each owner’s project, framework, profile, provider and runtime against the required `edges`. Count each distinct occurrence once per configuration. In the [combined example](worked-examples.md#one-solution-three-requests), Alpha supplies two observations and Beta one. Swapping those counts is wrong even though the total remains three. Build and audit descriptions have no test owners.
+On a list page, a capability with a long exclusion list may continue under the same ID. When `exclusionOffset` and `exclusionTotal` appear, append that resource's `exclusions` starting at the zero-based offset. Check that the next offset equals the count already read and the final count equals the total. Follow `nextCursor` until the collection is complete. A continuation is not another capability or a new selection.
+
+After authorization, all three routes check required builds before membership. If the execution host lacks a mandatory build registration, the plan, scoped doctor and direct request all name that build and report `unregistered-build`. This applies even when the host only allows an initial proposal or has no comparison registration. No operation starts.
+
+If all selected builds qualify but the host has no comparison registration, the plan and scoped doctor report `membership-unknown`. Direct verification returns `3` without starting work.
+
+Once the builds are eligible, an initial-only host or a missing or mismatched checkout copy still blocks verification. Scoped `doctor verify` returns `3` with `membership-unavailable`. `verify --plan` returns `0` with the same blocked state. Direct verification returns `3` without starting work. Run `compare membership` and have the proposal reviewed; a comparison cannot approve its own output.
+
+A preview's `selectionRef` identifies the selected intent. It is not consent, an access grant or proof that source bytes are unchanged. Use `--expect-selection` when relying on a preview. Never turn displayed text into a command.
+
+In the command inventory, an option's `requires` names another flag that must be present. For example, `--fast` requires `--plan`; completion offers it only for previews.
+
+For static inspection of a resolved verification or suite request, `owners` cannot be empty. Check each owner’s project, framework, profile, provider and runtime against the required `edges`. Count each distinct occurrence once per configuration. In the [combined example](worked-examples.md#one-solution-three-requests), Alpha supplies two observations and Beta one. Swapping those counts is wrong even though the total remains three. Build and audit descriptions have no test owners.
+
+Execution results do not repeat `owners` or `edges`. Keep the preview and compare its `selectionRef`, generations and observation counts with the execution result. For `verify`, also match the scope, required row IDs and exclusions.
 
 [Verification and trust](verification-and-trust.md) · [Offline operation and privacy](offline-and-privacy.md)

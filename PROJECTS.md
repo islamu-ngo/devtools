@@ -1,6 +1,6 @@
 # Repository map
 
-**Current state:** [DevTools.slnx](DevTools.slnx) contains the catalog, selection, policy and execution layers, the CLI, tests, an independent qualification executable and three fixture applications. Registered audits, selected package-free builds, membership comparison and admitted suites can execute. The suite route is exercised on synthetic Linux modules only. No capability execution, installable tool or release workflow is available.
+**Current state:** [DevTools.slnx](DevTools.slnx) contains the catalog, selection, policy and execution layers, the CLI, tests, an independent qualification executable and three fixture applications. Registered audits, selected package-free builds, membership comparison, admitted suites and focused or aggregate capability verification can execute. Qualification is limited to synthetic Linux fixtures. No installable tool or release workflow is available.
 
 | Location | Responsibility | How to check it |
 |---|---|---|
@@ -66,7 +66,10 @@ The [shell trial](tests/DevTools.Conformance/Shells/ShellTrial.cs) requires actu
 After shell completion, run the [independent configured-build trial](tests/DevTools.Conformance/Builds/NativeTrial.cs) before starting the required test application. It includes a [membership comparison](tests/DevTools.Conformance/Membership/ComparisonTrial.cs) and [suite trial](tests/DevTools.Conformance/Suites/SuiteTrial.cs) with synthetic projects, an excluded helper and the fixture packages restored earlier in this worker. Only this laboratory step launches the fixture builds; never build a project from a TUnit test.
 
 ```bash
-bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- native
+bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- native &&
+bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- native verification &&
+bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- native interruptions &&
+bash eng/ci-worker.sh dotnet run --project tests/DevTools.Conformance/DevTools.Conformance.csproj -c Release --no-build -- native publications
 ```
 
 ### Required cases

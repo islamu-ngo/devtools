@@ -20,7 +20,7 @@ internal static class PlainText
         }
         else if (result.Intent == InspectionPurpose.Help)
         {
-            text.AppendLine("ISLAMU DevTools | Static inspection, local audit, configured build and membership comparison");
+            text.AppendLine("ISLAMU DevTools | Inspection, audit, build, membership comparison, testing and verification");
         }
         else
         {
@@ -136,6 +136,16 @@ internal static class PlainText
             if (commands.Length == 1)
             {
                 text.AppendLine(InvariantCulture, $"    Options: {Join(command.Options.Select(option => option.Name))}");
+                foreach (OptionView option in command.Options.Where(option => option.Requires is not null))
+                {
+                    text.AppendLine(InvariantCulture, $"    {option.Name} requires {option.Requires}");
+                }
+                foreach (string exclusion in command.Exclusions)
+                {
+                    string[] pair = exclusion.Split(':');
+                    string left = pair[0] == "json" ? "--format json" : "--" + pair[0];
+                    text.AppendLine(InvariantCulture, $"    {left} excludes --{pair[1]}");
+                }
             }
         }
         text.AppendLine("Use <command> --help for options. Use --format plain or --format json.");
@@ -145,6 +155,14 @@ internal static class PlainText
     {
         text.AppendLine(InvariantCulture, $"{resource.Kind} {resource.Id} | {resource.Owner} | {resource.Display}");
         text.AppendLine(InvariantCulture, $"  Description: {resource.Description}");
+        if (resource.ExclusionOffset is int offset)
+        {
+            text.AppendLine(InvariantCulture, $"  Exclusions {offset + 1}–{offset + resource.Exclusions.Length} of {resource.ExclusionTotal}");
+        }
+        if (resource.Exclusions.Length > 0)
+        {
+            text.AppendLine(InvariantCulture, $"  Not covered: {Join(resource.Exclusions)}");
+        }
         if (resource.Role is not null)
         {
             text.AppendLine(InvariantCulture, $"  Role: {resource.Role} | Location: {resource.Locator ?? "withheld"}");

@@ -14,5 +14,7 @@ internal sealed record ResourceView
     public required string[] RelatedProjects { get; init; }
     public required RowView[] Combinations { get; init; }
     public required string[] Exclusions { get; init; }
+    public int? ExclusionOffset { get; init; }
+    public int? ExclusionTotal { get; init; }
     public ChoiceView[]? Choices { get; init; }
 }

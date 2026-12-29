@@ -12,7 +12,7 @@ internal sealed class DiscoveryCursor(InspectionRequest request, SelectionGenera
     internal string Encode(int position)
     {
         string offset = position.ToString(CultureInfo.InvariantCulture);
-        var binding = new StringBuilder("local-discovery-v1|").Append(reviewed ? "reviewed|" : "withheld|");
+        var binding = new StringBuilder("local-discovery-v2|").Append(reviewed ? "reviewed|" : "withheld|");
         binding.Append(generation.Declarations.Hex).Append('|').Append(generation.Policy.Hex).Append('|')
             .Append(request.Purpose).Append('|').Append(request.Collection).Append('|').Append(request.Name);
         foreach (var (kind, id) in request.Filters.OrderBy(item => item.Key))

@@ -1,7 +1,4 @@
-using System.Reflection;
 using System.Runtime.Versioning;
-using DevTools.Core.Catalog;
-using DevTools.Core.Evidence;
 using DevTools.Core.Identity;
 using DevTools.Execution.Evidence;
 using DevTools.Execution.Membership;
@@ -11,55 +8,57 @@ namespace DevTools.Execution.Journal;
 
 /// <summary>Re-evaluate the exact physical selection from sealed inputs, never from a current checkout or fresh launch.</summary>
 [SupportedOSPlatform("linux")]
-internal static class AssertionRecovery
+internal sealed record AssertionRecovery(DiscoveryIntent Source, DiscoveredOccurrence[] Selected)
 {
-    internal static bool Matches(string path, RecoveredRun assertion, string sourcePath, RecoveredRun discovery)
+    internal static AssertionRecovery? ReadPeer(RecoveredRun discovery)
     {
         RunIntent origin = discovery.Intent;
-        if (assertion.Intent.Assertion is not { } batch || origin.Discovery is not { } source ||
-            origin.Build is not { } build || !source.Mapping.IsValid ||
-            !ResourceKey.TryCreate(origin.Repository, ResourceKind.Project, source.Module, out var project) ||
-            !ResourceKey.TryCreate(origin.Repository, ResourceKind.Framework, build.Framework, out var framework) ||
-            !ResourceKey.TryCreate(origin.Repository, ResourceKind.Profile, origin.Profile, out var profile))
+        if (origin.Discovery is not { } source || discovery.Rows is not { } rows || origin.Obligations is not { } obligations)
         {
-            return false;
+            return null;
         }
 
-        ReadOnlyMemory<byte> bytes = Payload(sourcePath, "discovery.json", DiscoveryReader.MaximumBytes);
-        if (Sha256Digest.Compute(bytes.Span).Hex != batch.DiscoveryDigest)
+        var required = obligations.ToLookup(item => item.Occurrence, StringComparer.Ordinal);
+        var selected = rows.Where(row => required.Contains(row.Binding.Observation.Occurrence.Value))
+            .OrderBy(row => row.Uid, StringComparer.Ordinal).ToArray();
+        if (selected.Length != required.Count || !NativeUid.IsSupportedBatch(selected) ||
+            selected.Any(row => required[row.Binding.Observation.Occurrence.Value].Any(edge =>
+                edge.Scenario != row.Binding.Primary.Id && !row.Binding.Secondary.Any(label => label.Id == edge.Scenario))))
+        {
+            return null;
+        }
+        return new AssertionRecovery(Source: source, Selected: selected);
+    }
+
+    internal bool Matches(string path, RecoveredRun assertion)
+    {
+        if (Source.SimpleName is not string assembly)
         {
             return false;
         }
-        var owner = new ConfiguredModule(Project: project, Framework: framework, Profile: profile);
-        var rows = DiscoveryReader.Read(bytes, owner, source.Assembly, source.Mapping).ToDictionary(row => row.Uid, StringComparer.Ordinal);
-        if (!batch.Uids.All(rows.ContainsKey))
-        {
-            return false;
-        }
+        var native = NativePublication.Read(Path.Combine(path, "scratch"), assembly);
         if (assertion.Receipt.Assertion is not { } receipt)
         {
-            return assertion.Receipt.OutputBinding is null;
+            // A cancelled child may publish nothing. A present but unreadable publication is not absence.
+            return assertion.Receipt.OutputBinding is null && native is null;
         }
-        ReadOnlyMemory<byte> report = Payload(path, "assertions.json", CompanionReader.MaximumBytes);
-        if (Sha256Digest.Compute(report.Span).Hex != assertion.Receipt.OutputBinding ||
-            new AssemblyName(source.Assembly).Name is not string assembly || assertion.Receipt.ExitCode is not int exit)
+        // A bad stream can disqualify an exact inventory. The reverse can never establish clean transport.
+        if (native is null || (receipt.CleanTransport && !native.ExactArtifacts) || assertion.Receipt.ExitCode is not int exit)
         {
             return false;
         }
-        EvidenceDecision decision = CompanionReader.Read(bytes: report, expected: [.. batch.Uids.Select(uid => rows[uid])],
-            mapping: source.Mapping, assembly: assembly, started: assertion.Intent.Created,
-            finished: assertion.Receipt.Finished, exitCode: exit, publications: new HashSet<Guid>(), publication: out Guid publication);
-        if (!receipt.CleanTransport && decision == EvidenceDecision.Clean)
+        using var root = LinuxPolicyFiles.OpenDirectory(path);
+        using var payload = LinuxPolicyFiles.Child(root, "payload");
+        var report = LinuxPolicyFiles.ReadPrivate(payload, AssertionReceipt.PayloadName, CompanionReader.MaximumBytes);
+        if (!report.Span.SequenceEqual(native.Bytes.Span) || Sha256Digest.Compute(report.Span).Hex != assertion.Receipt.OutputBinding)
         {
-            decision = EvidenceDecision.Incomplete;
+            return false;
         }
-        return publication == receipt.Publication && decision == receipt.Decision;
+        CompanionInspection inspection = CompanionReader.Read(bytes: report, expected: Selected,
+            mapping: Source.Mapping, assembly: assembly, started: assertion.Intent.Created,
+            finished: assertion.Receipt.Finished, exitCode: exit, publications: new HashSet<Guid>());
+        return inspection.Bound && inspection.Publication == receipt.Publication &&
+            inspection.WithTransport(receipt.CleanTransport) == receipt.Decision;
     }
 
-    private static ReadOnlyMemory<byte> Payload(string run, string name, int maximum)
-    {
-        using var root = LinuxPolicyFiles.OpenDirectory(run);
-        using var payload = LinuxPolicyFiles.Child(root, "payload");
-        return LinuxPolicyFiles.Read(directory: payload, name: name, maximumBytes: maximum).Content;
-    }
 }

@@ -77,10 +77,20 @@ internal sealed class StaticInspection(TimeProvider clock)
 
         var selection = new SelectionRequest { Subject = selector, Constraints = constraints, Strength = request.Strength };
         SelectionDecision decision = snapshot.Selection.Resolve(selection, catalog.Resources.Keys.ToHashSet());
-        result = result with
+        result = ProjectSelection(result with
         {
             Operation = SafeProjection.Code(selector.Operation),
             Strength = SafeProjection.Code(request.Strength),
+        }, decision);
+        return decision is ResolvedRequest resolved
+            ? SafeProjection.Preview(result: result, preview: snapshot.Preview(resolved), requirements: snapshot.Declarations.Requirements)
+            : result;
+    }
+
+    internal static InspectionResult ProjectSelection(InspectionResult result, SelectionDecision decision)
+    {
+        result = result with
+        {
             Combinations = [.. decision.Options.Compatible.Select(RowView.From)],
             Rejected = [.. decision.Options.Rejected.Select(row => new ConflictView(
                 Combination: RowView.From(row.Row), Fields: [.. row.Conflicts.Select(ResourceNames.Singular)]))],
@@ -95,8 +105,7 @@ internal sealed class StaticInspection(TimeProvider clock)
                     .Select(key => new NextAction("describe", ResourceNames.Singular(key.Kind), key.Id))],
                 SuggestionsOmitted = problem.Suggestions.Length + problem.Options.Subjects.Length > 16,
             },
-            ResolvedRequest resolved => SafeProjection.Preview(
-                result: result, preview: snapshot.Preview(resolved), requirements: snapshot.Declarations.Requirements),
+            ResolvedRequest => result,
         };
     }
 }

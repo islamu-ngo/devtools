@@ -44,9 +44,16 @@ public sealed class SelectionResolver
 
         if (options.Compatible.IsEmpty)
         {
-            return Refuse(options.Rejected.Any(candidate => !candidate.Row.Members.IsEmpty)
-                ? SelectionProblemKind.WouldNarrowClaim
-                : SelectionProblemKind.IncompatibleSelection);
+            if (!options.Rejected.Any(candidate => !candidate.Row.Members.IsEmpty))
+            {
+                return Refuse(SelectionProblemKind.IncompatibleSelection);
+            }
+            // Offer compatible, independently declared members for inspection only. Never select one here.
+            return new SelectionProblem(reason: SelectionProblemKind.WouldNarrowClaim, options: options,
+                suggestions: [.. options.Rejected.SelectMany(candidate => candidate.Row.Members)
+                    .Select(key => _catalog.Configurations[key])
+                    .Where(row => visibleForAdvice?.Contains(row.Subject) == true && request.Constraints.Conflicts(row).IsEmpty)
+                    .Select(row => row.Subject).Distinct().OrderBy(key => key.Id, StringComparer.Ordinal)]);
         }
 
         ConfigurationRow first = options.Compatible[0];

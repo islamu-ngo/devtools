@@ -9,13 +9,10 @@ public sealed record TraitMapping
     public required string Occurrence { get; init; }
     public string? Secondary { get; init; }
 
-    public bool IsValid
+    public bool HasValidKeys()
     {
-        get
-        {
-            string[] keys = Secondary is null ? [Claim, Scenario, Occurrence] : [Claim, Scenario, Occurrence, Secondary];
-            return keys.All(key => IdentifierRules.IsIdentifier(key)) &&
-                keys.Distinct(StringComparer.OrdinalIgnoreCase).Count() == keys.Length;
-        }
+        string[] keys = Secondary is null ? [Claim, Scenario, Occurrence] : [Claim, Scenario, Occurrence, Secondary];
+        return keys.All(key => IdentifierRules.IsIdentifier(key)) &&
+            keys.Distinct(StringComparer.OrdinalIgnoreCase).Count() == keys.Length;
     }
 }

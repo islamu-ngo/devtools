@@ -30,7 +30,7 @@ internal sealed class ComparisonFixture
     private readonly string _metadata;
     private readonly string _lock;
 
-    internal ComparisonFixture(RepositoryLayout layout, QualificationBaseline baseline)
+    internal ComparisonFixture(RepositoryLayout layout, QualificationBaseline baseline, bool includeBeta = true)
     {
         Checkout = _home.CreateSubdirectory("checkout").FullName;
         Store = _home.CreateSubdirectory("runs").FullName;
@@ -69,9 +69,10 @@ internal sealed class ComparisonFixture
         Write(helper, """<Project Sdk="Microsoft.NET.Sdk"><Target Name="No" BeforeTargets="Build"><Error Text="Helper selected"/></Target></Project>""");
         AddResource("project", "support", helper, "helper");
         _repository["inputs"]!.AsArray().Add(helper);
-        foreach (string name in new[] { "alpha", "beta" })
+        AddOwner("alpha", baseline);
+        if (includeBeta)
         {
-            AddOwner(name, baseline);
+            AddOwner("beta", baseline);
         }
     }
 
@@ -137,6 +138,15 @@ internal sealed class ComparisonFixture
     internal static string Digest(string path) => Hash(File.ReadAllBytes(path));
     internal static string Hash(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
     internal static JsonObject Read(string path) => JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();
+
+    // Independent wire vector for the fixture's single-project build, without a solution or runtime.
+    internal static string BuildReference(JsonObject intent, string configuration, string project, string profile, string framework)
+    {
+        string vector = $"selection-v1\nrepository|sample\ndeclarations|{intent["declarations"]}\npolicy|{intent["policy"]}\n" +
+            $"intent|build|verified|{profile}|{configuration}\n" +
+            $"row|{configuration}|build|{profile}||{project}|{profile}|{framework}|||0\neffect|build\n";
+        return "v1:" + Hash(Encoding.UTF8.GetBytes(vector));
+    }
 
     private JsonObject Packages(QualificationBaseline baseline)
     {

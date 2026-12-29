@@ -2,11 +2,27 @@
 
 ## One public grammar
 
+Decode the registered SDK version and framework moniker before inspecting a selection. Malformed host metadata prevents binding the catalog: inspection reports `invalid-catalog`, execution reports `unavailable`, and both return `3` without launching work. A well-formed registration with an unsupported discovery profile is instead a scoped `unsupported-build` decision.
+
+The `verify` option inventory publishes `requires: "--plan"` on `--fast`. The command route supplies this dependency to binding, inventory and completion. When replacing a token, offer `--fast` only if the retained tokens include the plan flag and no execution pin.
+
+Plain `verify` and `test` summaries distinguish sandbox starts, successful discoveries and released assertion batches. A membership mismatch after discovery must show work already performed even when there is no assertion run to inspect.
+
+`PolicySnapshot.Prerequisites` checks authorization, selected build registrations in ordinal order, then membership. Plan, scoped doctor and execution use that same order. A missing comparison registration does not hide a blocked build on an execution host. If the builds qualify, scoped inspection reports `membership-unknown` without a comparison registration, but `membership-unavailable` and `blocked` for an initial-only registration or a missing or mismatched checkout copy. Keep `compare membership` available to produce an initial proposal or report a difference.
+
+Discovery cursor positions count one slot per exclusion, or one for a resource with none. Reject tokens from the earlier resource-only position format. Prefer complete resources. Only when an individual resource exceeds the page budget, emit a contiguous slice with `exclusionOffset` and `exclusionTotal` and repeat its ID on continuation. Check both rendered sizes before accepting a slice; if even one item with its metadata cannot fit, refuse rather than omit it. No execution decision uses this pagination.
+
+Direct verification acquires the store lease and reconciles prior runs before checking result capacity. The check precedes the first new intent or launch. Use the same selection and renderer, reserving room for a run ID, the longest failure metadata and maximum-width counters. Keep the 256 KiB budget including the final LF even for plain requests. An already blocked request can use the exact size of its known answer. An oversized answer before launch yields the bounded `usage` refusal `result-too-large` with a `list` route, not a delivery failure. Never substitute that refusal for an operation that started.
+
+Direct verification projects a resolution problem as `purpose: usage`, `operation: verify`, using the same choices, conflicts and reason as static inspection. Do not resolve the request again. A matched request blocked by a required build retains the verification scope and identifies the separate build configuration. Scoped doctor, plan and direct verification check the host's build registrations as well as policy approval and effect permissions. Missing registration produces `unregistered-build`; an incompatible discovery profile produces `unsupported-build`. Check the declared SDK, moniker, output type, runtime and effects without probing the SDK. Neither refusal starts work.
+
+`SdkBuild.Describe` validates the declared project, solution, helpers, required `global.json` and `NuGet.Config`, and allowed input paths. An unsupported input map names the build. In ordinal configuration order, reject the first selected build whose registered digest conflicts with a previous owner's digest for the same path. This comparison cannot determine which registration matches the checkout. If there is no matching build row at all, `missing-build` names the verification configuration that requires the owner. Never synthesize a configuration key. Reading actual inputs, checking their digests and resolving the SDK remain execution work.
+
 System.CommandLine owns public parsing and help. Parse before invoking a handler. Validate purpose, strength, identifiers and option combinations before giving any component permission to act. A token that looks like a misspelled mode must not fall through to a file audit. Reject unknown flags, repeated singleton options, unexpected response files, unsupported forwarding and path-shaped run IDs.
 
 The [command model](../../src/DevTools.Cli/Grammar/CommandModel.cs) clears default directives and actions, disables response-file replacement and bundling, and checks parser errors before invocation. An implicit Boolean option result is not an explicit switch. Count occurrences, not just distinct values. Only the presentation hint for a refusal can survive a rejected forwarding delimiter.
 
-An admitted `audit` or `build` invokes Bullseye. [ExecutionGraph](../../src/DevTools.Execution/Operations/ExecutionGraph.cs) selects the internal `accept` target, which depends on `execute`. A failed operation prevents `accept` from running. The graph receives typed options and isolated writers, never the public argument array. Inspection, including `explain audit` and `explain build`, does not enter the graph.
+For a standalone `audit` or `build`, [LocalExecution](../../src/DevTools.Execution/Operations/LocalExecution.cs) registers one Bullseye target named by the operation and its selection reference. [ExecutionGraph](../../src/DevTools.Execution/Operations/ExecutionGraph.cs) requires that target to finish with a passing outcome before reporting success. The graph receives typed options and isolated writers, never the public argument array. Inspection, including `explain audit` and `explain build`, does not enter the graph.
 
 ## Local inspection profile
 
@@ -38,12 +54,12 @@ One resolver supplies direct requests, help, completion, guided choice and autom
 | `audit` | One registered check under exclusive custody. Busy exits `4`, explicit checker failure `5`, inconsistent history `8` and review drift `9`. See [audit exits](../public/cli-reference.md#run-a-registered-audit). |
 | `build` | One admitted configured root plus SDK dependencies. [Build-only results](../public/cli-reference.md#build-a-configured-project) cannot satisfy test requirements. |
 | `compare membership` | Separate admission for whole-domain evaluation, builds and discovery. No focus filters, assertions, automatic approval or baseline updates. `explain compare membership` describes this operation without performing it. |
-| `verify`, including explicit `--fast` | Re-evaluate authority, required roots, resources and input identity under custody. Both strengths require the same behavioral obligations and discovery barrier. Never upgrade advisory evidence. |
+| `verify` | Re-evaluate authority, required roots, resources and input identity under custody. Only verified execution is available. `--fast` requires `--plan` until advisory execution is qualified. Never upgrade advisory evidence. |
 | `verify --interactive` | Explicit human entry, reversible choices, ordinary preview and default-No confirmation. Re-resolve before execution. Never prompt to repair an ambiguous unattended request. |
 
 Use the [public example](../public/worked-examples.md#one-solution-three-requests) as a parity check. Start a machine client with no fixture IDs. It must discover candidates, distinguish an ambiguity from a missing prerequisite and obtain a complete selection. Bind each continuation to the same generation, visibility, filters and position. Truncation, mixed generations or a missing final page cannot support a decision.
 
-Other execution routes and interactive selection remain design requirements. `--expect-selection` will check equality with the preview's `selectionRef`; it is not authorization, source freshness or a recovery token. Test both a changed binding and a changed required input with the **same** selection. Keep the first rejection distinct from the second. For Bash, Zsh, Fish and PowerShell, check literal insertion and a safe empty result on timeout. A suggestion must never dispatch a command or edit a user's shell profile.
+Interactive selection remains a design requirement. `--expect-selection` checks equality with the preview's `selectionRef` on execution only; it is not authorization, source freshness or a recovery token. Test both a changed binding and a changed required input with the **same** selection. Keep the first rejection distinct from the second. For Bash, Zsh, Fish and PowerShell, check literal insertion and a safe empty result on timeout. A suggestion must never dispatch a command or edit a user's shell profile.
 
 ## One result, three presentations
 

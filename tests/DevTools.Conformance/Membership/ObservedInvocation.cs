@@ -15,20 +15,18 @@ internal sealed record ObservedInvocation(JsonElement Answer, string[] Launches,
         start.Environment["HOME"] = fixture.Home;
         start.Environment["DOTNET_CLI_HOME"] = fixture.Home;
         string trace = Path.Combine(fixture.Home, Guid.NewGuid().ToString("N") + ".trace");
-        string host = start.FileName;
-        start.FileName = "/usr/bin/strace";
-        foreach (string token in new[] { "-f", "-s", "4096", "-e", "trace=execve", "-o", trace, "--", host, entry }
-            .Concat(arguments).Append("--format").Append("json"))
+        start.ArgumentList.Add(entry);
+        foreach (string token in arguments.Append("--format").Append("json"))
         {
             start.ArgumentList.Add(token);
         }
         var before = Directory.EnumerateDirectories(fixture.Store).ToHashSet(StringComparer.Ordinal);
-        SdkObservation result = await SdkProbe.ObserveProcessAsync(start);
-        string[] lines = [.. File.ReadLines(trace).Where(line => line.Contains("execve(\"/runtime/dotnet\"", StringComparison.Ordinal))];
+        var (result, calls) = await SdkProbe.TraceLaunchesAsync(start, trace);
+        string[] lines = [.. calls.Where(line => line.Contains("execve(\"/runtime/dotnet\"", StringComparison.Ordinal))];
         using JsonDocument document = NativeJson.Parse(result.StandardOutput);
         JsonElement answer = document.RootElement;
         string[] runs = [.. Directory.EnumerateDirectories(fixture.Store).Except(before)];
-        if (result.ExitCode != exit || result.StandardError.Length != 0 ||
+        if (result.ExitCode != exit || result.StandardError.Length != 0 || lines.Length != launches ||
             answer.GetProperty("operationsStarted").GetInt32() != launches || runs.Length != launches ||
             result.StandardOutput.Contains(fixture.Home, StringComparison.Ordinal) ||
             result.StandardOutput.Contains("/module/", StringComparison.Ordinal) || result.StandardOutput.Contains("Synthetic.", StringComparison.Ordinal))

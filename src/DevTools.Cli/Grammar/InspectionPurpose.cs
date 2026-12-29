@@ -9,6 +9,7 @@ internal enum InspectionPurpose
     Explain,
     Doctor,
     Plan,
+    Verify,
     Usage,
     Completion,
     Audit,

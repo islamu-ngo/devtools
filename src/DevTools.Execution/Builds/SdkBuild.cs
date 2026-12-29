@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using DevTools.Core.Catalog;
+using DevTools.Core.Policy;
 using DevTools.Core.Selection;
 using DevTools.Execution.Journal;
 using DevTools.Execution.Membership;
@@ -14,33 +15,46 @@ internal sealed class SdkBuild
     internal const string Artifacts = "/tmp/artifacts";
     internal const string Evaluation = "evaluation.json";
     internal const string Config = Source + "/NuGet.Config";
-    internal const string FeedPath = Source + "/.feed";
+    internal const string FeedPath = Source + "/" + DiscoveryProfile.FeedDirectory;
     internal const string Packages = Artifacts + "/packages";
 
     internal SdkBuild(PolicySnapshot policy, WorkPlan plan, BuildRegistration registration)
     {
-        Root = plan.BuildRoots.Single();
+        var description = Describe(policy.Declarations, plan, registration) ?? throw new IOException("Unapproved build boundary.");
+        (Root, Project, Helpers) = description;
         Registration = registration;
         Snapshot = new InputSnapshot(policy, registration);
-        var catalog = policy.Declarations.Catalog;
-        Project = catalog.Resources[Root.Project].Locator ?? throw new IOException("Missing project.");
-        if (!Snapshot.Paths.Contains(Project) || !Project.EndsWith(".csproj", StringComparison.Ordinal) ||
-            Project.AsSpan().ContainsAny(';', ',', '%') ||
-            catalog.Resources[Root.Project].Role == ProjectRole.Helper ||
-            (plan.Selected.Solution is ResourceKey solution &&
-                (catalog.Resources[solution].Locator is not string locator || !Snapshot.Paths.Contains(locator))))
+    }
+
+    // Declarative admission only. Do not open the checkout or evaluate a project from preview.
+    internal static (ConfiguredRoot Root, string Project, string[] Helpers)? Describe(
+        RepositoryPolicy declarations, WorkPlan plan, BuildRegistration registration)
+    {
+        if (plan.BuildRoots is not [var root] || !InputSnapshot.Supports(declarations, registration))
         {
-            throw new IOException("Unapproved build root.");
+            return null;
+        }
+        var catalog = declarations.Catalog;
+        var paths = registration.Inputs.Keys.Select(item => item.Value).ToHashSet(StringComparer.Ordinal);
+        if (catalog.Resources[root.Project].Locator is not string project ||
+            !paths.Contains(project) || !project.EndsWith(".csproj", StringComparison.Ordinal) ||
+            project.AsSpan().ContainsAny(';', ',', '%') ||
+            catalog.Resources[root.Project].Role == ProjectRole.Helper ||
+            (plan.Selected.Solution is ResourceKey solution &&
+                (catalog.Resources[solution].Locator is not string locator || !paths.Contains(locator))))
+        {
+            return null;
         }
         var projects = catalog.Resources.Values.Where(item => item.Key.Kind == ResourceKind.Project &&
-            item.Locator is not null && Snapshot.Paths.Contains(item.Locator));
-        Helpers = [.. projects.Where(item => item.Role == ProjectRole.Helper).Select(item => item.Locator!)];
-        if (projects.Any(item => item.Key != Root.Project && item.Role != ProjectRole.Helper) ||
-            Snapshot.Paths.Any(path => path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) &&
-                path != Project && !Helpers.Contains(path, StringComparer.Ordinal)))
+            item.Locator is not null && paths.Contains(item.Locator));
+        string[] helpers = [.. projects.Where(item => item.Role == ProjectRole.Helper).Select(item => item.Locator!)];
+        if (projects.Any(item => item.Key != root.Project && item.Role != ProjectRole.Helper) ||
+            paths.Any(path => path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) &&
+                path != project && !helpers.Contains(path, StringComparer.Ordinal)))
         {
-            throw new IOException("Unexpected project in build boundary.");
+            return null;
         }
+        return (root, project, helpers);
     }
 
     internal ConfiguredRoot Root { get; }

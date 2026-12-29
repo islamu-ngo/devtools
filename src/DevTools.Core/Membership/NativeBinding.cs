@@ -50,7 +50,7 @@ public sealed record NativeBinding
                 throw new InvalidDataException("Unsafe, repeated or unmapped trait.");
             }
         }
-        if (!mapping.IsValid || claim is null || !method.IsValid || !primary.IsValid || !occurrence.IsValid ||
+        if (!mapping.HasValidKeys() || claim is null || !method.IsValid || !primary.IsValid || !occurrence.IsValid ||
             secondary.Contains(primary))
         {
             throw new InvalidDataException("Ambiguous native identity.");

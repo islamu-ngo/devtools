@@ -6,19 +6,44 @@ using DevTools.Conformance.Producer;
 using DevTools.Conformance.Repository;
 using DevTools.Conformance.Sdk;
 using DevTools.Conformance.Suites;
+using DevTools.Conformance.Verification;
 
 namespace DevTools.Conformance.Builds;
 
 [SupportedOSPlatform("linux")]
 internal sealed class NativeTrial(BuildFixture fixture, string entry)
 {
-    internal static async Task VerifyAsync(RepositoryLayout layout, QualificationBaseline baseline)
+    internal static async Task VerifyAsync(RepositoryLayout layout, QualificationBaseline baseline, string? slice)
     {
         ProjectContract cli = layout.Projects(baseline).Single(project => project.Role == ProjectRole.Cli);
         BuildProperties built = await BuildEvaluation.ReadAsync(project: cli, baseline: baseline);
         RuntimeTrial.Verify(project: cli, build: built, baseline: baseline);
+        if (slice is "interruptions" or "publications")
+        {
+            bool publications = slice == "publications";
+            if (publications)
+            {
+                await PublicationTrial.VerifyAsync(layout, baseline, built.TargetPath);
+            }
+            await VerificationTrial.InterruptionsAsync(layout, baseline, built.TargetPath, publications);
+            return;
+        }
+        var comparison = new ComparisonFixture(layout, baseline);
+        VerificationFixture.Configure(comparison);
+        await comparison.BindAsync();
+        var verification = new VerificationTrial(comparison, built.TargetPath);
+        if (slice == "verification")
+        {
+            await verification.ProvisionAsync();
+            await verification.VerifySelectionsAsync();
+            return;
+        }
+        await verification.VerifyAdmissionAsync();
+        await VerificationLimits.RequireResultLimitAsync(layout, baseline, built.TargetPath);
+        await VerificationFixture.RequireEffectBoundaryAsync(new ComparisonFixture(layout, baseline), built.TargetPath);
         await SuiteTrial.VerifyAsync(layout: layout, baseline: baseline, entry: built.TargetPath);
         await ComparisonTrial.VerifyAsync(layout: layout, baseline: baseline, entry: built.TargetPath);
+        await VerificationLimits.RequireIntentLimitAsync(layout, baseline, built.TargetPath);
         var fixture = new BuildFixture(layout);
         await fixture.PrepareAsync(baseline.SdkVersion);
         var trial = new NativeTrial(fixture, built.TargetPath);
@@ -27,6 +52,7 @@ internal sealed class NativeTrial(BuildFixture fixture, string entry)
         alternate.RequireRejections(otherFramework: ten);
         ten.RequireRejections(otherFramework: alternate);
         Console.WriteLine("Reconciled both build digests; missing, substituted and crossed claims rejected.");
+        await trial.RequireStandaloneSelectionAsync();
         foreach (var (name, value) in new[]
         {
             ("global.json", """{"sdk":{"version":"11.0.100","rollForward":"disable"}}"""),
@@ -66,6 +92,29 @@ internal sealed class NativeTrial(BuildFixture fixture, string entry)
         File.Delete(Path.Combine(fixture.Checkout, "Support", "Support.cs"));
         await trial.InvokeAsync("alternate", exit: 3, starts: 0);
         Console.WriteLine("Configured roots, inner targets, helper bytes, copied content, drift and output refusals verified.");
+    }
+
+    private async Task RequireStandaloneSelectionAsync()
+    {
+        var builds = Directory.EnumerateDirectories(fixture.Store)
+            .Select(path => (Path: path, Intent: ComparisonFixture.Read(Path.Combine(path, "intent.json"))))
+            .ToDictionary(item => item.Intent["build"]!["framework"]!.ToString(), StringComparer.Ordinal);
+        var alternate = builds["alternate"];
+        var ten = builds["net10.0"].Intent;
+        if (alternate.Intent["selection"]!.ToString() == ten["selection"]!.ToString() ||
+            alternate.Intent["configuration"]!.ToString() == ten["configuration"]!.ToString())
+        {
+            throw new InvalidDataException("Expected independent framework selections.");
+        }
+        await DiscoveryRecovery.RequireRejectionAsync(alternate.Path, "intent", "standalone selection",
+            intent => intent["selection"] = ten["selection"]!.DeepClone(), async () =>
+            {
+                var refusal = await InvokeAsync("alternate", exit: 8, starts: 0);
+                if (refusal.GetProperty("reasons")[0].GetString() != "unresolved")
+                {
+                    throw new InvalidDataException("Crossed selection did not block store admission.");
+                }
+            });
     }
 
     private async Task RequireFailureAsync(int exit, string reason)
@@ -141,8 +190,12 @@ internal sealed class NativeTrial(BuildFixture fixture, string entry)
         return evidence;
     }
 
-    private static DirectoryInfo RuntimeDirectory(string scratch, string target)
+    internal static DirectoryInfo RuntimeDirectory(string scratch, string target)
     {
+        if (!target.StartsWith("/tmp/artifacts/bin/", StringComparison.Ordinal))
+        {
+            throw new InvalidDataException("Unexpected private runtime root.");
+        }
         var directory = new DirectoryInfo(scratch);
         foreach (string segment in Path.GetDirectoryName(target["/tmp/".Length..])!.Split('/'))
         {
@@ -166,18 +219,14 @@ internal sealed class NativeTrial(BuildFixture fixture, string entry)
         start.Environment["HOME"] = fixture.Home;
         start.Environment["DOTNET_CLI_HOME"] = fixture.Home;
         string trace = Path.Combine(fixture.Home, Guid.NewGuid().ToString("N") + ".trace");
-        string host = start.FileName;
-        start.FileName = "/usr/bin/strace";
-        foreach (string arg in new[] { "-f", "-s", "4096", "-e", "trace=execve", "-o", trace,
-            "--", host, entry, "build", "unit", "--solution", "sample.slnx", "--project", "alpha",
+        foreach (string arg in new[] { entry, "build", "unit", "--solution", "sample.slnx", "--project", "alpha",
             "--framework", framework, "--format", "json" })
         {
             start.ArgumentList.Add(arg);
         }
-        SdkObservation result = await SdkProbe.ObserveProcessAsync(start);
+        var (result, lines) = await SdkProbe.TraceLaunchesAsync(start, trace);
         using var document = NativeJson.Parse(result.StandardOutput);
         JsonElement reply = document.RootElement;
-        string[] lines = File.ReadAllLines(trace);
         int launched = lines.Count(line => line.Contains("execve(\"/runtime/dotnet\", [\"/runtime/dotnet\", \"msbuild\", \"/source/Selected/Shared.csproj\"", StringComparison.Ordinal));
         if (result.ExitCode != exit || result.StandardError.Length != 0 || reply.Text("purpose") != "build" ||
             reply.GetProperty("operationsStarted").GetInt32() != starts || launched != starts ||
